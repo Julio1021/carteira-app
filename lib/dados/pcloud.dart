@@ -150,7 +150,7 @@ class PCloud extends ChangeNotifier {
       return mp;
     }
     final h = noHost ?? host ?? 'api.pcloud.com';
-    final uri = Uri.https(h, '/$metodo', {...p, if (auth != null && noHost == null) 'auth': auth!});
+    final uri = Uri.https(h, '/$metodo', {...p, if (auth != null && noHost == null) 'access_token': auth!});
     final r = await _web.get(uri).timeout(const Duration(seconds: 40));
     final m = jsonDecode(utf8.decode(r.bodyBytes)) as Map<String, dynamic>;
     final res = (m['result'] as num? ?? 0).toInt();
@@ -165,10 +165,8 @@ class PCloud extends ChangeNotifier {
   }
 
   static String _traduzir(int c, String original) => switch (c) {
-        1022 => 'O pCloud mandou um código de verificação para você (por e-mail, SMS ou no app do pCloud). Digite o código abaixo.',
-        2012 => 'Código inválido. Confira e digite de novo.',
-        2036 => 'Esse código expirou. Toque em Entrar para receber outro.',
-        2000 => 'E-mail ou senha incorretos. Se você criou a conta do pCloud entrando com Google, Apple ou Facebook, ela não tem senha: crie uma no site do pCloud (Esqueci a senha) e use aqui.',
+        2012 => 'Código inválido ou já usado. Abra o pCloud de novo, toque em Permitir e cole o código novo.',
+        2000 => 'O pCloud não aceitou o acesso. Conecte de novo.',
         1000 => 'Sua conexão com o pCloud expirou. Entre de novo.',
         2297 || 2064 => 'Sua conta usa verificação em duas etapas. Por enquanto o app não consegue entrar nela.',
         2008 => 'Sua conta do pCloud está sem espaço.',
@@ -178,53 +176,57 @@ class PCloud extends ChangeNotifier {
       };
 
   /// Entra com e-mail e senha. Descobre sozinho se a conta é dos EUA ou da Europa.
-  /// Servidor que pediu o código de verificação (o código vale só nele).
-  String? _hostCodigo;
+  /// App cadastrado no pCloud (docs.pcloud.com > My Apps). O login é o
+  /// oficial (OAuth): o pCloud mostra um código que a pessoa cola no app.
+  static const clientId = String.fromEnvironment('PCLOUD_ID', defaultValue: _idApp);
+  static const clientSecret = String.fromEnvironment('PCLOUD_SECRET', defaultValue: _segredoApp);
+  static const _idApp = '';
+  static const _segredoApp = '';
+  static bool get appCadastrado => clientId.isNotEmpty && clientSecret.isNotEmpty;
 
-  Future<void> entrar(String emailDigitado, String senha, {String? codigo}) async {
-    final e = emailDigitado.trim();
-    // Entra pela conexão segura (HTTPS) mandando a senha no corpo do pedido,
-    // nunca no endereço. O jeito "digest" falhava no celular: o pedido da
-    // chave e o login podem sair por IPs diferentes da operadora.
+  /// Página do pCloud onde a pessoa entra e toca em "Permitir".
+  static Uri get urlAutorizar => Uri.https('my.pcloud.com', '/oauth2/authorize', {'client_id': clientId, 'response_type': 'code'});
+
+  /// Troca o código mostrado pelo pCloud por uma chave de acesso.
+  /// Descobre sozinho se a conta é dos EUA ou da Europa.
+  Future<void> conectar(String codigoColado) async {
+    final cod = codigoColado.trim();
     PCloudErro? erroUtil;
-    Map<String, dynamic>? r;
-    String? h;
-    final hosts = codigo != null && _hostCodigo != null ? [_hostCodigo!] : const ['api.pcloud.com', 'eapi.pcloud.com'];
-    for (final x in hosts) {
+    String? token, h;
+    for (final x in const ['api.pcloud.com', 'eapi.pcloud.com']) {
       try {
-        r = await _chamar('userinfo', {
-          'getauth': '1',
-          'logout': '1',
-          'authexpire': '31536000',
-          'authinactiveexpire': '31536000',
-          'username': e,
-          'password': senha,
-          if (codigo != null) 'code': codigo.trim(),
-        }, noHost: x, post: true);
-        h = x;
+        final r = await _chamar('oauth2_token', {'client_id': clientId, 'client_secret': clientSecret, 'code': cod}, noHost: x, post: true);
+        final t = r['access_token'];
+        if (t == null || '$t'.isEmpty) continue;
+        token = '$t';
+        final hn = r['hostname'];
+        final loc = r['locationid'];
+        h = hn is String && hn.contains('pcloud.com') ? hn : (loc == 2 ? 'eapi.pcloud.com' : x);
         break;
       } on PCloudErro catch (y) {
-        // conta de outra região (EUA x Europa) responde "senha errada" ou "login necessário":
-        // tenta o outro servidor; guarda o erro mais útil para mostrar
-        if (y.codigo != 2000 && y.codigo != 1000 && y.codigo != 2321) {
-          if (y.codigo == 1022) _hostCodigo = x;
-          erroUtil = y;
-          break;
-        }
-        erroUtil ??= y.codigo == 2000 ? y : null;
+        erroUtil ??= y;
+        if (y.codigo == 2012) erroUtil = y;
       }
     }
-    final token = r?['auth'];
-    if (h == null || token == null || '$token'.isEmpty) {
-      throw erroUtil ?? PCloudErro(2000, _traduzir(2000, ''));
+    if (token == null || h == null) throw erroUtil ?? PCloudErro(2012, _traduzir(2012, ''));
+    // confere em qual servidor a chave vale (a conta pode estar no outro)
+    String? valido;
+    String? mail;
+    for (final x in [h, if (h == 'api.pcloud.com') 'eapi.pcloud.com' else 'api.pcloud.com']) {
+      try {
+        final r = await _chamar('userinfo', {'access_token': token}, noHost: x, post: true);
+        valido = x;
+        mail = r['email'] as String?;
+        break;
+      } catch (_) {}
     }
-    host = h;
-    auth = '$token';
-    email = e;
+    host = valido ?? h;
+    auth = token;
+    email = mail;
     final sp = await SharedPreferences.getInstance();
-    await sp.setString('pc.host', h);
-    await sp.setString('pc.auth', auth!);
-    await sp.setString('pc.email', e);
+    await sp.setString('pc.host', host!);
+    await sp.setString('pc.auth', token);
+    if (mail != null) await sp.setString('pc.email', mail);
     raiz = null;
     await sp.remove('pc.raiz');
     // já entrou: se a pasta falhar agora, a lista mostra o aviso e tenta de novo depois
@@ -258,7 +260,15 @@ class PCloud extends ChangeNotifier {
 
   Future<int> _garantirRaiz() async {
     if (raiz != null) return raiz!;
-    final r = await _chamar('createfolderifnotexists', {'path': pastaBase});
+    Map<String, dynamic> r;
+    try {
+      r = await _chamar('createfolderifnotexists', {'path': pastaBase});
+    } on PCloudErro catch (e) {
+      // app com acesso só à própria pasta: a pasta do app já é a de documentos
+      if (e.codigo != 2003) rethrow;
+      raiz = 0;
+      return 0;
+    }
     raiz = ((r['metadata'] as Map)['folderid'] as num).toInt();
     final sp = await SharedPreferences.getInstance();
     await sp.setInt('pc.raiz', raiz!);
@@ -399,7 +409,7 @@ class PCloud extends ChangeNotifier {
   Future<DocNuvem> enviar(Uint8List conteudo, String nomeArquivo, PastaNuvem? pasta) async {
     if (auth == null || host == null) throw PCloudErro(1000, _traduzir(1000, ''));
     final destino = pasta?.id ?? await _garantirRaiz();
-    final uri = Uri.https(host!, '/uploadfile', {'auth': auth!, 'folderid': '$destino', 'nopartial': '1', 'renameifexists': '1'});
+    final uri = Uri.https(host!, '/uploadfile', {'access_token': auth!, 'folderid': '$destino', 'nopartial': '1', 'renameifexists': '1'});
     final req = http.MultipartRequest('POST', uri)..files.add(http.MultipartFile.fromBytes('file', conteudo, filename: nomeArquivo));
     final resp = await http.Response.fromStream(await req.send().timeout(const Duration(minutes: 5)));
     final m = jsonDecode(utf8.decode(resp.bodyBytes)) as Map<String, dynamic>;

@@ -11,6 +11,7 @@ import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:syncfusion_flutter_pdfviewer/pdfviewer.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../dados/pcloud.dart';
 import '../tema.dart';
@@ -253,31 +254,63 @@ class _FolhaEntrar extends StatefulWidget {
   State<_FolhaEntrar> createState() => _FolhaEntrarState();
 }
 
-class _FolhaEntrarState extends State<_FolhaEntrar> {
-  final email = TextEditingController();
-  final senha = TextEditingController();
+/// Login oficial do pCloud: abre a página dele, a pessoa toca em "Permitir"
+/// e cola aqui o código que ele mostra. A senha fica só no site do pCloud.
+class _FolhaEntrarState extends State<_FolhaEntrar> with WidgetsBindingObserver {
   final codigo = TextEditingController();
-  bool ver = false, indo = false;
-  /// O pCloud pediu um código de verificação.
-  bool pedeCodigo = false;
+  bool indo = false, abriu = false;
   String? erro;
 
-  Future<void> _entrar() async {
-    if (!email.text.contains('@') || senha.text.isEmpty) {
-      setState(() => erro = 'Preencha o e-mail e a senha da sua conta do pCloud.');
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState s) {
+    // voltou do navegador: se o código já foi copiado, cola sozinho
+    if (s == AppLifecycleState.resumed && abriu && codigo.text.trim().isEmpty) _colar(silencioso: true);
+  }
+
+  bool _pareceCodigo(String t) => t.length >= 6 && t.length <= 200 && !t.contains(' ') && !t.contains('\n') && !t.contains('@');
+
+  Future<void> _colar({bool silencioso = false}) async {
+    final d = await Clipboard.getData(Clipboard.kTextPlain);
+    final t = (d?.text ?? '').trim();
+    if (!mounted) return;
+    if (_pareceCodigo(t)) {
+      setState(() {
+        codigo.text = t;
+        erro = null;
+      });
+    } else if (!silencioso) {
+      setState(() => erro = 'Não achei um código copiado. No pCloud, copie o código que aparece depois de tocar em Permitir.');
+    }
+  }
+
+  Future<void> _abrir() async {
+    if (!PCloud.appCadastrado) {
+      setState(() => erro = 'O app ainda não foi cadastrado no pCloud. Falta configurar o Client ID.');
+      return;
+    }
+    abriu = true;
+    final ok = await launchUrl(PCloud.urlAutorizar, mode: LaunchMode.externalApplication);
+    if (!ok && mounted) setState(() => erro = 'Não consegui abrir o navegador.');
+  }
+
+  Future<void> _conectar() async {
+    final c = codigo.text.trim();
+    if (c.isEmpty) {
+      setState(() => erro = 'Cole o código que o pCloud mostrou.');
       return;
     }
     setState(() {
       indo = true;
       erro = null;
     });
-    final cod = codigo.text.trim();
-    if (pedeCodigo && cod.isEmpty) {
-      setState(() => erro = 'Digite o código que o pCloud mandou.');
-      return;
-    }
     try {
-      await PCloud.i.entrar(email.text, senha.text, codigo: pedeCodigo ? cod : null);
+      await PCloud.i.conectar(c);
       if (!mounted) return;
       HapticFeedback.mediumImpact();
       Navigator.pop(context, true);
@@ -285,11 +318,6 @@ class _FolhaEntrarState extends State<_FolhaEntrar> {
       if (!mounted) return;
       setState(() {
         indo = false;
-        if (e is PCloudErro && e.codigo == 1022) pedeCodigo = true;
-        if (e is PCloudErro && e.codigo == 2036) {
-          pedeCodigo = false;
-          codigo.clear();
-        }
         erro = e is PCloudErro ? e.msg : 'Não consegui falar com o pCloud. Confira sua internet e tente de novo.';
       });
     }
@@ -297,64 +325,66 @@ class _FolhaEntrarState extends State<_FolhaEntrar> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     codigo.dispose();
-    email.dispose();
-    senha.dispose();
     super.dispose();
   }
+
+  Widget _passo(String n, String t) => Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Container(
+          width: 26,
+          height: 26,
+          decoration: BoxDecoration(color: S.accentSoft, shape: BoxShape.circle),
+          alignment: Alignment.center,
+          child: Text(n, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: S.accent)),
+        ),
+        const SizedBox(width: 12),
+        Expanded(child: Padding(padding: const EdgeInsets.only(top: 3), child: Text(t, style: TextStyle(fontSize: 14.5, color: G.texto, height: 1.4)))),
+      ]);
 
   @override
   Widget build(BuildContext context) => CorpoFolha([
         const SizedBox(height: 18),
-        const TituloFolha('Entrar no pCloud'),
-        const SizedBox(height: 6),
-        Text('Use o mesmo e-mail e senha do site ou do app do pCloud. É só uma vez.', style: TextStyle(fontSize: 14, color: G.texto2, height: 1.45)),
-        const SizedBox(height: 18),
-        TextField(
-          controller: email,
-          autofocus: true,
-          keyboardType: TextInputType.emailAddress,
-          autofillHints: const [AutofillHints.email],
-          textInputAction: TextInputAction.next,
-          decoration: const InputDecoration(labelText: 'E-mail'),
-        ),
+        const TituloFolha('Conectar ao pCloud'),
+        const SizedBox(height: 16),
+        _passo('1', 'Abra o pCloud, entre na sua conta (se pedir) e toque em Permitir.'),
         const SizedBox(height: 12),
-        TextField(
-          controller: senha,
-          obscureText: !ver,
-          autofillHints: const [AutofillHints.password],
-          textInputAction: TextInputAction.done,
-          onSubmitted: (_) => _entrar(),
-          decoration: InputDecoration(
-            labelText: 'Senha',
-            suffixIcon: IconButton(
-              tooltip: ver ? 'Esconder senha' : 'Mostrar senha',
-              onPressed: () => setState(() => ver = !ver),
-              icon: IconeSite(ver ? Ico.olhoFechado : Ico.olho, tam: 20, cor: G.apagado),
+        Material(
+          color: S.surface,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14), side: BorderSide(color: S.line)),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(14),
+            onTap: _abrir,
+            child: SizedBox(
+              height: 50,
+              child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                Text('Abrir o pCloud', style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700, color: S.ink)),
+                const SizedBox(width: 8),
+                Icon(Icons.open_in_new_rounded, size: 18, color: S.ink),
+              ]),
             ),
           ),
         ),
-        if (pedeCodigo) ...[
-          const SizedBox(height: 12),
-          TextField(
-            controller: codigo,
-            autofocus: true,
-            keyboardType: TextInputType.text,
-            autofillHints: const [AutofillHints.oneTimeCode],
-            textInputAction: TextInputAction.done,
-            onSubmitted: (_) => _entrar(),
-            style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700, letterSpacing: 4),
-            decoration: const InputDecoration(labelText: 'Código de verificação'),
+        const SizedBox(height: 20),
+        _passo('2', 'O pCloud mostra um código. Copie e volte para cá: ele aparece aqui sozinho.'),
+        const SizedBox(height: 12),
+        TextField(
+          controller: codigo,
+          textInputAction: TextInputAction.done,
+          onSubmitted: (_) => _conectar(),
+          decoration: InputDecoration(
+            labelText: 'Código do pCloud',
+            suffixIcon: TextButton(onPressed: _colar, child: const Text('Colar')),
           ),
-        ],
+        ),
         if (erro != null) ...[
           const SizedBox(height: 12),
-          Text(erro!, style: TextStyle(color: pedeCodigo && erro!.startsWith('O pCloud mandou') ? G.texto2 : G.neg, fontWeight: FontWeight.w600, fontSize: 13.5, height: 1.4)),
+          Text(erro!, style: TextStyle(color: G.neg, fontWeight: FontWeight.w600, fontSize: 13.5, height: 1.4)),
         ],
         const SizedBox(height: 20),
-        _BotaoGrande(texto: indo ? 'Entrando…' : (pedeCodigo ? 'Confirmar código' : 'Entrar'), carregando: indo, onTap: indo ? null : _entrar),
+        _BotaoGrande(texto: indo ? 'Conectando…' : 'Conectar', carregando: indo, onTap: indo ? null : _conectar),
         const SizedBox(height: 14),
-        Text('Sua senha não fica guardada. O app recebe do pCloud uma chave de acesso que fica só neste celular.',
+        Text('Sua senha fica só no site do pCloud. O app recebe uma chave de acesso que fica só neste celular.',
             style: TextStyle(fontSize: 12.5, color: G.apagado, height: 1.45)),
       ]);
 }
