@@ -103,6 +103,26 @@ json.dump(m, open(p, 'w'), ensure_ascii=False, indent=2)
 PY
 fi
 
+# o "lint" automático do release quebra num plugin (image_picker) por um bug do próprio lint: desliga
+RAIZ=android/build.gradle.kts
+if [ -f "$RAIZ" ]; then
+  grep -q 'lintVital' "$RAIZ" || cat >> "$RAIZ" <<'EOF'
+
+subprojects {
+    tasks.configureEach {
+        if (name.startsWith("lintVital") || name.contains("LintVital")) enabled = false
+    }
+}
+EOF
+elif [ -f android/build.gradle ]; then
+  grep -q 'lintVital' android/build.gradle || cat >> android/build.gradle <<'EOF'
+
+subprojects {
+    tasks.configureEach { t -> if (t.name.startsWith("lintVital") || t.name.contains("LintVital")) t.enabled = false }
+}
+EOF
+fi
+
 # assinatura de release, quando os segredos existem (para a Play Store)
 GRADLE=android/app/build.gradle.kts
 [ -f "$GRADLE" ] || GRADLE=android/app/build.gradle
