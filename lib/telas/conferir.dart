@@ -74,8 +74,8 @@ class TelaConferir extends StatelessWidget {
       ],
     );
     return Scaffold(
-      backgroundColor: S.bg,
-      appBar: AppBar(backgroundColor: S.bg, surfaceTintColor: Colors.transparent, title: const Text('Para conferir')),
+      backgroundColor: S.fundoTela,
+      appBar: AppBar(backgroundColor: S.fundoTela, surfaceTintColor: Colors.transparent, title: const Text('Para conferir')),
       body: telaLarga(context) ? Centralizar(max: 760, child: lista) : lista,
     );
   }

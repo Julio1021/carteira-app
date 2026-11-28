@@ -8,10 +8,12 @@ import '../dados/categorias.dart';
 import '../tema.dart';
 import '../tema_site.dart';
 import 'animado.dart';
+import 'vidro.dart';
 
 /// Cores do tema do site em uso (Linho & Safira se nenhum estiver ativo).
 class S {
-  static TemaSite get t => G.site ?? temasSite.first;
+  static TemaSite get t => G.site ?? _padrao;
+  static final _padrao = temaSite('linsaf')!;
   static Color c(String k) => t.c[k] ?? t.c['ink']!;
   static Color get bg => c('bg');
   static Color get surface => c('surface');
@@ -30,12 +32,29 @@ class S {
   static Color get ctaInk => c('cta-ink');
   static Color get second => c('second');
   static bool get escuro => t.escuro;
+  /// Tema de vidro: fundo com aurora, superfícies translúcidas e barras desfocadas.
+  static bool get vidro => t.vidro;
+  /// Fundo das telas (Scaffold/AppBar). No vidro é transparente: a aurora vem de trás.
+  static Color get fundoTela => vidro ? Colors.transparent : bg;
+  /// Superfície opaca (folhas, janelas, menus e "recortes" em volta de pontos).
+  static Color get solido => t.c['solid'] ?? surface;
+  /// Pílula escolhida dentro de um seletor (no vidro, branco cheio para destacar).
+  static Color get pilula => vidro ? Colors.white : surface;
   /// Borda dos cartões: a linha do tema um pouco mais clara (no site é a mistura com a superfície).
-  static Color get bordaCartao => Color.lerp(line, surface, .25)!;
-  static List<BoxShadow> get sombraCartao => [
-        BoxShadow(color: ink.withValues(alpha: .04), blurRadius: 2, offset: const Offset(0, 1)),
-        BoxShadow(color: ink.withValues(alpha: .12), blurRadius: 18, offset: const Offset(0, 6), spreadRadius: -10),
-      ];
+  /// No vidro, um fio branco que pega a luz.
+  static Color get bordaCartao => vidro ? bordaVidro : Color.lerp(line, surface, .25)!;
+  /// Sombra dos cartões. No vidro fica vazia: uma sombra comum apareceria
+  /// através do vidro (os cartões principais usam [SombraFora]).
+  static List<BoxShadow> get sombraCartao => vidro
+      ? const []
+      : [
+          BoxShadow(color: ink.withValues(alpha: .04), blurRadius: 2, offset: const Offset(0, 1)),
+          BoxShadow(color: ink.withValues(alpha: .12), blurRadius: 18, offset: const Offset(0, 6), spreadRadius: -10),
+        ];
+  /// Caixa de cartão completa (vidro ou cartão comum do tema).
+  static BoxDecoration caixa({double raio = 18, Color? cor}) => vidro && cor == null
+      ? BoxDecoration(gradient: gradienteVidro(), borderRadius: BorderRadius.circular(raio), border: Border.all(color: bordaVidro))
+      : BoxDecoration(color: cor ?? c('card'), borderRadius: BorderRadius.circular(raio), border: Border.all(color: bordaCartao), boxShadow: escuro ? null : sombraCartao);
   static const fonteNum = 'Bricolage';
 }
 
@@ -127,18 +146,14 @@ class CartaoSite extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final r = BorderRadius.circular(18);
-    return Container(
-      decoration: BoxDecoration(
-        color: cor ?? S.c('card'),
-        borderRadius: r,
-        border: Border.all(color: S.bordaCartao),
-        boxShadow: S.escuro ? null : S.sombraCartao,
-      ),
+    final caixa = Container(
+      decoration: S.caixa(cor: cor),
       child: Material(
         type: MaterialType.transparency,
         child: InkWell(borderRadius: r, onTap: onTap, child: Padding(padding: padding, child: child)),
       ),
     );
+    return S.vidro && cor == null ? SombraFora(raio: 18, child: caixa) : caixa;
   }
 }
 
@@ -173,10 +188,10 @@ class BotaoSm extends StatelessWidget {
   const BotaoSm(this.texto, {super.key, this.onTap, this.seta = true, this.primario = false});
   @override
   Widget build(BuildContext context) => Material(
-        color: primario ? S.cta : S.surface,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8), side: BorderSide(color: primario ? S.cta : S.line)),
+        color: primario ? S.cta : (S.vidro ? Colors.white.withValues(alpha: .78) : S.surface),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(S.vidro ? 10 : 8), side: BorderSide(color: primario ? S.cta : (S.vidro ? bordaVidro : S.line))),
         child: InkWell(
-          borderRadius: BorderRadius.circular(8),
+          borderRadius: BorderRadius.circular(S.vidro ? 10 : 8),
           onTap: onTap,
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 8),
@@ -234,7 +249,7 @@ class LinhaTxSite extends StatelessWidget {
                       Positioned(
                         right: -3,
                         top: -3,
-                        child: Container(width: 12, height: 12, decoration: BoxDecoration(color: S.neg, shape: BoxShape.circle, border: Border.all(color: S.c('card'), width: 2))),
+                        child: Container(width: 12, height: 12, decoration: BoxDecoration(color: S.neg, shape: BoxShape.circle, border: Border.all(color: S.vidro ? Colors.white : S.c('card'), width: 2))),
                       ),
                     ]),
                   )
@@ -259,21 +274,26 @@ class ListaTxSite extends StatelessWidget {
   final List<Widget> linhas;
   const ListaTxSite(this.linhas, {super.key});
   @override
-  Widget build(BuildContext context) => Container(
+  Widget build(BuildContext context) {
+    final caixa = Container(
         clipBehavior: Clip.antiAlias,
-        decoration: BoxDecoration(
-          color: S.surface,
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: S.bordaCartao),
-          boxShadow: S.escuro ? null : [BoxShadow(color: S.ink.withValues(alpha: .04), blurRadius: 2, offset: const Offset(0, 1)), BoxShadow(color: S.ink.withValues(alpha: .12), blurRadius: 18, offset: const Offset(0, 6), spreadRadius: -12)],
-        ),
+        decoration: S.vidro
+            ? S.caixa(raio: 16)
+            : BoxDecoration(
+                color: S.surface,
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: S.bordaCartao),
+                boxShadow: S.escuro ? null : [BoxShadow(color: S.ink.withValues(alpha: .04), blurRadius: 2, offset: const Offset(0, 1)), BoxShadow(color: S.ink.withValues(alpha: .12), blurRadius: 18, offset: const Offset(0, 6), spreadRadius: -12)],
+              ),
         child: Column(children: [
           for (var i = 0; i < linhas.length; i++) ...[
-            if (i > 0) Padding(padding: const EdgeInsets.only(left: 61, right: 10), child: Divider(height: 1.5, thickness: 1.5, color: Color.lerp(S.line, S.muted, .25))),
+            if (i > 0) Padding(padding: const EdgeInsets.only(left: 61, right: 10), child: Divider(height: 1.5, thickness: S.vidro ? 1 : 1.5, color: S.vidro ? S.line : Color.lerp(S.line, S.muted, .25))),
             linhas[i],
           ],
         ]),
       );
+    return S.vidro ? SombraFora(raio: 16, child: caixa) : caixa;
+  }
 }
 
 /// Cor "#rrggbb" guardada nos dados do site (cartões, por exemplo).
@@ -294,10 +314,10 @@ class BotaoSite extends StatelessWidget {
   const BotaoSite(this.texto, {super.key, this.icone, this.onTap, this.primario = true});
   @override
   Widget build(BuildContext context) => Material(
-        color: primario ? S.cta : S.surface,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8), side: BorderSide(color: primario ? S.cta : S.line)),
+        color: primario ? S.cta : (S.vidro ? Colors.white.withValues(alpha: .78) : S.surface),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(S.vidro ? 12 : 8), side: BorderSide(color: primario ? S.cta : (S.vidro ? bordaVidro : S.line))),
         child: InkWell(
-          borderRadius: BorderRadius.circular(8),
+          borderRadius: BorderRadius.circular(S.vidro ? 12 : 8),
           onTap: onTap,
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
@@ -318,8 +338,8 @@ class LinkSite extends StatelessWidget {
   const LinkSite({super.key, required this.icone, required this.titulo, required this.sub, required this.onTap, this.progresso});
   @override
   Widget build(BuildContext context) => Material(
-        color: S.surface,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: BorderSide(color: S.line)),
+        color: S.vidro ? Colors.white.withValues(alpha: .66) : S.surface,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: BorderSide(color: S.vidro ? bordaVidro : S.line)),
         child: InkWell(
           borderRadius: BorderRadius.circular(16),
           onTap: onTap,

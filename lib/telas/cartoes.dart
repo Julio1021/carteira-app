@@ -48,7 +48,7 @@ class _TelaCartoesState extends State<TelaCartoes> {
     final ccs = cartoes(repo);
     final c = ccs.isEmpty ? null : ccs.firstWhere((x) => x.id == selId, orElse: () => ccs.first);
     return Scaffold(
-      backgroundColor: S.bg,
+      backgroundColor: S.fundoTela,
       appBar: AppBar(title: const Text('Cartões de crédito', style: TextStyle(fontWeight: FontWeight.w700))),
       body: ListView(padding: const EdgeInsets.fromLTRB(12, 4, 12, 40), children: [
         SingleChildScrollView(

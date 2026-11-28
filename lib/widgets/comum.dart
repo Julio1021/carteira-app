@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'site.dart';
+import 'vidro.dart';
 
 import '../dados/categorias.dart';
 import '../dados/repo.dart';
@@ -29,19 +30,23 @@ class Cartao extends StatelessWidget {
   Widget build(BuildContext context) {
     // igual ao .card do site: superfície, borda clara, cantos de 18 e sombra leve
     final r = BorderRadius.circular(raio == 20 ? 18 : raio);
-    final caixa = DecoratedBox(
-      decoration: BoxDecoration(
-        color: gradiente == null ? S.c('card') : null,
-        gradient: gradiente,
-        borderRadius: r,
-        border: Border.all(color: S.bordaCartao),
-        boxShadow: gradiente == null && !S.escuro ? S.sombraCartao : null,
-      ),
+    final vidro = S.vidro && gradiente == null;
+    Widget caixa = DecoratedBox(
+      decoration: vidro
+          ? S.caixa(raio: r.topLeft.x)
+          : BoxDecoration(
+              color: gradiente == null ? S.c('card') : null,
+              gradient: gradiente,
+              borderRadius: r,
+              border: Border.all(color: S.bordaCartao),
+              boxShadow: gradiente == null && !S.escuro ? S.sombraCartao : null,
+            ),
       child: Material(
         type: MaterialType.transparency,
         child: InkWell(borderRadius: r, onTap: onTap, child: Padding(padding: padding, child: _DentroDeCartao(child: child))),
       ),
     );
+    if (vidro) caixa = SombraFora(raio: r.topLeft.x, child: caixa);
     return onTap == null ? caixa : Toque(escala: .99, child: caixa);
   }
 }
@@ -163,11 +168,12 @@ class CaixaLista extends StatelessWidget {
       ],
     ]);
     if (plana) return col;
-    return Container(
-      decoration: BoxDecoration(color: S.c('card'), borderRadius: BorderRadius.circular(18), border: Border.all(color: S.bordaCartao), boxShadow: S.escuro ? null : S.sombraCartao),
+    final caixa = Container(
+      decoration: S.caixa(),
       clipBehavior: Clip.antiAlias,
       child: col,
     );
+    return S.vidro ? SombraFora(raio: 18, child: caixa) : caixa;
   }
 }
 

@@ -352,7 +352,7 @@ class _TelaLancarValoresState extends State<TelaLancarValores> {
     final largo = telaLarga(context);
     if (ps.isEmpty) {
       return Scaffold(
-        backgroundColor: S.bg,
+        backgroundColor: S.fundoTela,
         appBar: AppBar(title: const Text('Lançar valores')),
         body: Center(
           child: Padding(
@@ -432,9 +432,9 @@ class _TelaLancarValoresState extends State<TelaLancarValores> {
     );
 
     return Scaffold(
-      backgroundColor: S.bg,
+      backgroundColor: S.fundoTela,
       appBar: AppBar(
-        backgroundColor: S.bg,
+        backgroundColor: S.fundoTela,
         surfaceTintColor: Colors.transparent,
         title: const Text('Lançar valores'),
       ),
@@ -635,7 +635,7 @@ class _BarraData extends StatelessWidget {
         );
 
     return Container(
-      decoration: BoxDecoration(color: S.bg, border: Border(bottom: BorderSide(color: S.line))),
+      decoration: BoxDecoration(color: S.vidro ? Colors.white.withValues(alpha: .38) : S.bg, border: Border(bottom: BorderSide(color: S.vidro ? Colors.white.withValues(alpha: .8) : S.line))),
       padding: const EdgeInsets.fromLTRB(14, 2, 14, 10),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Row(children: [
@@ -1223,7 +1223,7 @@ class _SeletorPeriodo extends StatelessWidget {
                   duration: const Duration(milliseconds: 180),
                   padding: const EdgeInsets.symmetric(vertical: 9),
                   decoration: BoxDecoration(
-                    color: i == valor ? S.surface : Colors.transparent,
+                    color: i == valor ? S.pilula : Colors.transparent,
                     borderRadius: BorderRadius.circular(99),
                     boxShadow: i == valor ? [BoxShadow(color: Colors.black.withValues(alpha: .08), blurRadius: 6, offset: const Offset(0, 2))] : null,
                   ),

@@ -163,7 +163,7 @@ class _Aparencia extends StatelessWidget {
             _MiniTema(t.id, t.nome,
                 fundo: t['bg'],
                 cartao: t['surface'],
-                hero: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [t['cta'], Color.lerp(t['cta'], Colors.black, .35)!]),
+                hero: gradienteHero(t),
                 destaque: t['accent'],
                 linha: t['line'],
                 nav: t['surface']),

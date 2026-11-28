@@ -1,6 +1,7 @@
 // Gerado a partir dos temas do site Diário da Carteira (const T do index.html).
 // Não edite à mão: rode de novo o gerador se o site mudar.
 // (O tema de vidro "Meia-noite Dourada" ficou de fora: depende de desfoque do fundo.)
+// O tema "Vidro & Aurora" é só do app (claro, com efeito de vidro): foi escrito à mão.
 
 import 'package:flutter/material.dart';
 
@@ -9,11 +10,51 @@ class TemaSite {
   final bool escuro;
   final Map<String, Color> c;
   final List<Color> series;
-  const TemaSite(this.id, this.nome, this.tipo, this.escuro, this.c, this.series);
+  /// Visual de vidro: fundo com aurora colorida, cartões translúcidos e barras desfocadas.
+  final bool vidro;
+  const TemaSite(this.id, this.nome, this.tipo, this.escuro, this.c, this.series, {this.vidro = false});
   Color operator [](String k) => c[k]!;
 }
 
 const temasSite = <TemaSite>[
+  // Claro e translúcido: aurora em lilás, azul-céu e rosa por trás de cartões de
+  // vidro fosco; destaque em índigo-violeta. As superfícies são semitransparentes
+  // de propósito ("solid" é a versão opaca, para folhas, janelas e menus).
+  TemaSite('vidro', 'Vidro & Aurora', 'Claro · vidro', false, {
+    'bg': Color(0xFFF1F0FB),
+    'surface': Color(0xA6FFFFFF),
+    'surface-2': Color(0x143B3486),
+    'solid': Color(0xFFFCFCFF),
+    'ink': Color(0xFF16183A),
+    'ink-2': Color(0xFF41456E),
+    'muted': Color(0xFF666B91),
+    'line': Color(0x1C2A2C6B),
+    'accent': Color(0xFF5146E0),
+    'accent-ink': Color(0xFFFFFFFF),
+    'accent-soft': Color(0x1F5146E0),
+    'pos': Color(0xFF0B8A60),
+    'pos-soft': Color(0x210B8A60),
+    'neg': Color(0xFFD9364A),
+    'neg-soft': Color(0x1FD9364A),
+    'focus': Color(0xFF5146E0),
+    'card': Color(0xA6FFFFFF),
+    'card-alt': Color(0xB3FFF6E3), 'card-alt2': Color(0x99FDEACB),
+    'card-alt-ink2': Color(0xFF7A5418),
+    // cartão principal: índigo → violeta → magenta
+    'hero': Color(0xFF5A4BF0), 'hero-mid': Color(0xFF7B3FE0), 'hero2': Color(0xFFC2459E),
+    'hero-ink': Color(0xFFFFFFFF),
+    'hero-ink2': Color(0xFFEFEBFF),
+    'top': Color(0xCCFFFFFF),
+    'top-ink': Color(0xFF16183A),
+    'tabs-bg': Color(0x73FFFFFF),
+    'tab-on': Color(0xFFFFFFFF),
+    'tab-on-ink': Color(0xFF16183A),
+    'cta': Color(0xFF5146E0),
+    'cta-ink': Color(0xFFFFFFFF),
+    'second': Color(0xFFC0700E),
+    'input': Color(0xC7FFFFFF),
+    'banner': Color(0xB3FFF4DD),
+  }, [Color(0xFF5146E0), Color(0xFFEE9420), Color(0xFF12A574), Color(0xFFE5484D), Color(0xFF0EA5C6), Color(0xFFD946A8), Color(0xFF8B5CF6), Color(0xFF8E93B0)], vidro: true),
   TemaSite('linsaf', 'Linho & Safira', 'Claro', false, {
     'bg': Color(0xFFF3EFE7),
     'surface': Color(0xFFFFFFFF),
@@ -261,5 +302,15 @@ const temasSite = <TemaSite>[
     'banner': Color(0xFFDEEDE9),
   }, [Color(0xFF047857), Color(0xFFB45309), Color(0xFF2A78D6), Color(0xFFEB6834), Color(0xFF1BAF7A), Color(0xFFEDA100), Color(0xFFE87BA4), Color(0xFF008300)]),
 ];
+
+/// Degradê do cartão principal de um tema (para as miniaturas de escolha).
+LinearGradient gradienteHero(TemaSite t) => t.vidro
+    ? LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [t['hero'], t['hero-mid'], t['hero2']])
+    : LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [t['cta'], Color.lerp(t['cta'], Colors.black, .35)!]);
+
+/// Fundo da miniatura de um tema (no vidro, um pouco da aurora).
+Gradient fundoMiniatura(TemaSite t) => t.vidro
+    ? const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFFE6DEFF), Color(0xFFE3F1FB), Color(0xFFF7E3F1)])
+    : LinearGradient(colors: [t['bg'], t['bg']]);
 
 TemaSite? temaSite(String id) { for (final t in temasSite) { if (t.id == id) return t; } return null; }

@@ -91,7 +91,7 @@ PaletaNuvem? paletaNuvem(String id) {
 }
 
 /// Aparência escolhida em Ajustes: 'auto' (segue o celular), 'claro', 'escuro', 'linho' (Linho & Safira) ou 'esmeralda' (Noite & Esmeralda).
-final aparencia = ValueNotifier<String>('linsaf');
+final aparencia = ValueNotifier<String>('vidro');
 
 Future<void> carregarAparencia() async {
   try {
@@ -102,10 +102,15 @@ Future<void> carregarAparencia() async {
       await sp.setBool('siteApresentado', true);
       await sp.setBool('leveApresentado', true);
       await sp.setBool('nuvemApresentado', true);
-      await sp.setString('aparencia', 'linsaf');
+      await sp.setString('aparencia', 'vidro');
     }
-    var a = sp.getString('aparencia') ?? 'linsaf';
-    if (temaSite(a) == null) a = 'linsaf'; // só os temas do site
+    // o visual de vidro (Vidro & Aurora) passa a ser o padrão; quem já usava o app vê ele uma vez
+    if (!(sp.getBool('vidroApresentado') ?? false)) {
+      await sp.setBool('vidroApresentado', true);
+      await sp.setString('aparencia', 'vidro');
+    }
+    var a = sp.getString('aparencia') ?? 'vidro';
+    if (temaSite(a) == null) a = 'vidro'; // só os temas do site
     aparencia.value = a;
   } catch (_) {}
 }
@@ -161,6 +166,8 @@ class G {
   static Color? _p(String k) {
     final st = site;
     if (st != null) {
+      // no vidro, "fundo2" (folhas, janelas, menus) é a versão opaca da superfície
+      if (k == 'fundo2' && st.c['solid'] != null) return st.c['solid'];
       final sk = _doSite[k];
       if (sk != null) return st.c[sk];
     }
@@ -216,7 +223,9 @@ class G {
           : const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0x12FFFFFF), Color(0x09FFFFFF)]));
   /// Cartões de destaque das telas (resumos). No claro ficam brancos com um toque de cor.
   static LinearGradient get gradHero => claro
-      ? (_nv != null
+      ? ((site?.vidro ?? false)
+          ? const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xD9FFFFFF), Color(0xA6FFFFFF)])
+          : _nv != null
           ? const LinearGradient(begin: Alignment(-1, -1), end: Alignment(1, 1), colors: [Color(0xFFFFFFFF), Color(0xFFFFFFFF)])
           : _a
           ? const LinearGradient(begin: Alignment(-1, -1), end: Alignment(1, 1), colors: [Color(0xFFFFFFFF), Color(0xFFF5EFFD)])
@@ -248,11 +257,13 @@ class GH {
   static TemaSite? get site => G.site;
   static bool get colorido => site != null || safira || esmeralda || ametista || nuvem != null;
   /// Cartão principal do site: degradê do botão principal (cta) até ele escurecido.
-  static LinearGradient get _gradSite => LinearGradient(
-        begin: const Alignment(-.5, -1),
-        end: const Alignment(.5, 1),
-        colors: [site!['cta'], Color.lerp(site!['cta'], Colors.black, .35)!],
-      );
+  static LinearGradient get _gradSite => site!.vidro
+      ? LinearGradient(begin: const Alignment(-1, -1), end: const Alignment(1, 1), colors: [site!['hero'], site!['hero-mid'], site!['hero2']], stops: const [0, .55, 1])
+      : LinearGradient(
+          begin: const Alignment(-.5, -1),
+          end: const Alignment(.5, 1),
+          colors: [site!['cta'], Color.lerp(site!['cta'], Colors.black, .35)!],
+        );
   static const gradSafira = LinearGradient(
     begin: Alignment(-1, -1),
     end: Alignment(1, 1),
@@ -326,7 +337,8 @@ ThemeData temaGrafite() {
       error: G.neg,
       onError: Colors.white,
     ).copyWith(brightness: G.claro ? Brightness.light : Brightness.dark),
-    scaffoldBackgroundColor: G.fundo,
+    // no vidro as telas são transparentes: a aurora é pintada por trás de cada uma
+    scaffoldBackgroundColor: (G.site?.vidro ?? false) ? Colors.transparent : G.fundo,
     fontFamily: 'Manrope',
   );
   final t0 = base.textTheme.apply(bodyColor: G.texto, displayColor: G.texto);
@@ -359,7 +371,7 @@ ThemeData temaGrafite() {
       fillColor: G.campo,
       contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
       border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide(color: G.borda)),
-      enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide(color: G.borda)),
+      enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide(color: (G.site?.vidro ?? false) ? const Color(0x332A2C6B) : G.borda)),
       focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide(color: G.lavanda, width: 1.4)),
       labelStyle: TextStyle(fontFamily: 'Manrope', color: G.apagado),
       hintStyle: TextStyle(color: G.claro ? const Color(0xFF9A9DB0) : const Color(0xFF6E728A)),

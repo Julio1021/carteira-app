@@ -73,9 +73,9 @@ class _TelaDocumentosState extends State<TelaDocumentos> {
                   ? _lista(context)
                   : _Conectar(onConectou: () => setState(() {}));
           return Scaffold(
-            backgroundColor: S.bg,
+            backgroundColor: S.fundoTela,
             appBar: AppBar(
-              backgroundColor: S.bg,
+              backgroundColor: S.fundoTela,
               surfaceTintColor: Colors.transparent,
               title: const Text('Documentos'),
               actions: [
@@ -640,11 +640,11 @@ Future<void> _adicionar(BuildContext context, int? pastaAtual) async {
     avisar(context, 'Na versão de exemplo não dá para enviar arquivos.');
     return;
   }
-  final como = await showModalBottomSheet<String>(
+  final como = await mostrarFolha<String>(
     context: context,
     useSafeArea: true,
-    backgroundColor: S.surface,
-    shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(22))),
+    fundo: S.surface,
+    forma: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(22))),
     builder: (c) => SafeArea(
       child: Padding(
         padding: const EdgeInsets.fromLTRB(8, 14, 8, 10),
@@ -912,11 +912,11 @@ Future<PastaNuvem?> _pedirNomePasta(BuildContext context) async {
 // ─────────────────────────── Opções ───────────────────────────
 
 Future<void> _opcoesDoc(BuildContext context, DocNuvem d, {bool fecharAoExcluir = false}) async {
-  final v = await showModalBottomSheet<String>(
+  final v = await mostrarFolha<String>(
     context: context,
     useSafeArea: true,
-    backgroundColor: S.surface,
-    shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(22))),
+    fundo: S.surface,
+    forma: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(22))),
     builder: (c) => SafeArea(
       child: Padding(
         padding: const EdgeInsets.fromLTRB(8, 16, 8, 10),
@@ -959,11 +959,11 @@ Future<void> _opcoesDoc(BuildContext context, DocNuvem d, {bool fecharAoExcluir 
         if (t.isNotEmpty && t != d.titulo) await PCloud.i.renomear(d, t);
       case 'mov':
         if (!context.mounted) return;
-        final p = await showModalBottomSheet<PastaNuvem>(
+        final p = await mostrarFolha<PastaNuvem>(
           context: context,
           useSafeArea: true,
-          backgroundColor: S.surface,
-          shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(22))),
+          fundo: S.surface,
+          forma: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(22))),
           builder: (c) => SafeArea(
             child: ListView(shrinkWrap: true, padding: const EdgeInsets.fromLTRB(8, 16, 8, 10), children: [
               Padding(

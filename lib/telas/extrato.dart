@@ -6,6 +6,7 @@ import '../dados/resumo.dart';
 import '../tema.dart';
 import '../util/fmt.dart';
 import '../widgets/comum.dart';
+import '../widgets/formulario.dart';
 import '../widgets/painel.dart';
 import '../widgets/movimento.dart';
 import 'analise.dart';
@@ -109,11 +110,11 @@ class _TelaExtratoState extends State<TelaExtrato> {
   Future<void> _filtros(BuildContext context, List<String> cats, List<(String, String, Color?)> origens) async {
     final todas = [...cats, for (final c in categoriasGasto) if (!cats.contains(c.id)) c.id];
     String? c0 = cat, o0 = origem;
-    final ok = await showModalBottomSheet<bool>(
+    final ok = await mostrarFolha<bool>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: S.surface,
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(22))),
+      fundo: S.surface,
+      forma: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(22))),
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, set) {
           Widget chip(String t, bool on, VoidCallback f, {Color? ponto}) => Material(
@@ -286,7 +287,7 @@ class _TelaExtratoState extends State<TelaExtrato> {
           const SizedBox(height: 18),
           // abas com o tracinho embaixo da escolhida
           Container(
-            color: S.bg.withValues(alpha: .82),
+            color: S.vidro ? Colors.transparent : S.bg.withValues(alpha: .82),
             padding: const EdgeInsets.symmetric(horizontal: 4),
             child: Column(children: [
               Row(children: [aba(false, 'Lançamentos'), const SizedBox(width: 2), aba(true, 'Análise')]),

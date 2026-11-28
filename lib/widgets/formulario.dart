@@ -3,6 +3,8 @@ import 'package:flutter/services.dart';
 
 import '../tema.dart';
 import 'largo.dart';
+import 'site.dart';
+import 'vidro.dart';
 import '../util/fmt.dart';
 
 /// Peças pequenas reutilizadas nos formulários.
@@ -160,11 +162,82 @@ class CorpoFolha extends StatelessWidget {
 Future<T?> abrirFolha<T>(BuildContext context, Widget filho) =>
     folhaOuJanela<T>(context: context, isScrollControlled: true, useSafeArea: true, builder: (_) => filho);
 
+/// Folha que sobe de baixo. No tema de vidro ela é de vidro fosco: desfoca a
+/// tela que fica por trás (use no lugar do showModalBottomSheet).
+///
+/// [envolver] = false quando o conteúdo já monta a própria [FolhaVidro]
+/// (folhas arrastáveis, com DraggableScrollableSheet). [fundo] e [forma]
+/// valem só fora do vidro.
+Future<T?> mostrarFolha<T>({required BuildContext context, required WidgetBuilder builder, bool isScrollControlled = false, bool useSafeArea = false, bool envolver = true, Color? fundo, ShapeBorder? forma}) {
+  if (!S.vidro) {
+    return showModalBottomSheet<T>(context: context, isScrollControlled: isScrollControlled, useSafeArea: useSafeArea, backgroundColor: fundo, shape: forma, builder: builder);
+  }
+  return showModalBottomSheet<T>(
+    context: context,
+    isScrollControlled: isScrollControlled,
+    useSafeArea: useSafeArea,
+    backgroundColor: Colors.transparent,
+    elevation: 0,
+    showDragHandle: false,
+    barrierColor: const Color(0x5216183A),
+    builder: envolver ? (c) => FolhaVidro(child: builder(c)) : builder,
+  );
+}
+
+/// Corpo de vidro de uma folha: desfoque, branco quase opaco, fio de luz em
+/// cima e o puxador. Também serve dentro de um DraggableScrollableSheet.
+class FolhaVidro extends StatelessWidget {
+  final Widget child;
+  /// Ocupa a altura toda que recebe (para folhas arrastáveis).
+  final bool cheia;
+  /// Em vez do vidro branco, a própria aurora (para folhas que têm cartões dentro).
+  final bool aurora;
+  const FolhaVidro({super.key, required this.child, this.cheia = false, this.aurora = false});
+  @override
+  Widget build(BuildContext context) {
+    const raio = BorderRadius.vertical(top: Radius.circular(28));
+    final puxador = Center(
+      child: Container(
+        margin: const EdgeInsets.only(top: 10, bottom: 12),
+        width: 38,
+        height: 5,
+        decoration: BoxDecoration(color: S.ink.withValues(alpha: .18), borderRadius: BorderRadius.circular(3)),
+      ),
+    );
+    final corpo = Material(
+      type: MaterialType.transparency,
+      child: Column(
+        mainAxisSize: cheia ? MainAxisSize.max : MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [puxador, if (cheia) Expanded(child: child) else Flexible(child: child)],
+      ),
+    );
+    if (aurora) {
+      return ClipRRect(
+        borderRadius: raio,
+        child: FundoVidro(
+          child: DecoratedBox(
+            decoration: const BoxDecoration(border: Border(top: BorderSide(color: Colors.white, width: 1.2))),
+            child: corpo,
+          ),
+        ),
+      );
+    }
+    return PainelVidro(
+      raio: raio,
+      desfoque: 30,
+      opacidade: .86,
+      borda: const Border(top: BorderSide(color: Colors.white, width: 1.2)),
+      child: corpo,
+    );
+  }
+}
+
 /// No celular abre uma folha que sobe de baixo; no computador, uma janela no
 /// centro da tela (Esc fecha). Mesmos parâmetros do showModalBottomSheet.
 Future<T?> folhaOuJanela<T>({required BuildContext context, required WidgetBuilder builder, bool isScrollControlled = false, bool useSafeArea = false}) {
   if (!telaLarga(context)) {
-    return showModalBottomSheet<T>(context: context, isScrollControlled: isScrollControlled, useSafeArea: useSafeArea, builder: builder);
+    return mostrarFolha<T>(context: context, isScrollControlled: isScrollControlled, useSafeArea: useSafeArea, builder: builder);
   }
   return showDialog<T>(
     context: context,

@@ -21,6 +21,7 @@ import '../util/fmt.dart';
 import '../widgets/comum.dart';
 import '../widgets/animado.dart';
 import '../widgets/site.dart';
+import '../widgets/vidro.dart';
 import 'classificar.dart';
 import 'conferir.dart';
 import 'documentos.dart';
@@ -228,22 +229,42 @@ class HeroSite extends StatelessWidget {
             ),
           ),
         );
+    final vidro = S.vidro;
     return Container(
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(22),
-        gradient: LinearGradient(begin: const Alignment(-.55, -1), end: const Alignment(.55, 1), colors: [cta, Color.lerp(cta, Colors.black, .35)!]),
-        boxShadow: [BoxShadow(color: cta.withValues(alpha: .55), blurRadius: 36, offset: const Offset(0, 18), spreadRadius: -18)],
+        borderRadius: BorderRadius.circular(vidro ? 26 : 22),
+        gradient: vidro
+            ? LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [S.c('hero'), S.c('hero-mid'), S.c('hero2')], stops: const [0, .58, 1])
+            : LinearGradient(begin: const Alignment(-.55, -1), end: const Alignment(.55, 1), colors: [cta, Color.lerp(cta, Colors.black, .35)!]),
+        boxShadow: [
+          BoxShadow(color: (vidro ? S.c('hero-mid') : cta).withValues(alpha: vidro ? .5 : .55), blurRadius: vidro ? 40 : 36, offset: const Offset(0, 18), spreadRadius: -18),
+        ],
       ),
+      foregroundDecoration: vidro
+          ? BoxDecoration(borderRadius: BorderRadius.circular(26), border: Border.all(color: Colors.white.withValues(alpha: .28)))
+          : null,
       child: Stack(children: [
-        // brilho no canto de cima, à direita
+        // brilho no canto de cima, à direita (no vidro, um reflexo branco suave)
         Positioned.fill(
           child: DecoratedBox(
             decoration: BoxDecoration(
-              gradient: RadialGradient(center: const Alignment(1, -1), radius: 1.1, colors: [S.accent.withValues(alpha: .7), S.accent.withValues(alpha: 0)], stops: const [0, .6]),
+              gradient: vidro
+                  ? RadialGradient(center: const Alignment(-.9, -1.1), radius: 1.25, colors: [Colors.white.withValues(alpha: .30), Colors.white.withValues(alpha: 0)], stops: const [0, .7])
+                  : RadialGradient(center: const Alignment(1, -1), radius: 1.1, colors: [S.accent.withValues(alpha: .7), S.accent.withValues(alpha: 0)], stops: const [0, .6]),
             ),
           ),
         ),
+        if (vidro)
+          Positioned(
+            right: -40,
+            top: -60,
+            child: Container(
+              width: 200,
+              height: 200,
+              decoration: BoxDecoration(shape: BoxShape.circle, gradient: RadialGradient(colors: [const Color(0xFF7DD3FC).withValues(alpha: .45), const Color(0xFF7DD3FC).withValues(alpha: 0)])),
+            ),
+          ),
         // círculo decorativo grande no canto de baixo, como no site
         Positioned(
           right: -70,
@@ -361,18 +382,37 @@ class AtalhosSite extends StatelessWidget {
                 child: Padding(
                   padding: const EdgeInsets.symmetric(vertical: 2),
                   child: Column(children: [
-                    Container(
-                      width: 50,
-                      height: 50,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: k == 0 ? S.cta : S.surface,
-                        border: Border.all(color: k == 0 ? S.cta : S.line),
-                        boxShadow: const [BoxShadow(color: Color(0x66000000), blurRadius: 12, offset: Offset(0, 4), spreadRadius: -8)],
+                    if (S.vidro)
+                      // vidro: o principal em degradê da aurora, os outros de vidro
+                      SombraFora(
+                        raio: 26,
+                        forca: k == 0 ? 0 : 1,
+                        child: Container(
+                          width: 52,
+                          height: 52,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            gradient: k == 0 ? LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [S.c('hero'), S.c('hero-mid')]) : gradienteVidro(),
+                            border: Border.all(color: k == 0 ? Colors.white.withValues(alpha: .45) : bordaVidro),
+                            boxShadow: k == 0 ? [BoxShadow(color: S.c('hero').withValues(alpha: .45), blurRadius: 16, offset: const Offset(0, 6), spreadRadius: -6)] : null,
+                          ),
+                          alignment: Alignment.center,
+                          child: IconeSite(itens[k].$1, tam: 21, cor: k == 0 ? Colors.white : S.accent),
+                        ),
+                      )
+                    else
+                      Container(
+                        width: 50,
+                        height: 50,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: k == 0 ? S.cta : S.surface,
+                          border: Border.all(color: k == 0 ? S.cta : S.line),
+                          boxShadow: const [BoxShadow(color: Color(0x66000000), blurRadius: 12, offset: Offset(0, 4), spreadRadius: -8)],
+                        ),
+                        alignment: Alignment.center,
+                        child: IconeSite(itens[k].$1, tam: 21, cor: k == 0 ? S.ctaInk : S.accent),
                       ),
-                      alignment: Alignment.center,
-                      child: IconeSite(itens[k].$1, tam: 21, cor: k == 0 ? S.ctaInk : S.accent),
-                    ),
                     const SizedBox(height: 6),
                     Text(itens[k].$2, maxLines: 1, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: S.ink, height: 1.5)),
                   ]),

@@ -15,6 +15,7 @@ import 'dados/drive.dart';
 import 'dados/indices.dart';
 import 'telas/inicio_site.dart';
 import 'widgets/site.dart';
+import 'widgets/vidro.dart';
 import 'dados/planejar.dart';
 import 'tema.dart';
 import 'tema_site.dart';
@@ -50,7 +51,7 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final demo = kIsWeb && Uri.base.queryParameters['demo'] == '1';
   if (demo) {
-    aparencia.value = Uri.base.queryParameters['tema'] ?? 'linsaf';
+    aparencia.value = Uri.base.queryParameters['tema'] ?? 'vidro';
     if (Uri.base.queryParameters['oculto'] == '1') {
       privacidade.value = true;
       valoresOcultos = true;
@@ -575,7 +576,9 @@ class _TransicaoEstreita extends PageTransitionsBuilder {
   static const _base = FadeForwardsPageTransitionsBuilder();
   @override
   Widget buildTransitions<T>(PageRoute<T> route, BuildContext context, Animation<double> animation, Animation<double> secondaryAnimation, Widget child) {
-    final c = route.isFirst ? child : Estreito(child: child);
+    Widget c = route.isFirst ? child : Estreito(child: child);
+    // tema de vidro: cada tela leva a aurora por trás (as telas são transparentes)
+    if (S.vidro) c = FundoVidro(child: c);
     return _base.buildTransitions(route, context, animation, secondaryAnimation, c);
   }
 }
@@ -592,7 +595,8 @@ class _MenuBaixo extends StatelessWidget {
   Widget _nuvem(BuildContext context) {
     Widget item(int i, String d, String t, {int badge = 0}) {
       final on = aba == i;
-      final cor = on ? S.accent : S.muted;
+      final vidro = S.vidro;
+      final cor = on ? S.accent : (vidro ? S.ink2 : S.muted);
       return Expanded(
         child: GestureDetector(
           behavior: HitTestBehavior.opaque,
@@ -603,13 +607,28 @@ class _MenuBaixo extends StatelessWidget {
           child: SizedBox(
             height: 51,
             child: Stack(clipBehavior: Clip.none, alignment: Alignment.topCenter, children: [
-              if (on) Positioned(top: -7, child: Container(width: 22, height: 3, decoration: BoxDecoration(color: S.accent, borderRadius: const BorderRadius.vertical(bottom: Radius.circular(3))))),
+              // vidro: a aba escolhida ganha uma "bolha" clara por trás
+              if (vidro)
+                Positioned.fill(
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 220),
+                    curve: Curves.easeOut,
+                    margin: const EdgeInsets.symmetric(horizontal: 3),
+                    decoration: BoxDecoration(
+                      color: on ? Colors.white.withValues(alpha: .85) : Colors.white.withValues(alpha: 0),
+                      borderRadius: BorderRadius.circular(15),
+                      border: Border.all(color: on ? Colors.white : Colors.white.withValues(alpha: 0)),
+                      boxShadow: on ? [BoxShadow(color: S.accent.withValues(alpha: .18), blurRadius: 14, offset: const Offset(0, 4), spreadRadius: -4)] : const [],
+                    ),
+                  ),
+                ),
+              if (on && !vidro) Positioned(top: -7, child: Container(width: 22, height: 3, decoration: BoxDecoration(color: S.accent, borderRadius: const BorderRadius.vertical(bottom: Radius.circular(3))))),
               Padding(
                 padding: const EdgeInsets.only(top: 6, bottom: 4),
                 child: Column(mainAxisSize: MainAxisSize.min, children: [
-                  IconeSite(d, tam: 22, cor: cor, traco: 2),
+                  IconeSite(d, tam: 22, cor: cor, traco: on && S.vidro ? 2.3 : 2),
                   const SizedBox(height: 3),
-                  Text(t, maxLines: 1, style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: cor)),
+                  Text(t, maxLines: 1, style: TextStyle(fontSize: 10.5, fontWeight: on && S.vidro ? FontWeight.w800 : FontWeight.w700, color: cor)),
                 ]),
               ),
               if (badge > 0)
@@ -635,17 +654,7 @@ class _MenuBaixo extends StatelessWidget {
       );
     }
 
-    return Padding(
-      padding: EdgeInsets.fromLTRB(10, 0, 10, 10 + MediaQuery.paddingOf(context).bottom),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
-        decoration: BoxDecoration(
-          color: S.surface.withValues(alpha: S.escuro ? .96 : .94),
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: S.line),
-          boxShadow: [BoxShadow(color: S.ink.withValues(alpha: .28), blurRadius: 30, offset: const Offset(0, 10), spreadRadius: -12)],
-        ),
-        child: SizedBox(
+    final linha = SizedBox(
           height: 51,
           child: Row(children: [
           item(0, Ico.casa, 'Início'),
@@ -661,12 +670,19 @@ class _MenuBaixo extends StatelessWidget {
                 child: Container(
                   width: 44,
                   height: 44,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: S.accentSoft,
-                    border: Border.all(color: S.accent.withValues(alpha: .35), width: 1.5),
-                    boxShadow: [BoxShadow(color: S.accent.withValues(alpha: .35), blurRadius: 12, offset: const Offset(0, 4), spreadRadius: -4)],
-                  ),
+                  decoration: S.vidro
+                      ? BoxDecoration(
+                          shape: BoxShape.circle,
+                          gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [S.c('hero'), S.c('hero-mid')]),
+                          border: Border.all(color: Colors.white.withValues(alpha: .7), width: 1.5),
+                          boxShadow: [BoxShadow(color: S.c('hero').withValues(alpha: .45), blurRadius: 14, offset: const Offset(0, 5), spreadRadius: -4)],
+                        )
+                      : BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: S.accentSoft,
+                          border: Border.all(color: S.accent.withValues(alpha: .35), width: 1.5),
+                          boxShadow: [BoxShadow(color: S.accent.withValues(alpha: .35), blurRadius: 12, offset: const Offset(0, 4), spreadRadius: -4)],
+                        ),
                   alignment: Alignment.center,
                   child: const _Engrenagem(),
                 ),
@@ -676,7 +692,33 @@ class _MenuBaixo extends StatelessWidget {
           item(2, Ico.calendario, 'Planejar'),
           item(3, Ico.patrimonio, 'Patrimônio'),
           ]),
+        );
+    final fora = EdgeInsets.fromLTRB(10, 0, 10, 10 + MediaQuery.paddingOf(context).bottom);
+    if (S.vidro) {
+      // vidro de verdade: desfoca a lista que passa por baixo
+      return Padding(
+        padding: fora,
+        child: PainelVidro(
+          raio: BorderRadius.circular(24),
+          desfoque: 24,
+          opacidade: .55,
+          borda: Border.all(color: bordaVidro),
+          sombra: true,
+          child: Padding(padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 6), child: linha),
         ),
+      );
+    }
+    return Padding(
+      padding: fora,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
+        decoration: BoxDecoration(
+          color: S.surface.withValues(alpha: S.escuro ? .96 : .94),
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(color: S.line),
+          boxShadow: [BoxShadow(color: S.ink.withValues(alpha: .28), blurRadius: 30, offset: const Offset(0, 10), spreadRadius: -12)],
+        ),
+        child: linha,
       ),
     );
   }
@@ -789,7 +831,7 @@ class _EngrenagemState extends State<_Engrenagem> with SingleTickerProviderState
         child: IconeSite(
           '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>',
           tam: 26,
-          cor: S.accent,
+          cor: S.vidro ? Colors.white : S.accent,
           traco: 2,
         ),
       );

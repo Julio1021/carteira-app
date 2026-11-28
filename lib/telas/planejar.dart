@@ -74,17 +74,21 @@ class TelaPlanejar extends StatelessWidget {
   }
 
   /// "Ajustar" dos recebimentos: a lista completa, para criar, editar e remover.
-  Future<void> _editarRecebimentos(BuildContext context) => showModalBottomSheet(
+  Future<void> _editarRecebimentos(BuildContext context) => mostrarFolha(
         context: context,
         isScrollControlled: true,
         useSafeArea: true,
-        backgroundColor: S.bg,
-        shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(22))),
+        envolver: false,
+        fundo: S.bg,
+        forma: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(22))),
         builder: (c) => DraggableScrollableSheet(
           expand: false,
           initialChildSize: .75,
           maxChildSize: .95,
-          builder: (c, sc) => ListView(controller: sc, padding: const EdgeInsets.fromLTRB(12, 14, 12, 30), children: const [CartaoRecebimentos()]),
+          builder: (c, sc) {
+            final lista = ListView(controller: sc, padding: EdgeInsets.fromLTRB(12, S.vidro ? 0 : 14, 12, 30), children: const [CartaoRecebimentos()]);
+            return S.vidro ? FolhaVidro(cheia: true, aurora: true, child: lista) : lista;
+          },
         ),
       );
 

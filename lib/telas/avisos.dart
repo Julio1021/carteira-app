@@ -171,9 +171,9 @@ class FabAvisosSite extends StatelessWidget {
           height: 48,
           decoration: BoxDecoration(
             shape: BoxShape.circle,
-            color: grave ? S.neg : S.surface,
-            border: Border.all(color: grave ? S.neg : (novo ? Color.lerp(S.line, S.accent, .4)! : S.line)),
-            boxShadow: const [BoxShadow(color: Color(0x66000000), blurRadius: 22, offset: Offset(0, 8), spreadRadius: -10)],
+            color: grave ? S.neg : (S.vidro ? Colors.white.withValues(alpha: .8) : S.surface),
+            border: Border.all(color: grave ? S.neg : (novo ? Color.lerp(S.line, S.accent, .4)! : (S.vidro ? Colors.white : S.line))),
+            boxShadow: S.vidro && !grave ? null : const [BoxShadow(color: Color(0x66000000), blurRadius: 22, offset: Offset(0, 8), spreadRadius: -10)],
           ),
           alignment: Alignment.center,
           child: IconeSite(Ico.lampada, tam: 22, cor: grave ? Colors.white : (novo ? S.accent : S.muted)),

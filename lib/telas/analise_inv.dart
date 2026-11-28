@@ -193,7 +193,7 @@ class _SeletorPer extends StatelessWidget {
                 duration: const Duration(milliseconds: 180),
                 padding: const EdgeInsets.symmetric(vertical: 9),
                 decoration: BoxDecoration(
-                  color: v == valor ? S.surface : Colors.transparent,
+                  color: v == valor ? S.pilula : Colors.transparent,
                   borderRadius: BorderRadius.circular(99),
                   boxShadow: v == valor ? [BoxShadow(color: Colors.black.withValues(alpha: .08), blurRadius: 6, offset: const Offset(0, 2))] : null,
                 ),
@@ -420,7 +420,7 @@ class _GraficoComparacao extends StatelessWidget {
               for (final _ in ids)
                 TouchedSpotIndicatorData(
                   FlLine(color: S.muted.withValues(alpha: .5), strokeWidth: 1, dashArray: [3, 3]),
-                  FlDotData(getDotPainter: (s, _, b, __) => FlDotCirclePainter(radius: 4, color: b.color ?? S.ink, strokeWidth: 2, strokeColor: S.surface)),
+                  FlDotData(getDotPainter: (s, _, b, __) => FlDotCirclePainter(radius: 4, color: b.color ?? S.ink, strokeWidth: 2, strokeColor: S.solido)),
                 ),
             ],
             touchTooltipData: LineTouchTooltipData(
@@ -441,7 +441,7 @@ class _GraficoComparacao extends StatelessWidget {
                               for (final t in ord)
                                 TextSpan(
                                   text: '${ordem[t.barIndex].nome}: ${_pct1(t.y / 100)}${t == ord.last ? '' : '\n'}',
-                                  style: TextStyle(color: S.surface.withValues(alpha: .92), fontWeight: FontWeight.w500, fontSize: 12, fontFamily: 'Manrope'),
+                                  style: TextStyle(color: S.solido.withValues(alpha: .92), fontWeight: FontWeight.w500, fontSize: 12, fontFamily: 'Manrope'),
                                 ),
                             ],
                           )
@@ -463,7 +463,7 @@ class _GraficoComparacao extends StatelessWidget {
                 dashArray: s.tracejada ? [5, 4] : null,
                 dotData: FlDotData(
                   checkToShowDot: (spot, _) => spot.x == (n - 1).toDouble(),
-                  getDotPainter: (_, __, ___, ____) => FlDotCirclePainter(radius: s.principal ? 4.5 : 3.2, color: s.cor, strokeWidth: 2, strokeColor: S.surface),
+                  getDotPainter: (_, __, ___, ____) => FlDotCirclePainter(radius: s.principal ? 4.5 : 3.2, color: s.cor, strokeWidth: 2, strokeColor: S.solido),
                 ),
                 belowBarData: BarAreaData(
                   show: s.principal,
@@ -755,7 +755,7 @@ class _CardDiversificacaoState extends State<_CardDiversificacao> {
                   child: AnimatedContainer(
                     duration: const Duration(milliseconds: 180),
                     padding: const EdgeInsets.symmetric(vertical: 8),
-                    decoration: BoxDecoration(color: widget.porClasse == v ? S.surface : Colors.transparent, borderRadius: BorderRadius.circular(99)),
+                    decoration: BoxDecoration(color: widget.porClasse == v ? S.pilula : Colors.transparent, borderRadius: BorderRadius.circular(99)),
                     child: Text(txt, textAlign: TextAlign.center, style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5, color: widget.porClasse == v ? S.ink : S.muted)),
                   ),
                 ),

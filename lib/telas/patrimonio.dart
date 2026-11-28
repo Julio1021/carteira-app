@@ -121,8 +121,8 @@ class _MenuInvest extends StatelessWidget {
 
 Future<void> _abrirPagina(BuildContext context, String titulo, Widget Function(Carteira c) corpo) => Navigator.of(context).push(MaterialPageRoute(
       builder: (ctx) => Scaffold(
-        backgroundColor: S.bg,
-        appBar: AppBar(backgroundColor: S.bg, surfaceTintColor: Colors.transparent, title: Text(titulo)),
+        backgroundColor: S.fundoTela,
+        appBar: AppBar(backgroundColor: S.fundoTela, surfaceTintColor: Colors.transparent, title: Text(titulo)),
         body: Builder(builder: (ctx) {
           final c = calcularCarteira(RepoScope.of(ctx));
           final b = corpo(c);
@@ -513,7 +513,7 @@ class _Resumo extends StatelessWidget {
                     width: w,
                     padding: const EdgeInsets.symmetric(vertical: 8),
                     decoration: BoxDecoration(
-                      color: Color.lerp(S.surface, m.rent >= 0 ? S.pos : S.neg, (.45 + m.rent.abs() * 40).clamp(.45, .95).toDouble()),
+                      color: Color.lerp(S.solido, m.rent >= 0 ? S.pos : S.neg, (.45 + m.rent.abs() * 40).clamp(.45, .95).toDouble()),
                       borderRadius: BorderRadius.circular(8),
                     ),
                     child: Column(children: [
@@ -1592,8 +1592,10 @@ class _HeroPat extends StatelessWidget {
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(22),
-        gradient: LinearGradient(begin: const Alignment(-.55, -1), end: const Alignment(.55, 1), colors: [cta, Color.lerp(cta, Colors.black, .35)!]),
-        boxShadow: [BoxShadow(color: cta.withValues(alpha: .55), blurRadius: 36, offset: const Offset(0, 18), spreadRadius: -18)],
+        gradient: S.vidro
+            ? LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [S.c('hero'), S.c('hero-mid'), S.c('hero2')], stops: const [0, .58, 1])
+            : LinearGradient(begin: const Alignment(-.55, -1), end: const Alignment(.55, 1), colors: [cta, Color.lerp(cta, Colors.black, .35)!]),
+        boxShadow: [BoxShadow(color: (S.vidro ? S.c('hero-mid') : cta).withValues(alpha: .5), blurRadius: 36, offset: const Offset(0, 18), spreadRadius: -18)],
       ),
       child: Stack(children: [
         Positioned.fill(child: DecoratedBox(decoration: BoxDecoration(gradient: RadialGradient(center: const Alignment(1, -1), radius: 1.1, colors: [S.accent.withValues(alpha: .7), S.accent.withValues(alpha: 0)], stops: const [0, .6])))),

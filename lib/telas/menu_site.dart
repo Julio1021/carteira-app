@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import '../tema.dart';
 import '../tema_site.dart';
 import '../widgets/comum.dart';
+import '../widgets/formulario.dart';
 import '../widgets/site.dart';
 import '../dados/conferir.dart';
 import 'conferir.dart';
@@ -17,17 +18,18 @@ import 'importar.dart';
 import 'limites.dart';
 import 'retro.dart';
 
-Future<void> abrirMenuSite(BuildContext context, String ym) => showModalBottomSheet(
+Future<void> abrirMenuSite(BuildContext context, String ym) => mostrarFolha(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
-      backgroundColor: S.surface,
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(22))),
+      envolver: false,
+      fundo: S.surface,
+      forma: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(22))),
       builder: (c) => DraggableScrollableSheet(
         expand: false,
         initialChildSize: .8,
         maxChildSize: .95,
-        builder: (c, sc) => _Menu(ym: ym, sc: sc),
+        builder: (c, sc) => S.vidro ? FolhaVidro(cheia: true, child: _Menu(ym: ym, sc: sc)) : _Menu(ym: ym, sc: sc),
       ),
     );
 
@@ -156,7 +158,7 @@ class _CartaoTema extends StatelessWidget {
         },
         child: Container(
           decoration: BoxDecoration(
-            color: t['bg'],
+            gradient: fundoMiniatura(t),
             borderRadius: BorderRadius.circular(14),
             border: Border.all(color: on ? S.accent : S.line, width: on ? 2 : 1),
           ),
@@ -167,7 +169,7 @@ class _CartaoTema extends StatelessWidget {
               child: Container(
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(8),
-                  gradient: LinearGradient(colors: [t['cta'], Color.lerp(t['cta'], Colors.black, .35)!]),
+                  gradient: gradienteHero(t),
                 ),
                 padding: const EdgeInsets.all(6),
                 alignment: Alignment.bottomLeft,
