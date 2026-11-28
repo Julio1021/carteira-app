@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../dados/categorias.dart';
 import '../dados/modelos.dart';
 import '../dados/planejar.dart';
+import '../dados/patrimonio.dart' show calcularCarteira;
 import '../dados/resumo.dart';
 import '../tema.dart';
 import '../util/fmt.dart';
@@ -16,6 +17,7 @@ import 'inicio_site.dart';
 import '../widgets/site.dart';
 import 'emprestimos.dart';
 import 'classificar.dart';
+import 'objetivos.dart';
 
 class TelaPlanejar extends StatelessWidget {
   final VoidCallback irLimites;
@@ -38,7 +40,7 @@ class TelaPlanejar extends StatelessWidget {
       LinkSite(
         icone: Ico.cartao,
         titulo: 'Cartões de crédito',
-        sub: ccs.isEmpty ? 'Cadastre seus cartões e acompanhe as faturas' : '${ccs.length} cartão(ões) · faturas e parcelas',
+        sub: ccs.isEmpty ? 'Cadastre seus cartões e acompanhe as faturas' : '${ccs.length} ${ccs.length == 1 ? 'cartão' : 'cartões'} · faturas e parcelas',
         onTap: () => ir(const TelaCartoes()),
       ),
       const SizedBox(height: 10),
@@ -65,6 +67,9 @@ class TelaPlanejar extends StatelessWidget {
             : '${emAberto.length} em aberto · faltam ${brl(emAberto.fold<double>(0, (a, e) => a + dadosEmprestimo(repo, e).falta))}',
         onTap: () => ir(const TelaEmprestimos()),
       ),
+      // objetivos (saíram da tela de Investimentos, que ficou só com o essencial)
+      const SizedBox(height: 18),
+      CartaoObjetivos(c: calcularCarteira(repo)),
     ]));
   }
 

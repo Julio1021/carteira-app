@@ -1,6 +1,7 @@
 // "Para conferir": tudo que pede uma ação sua, num lugar só.
 import '../util/fmt.dart';
 import 'avisos.dart';
+import 'invest_pat.dart';
 import 'modelos.dart';
 import 'patrimonio.dart';
 import 'planejar.dart';
@@ -17,7 +18,7 @@ class Pendencia {
   final int sev;
   final Object? obj;
   const Pendencia(this.k, this.tipo, this.titulo, this.sub, {this.valor, this.sev = 2, this.obj});
-  bool get podeIgnorar => tipo != 'transf' && tipo != 'conta';
+  bool get podeIgnorar => tipo != 'transf' && tipo != 'conta' && tipo != 'invsem';
 }
 
 const gruposConferir = <String, String>{
@@ -25,6 +26,8 @@ const gruposConferir = <String, String>{
   'receber': 'Recebimentos que ainda não apareceram',
   'conta': 'Contas atrasadas',
   'semcat': 'Gastos sem categoria',
+  'invsem': 'Aplicações do Extrato sem investimento',
+  'confap': 'Aportes que não batem',
   'rend': 'Rendimentos estranhos nos investimentos',
   'fixos': 'Gastos fixos do mês passado',
   'aviso': 'Avisos do mês',
@@ -76,6 +79,22 @@ List<Pendencia> pendencias(Repo repo, {String? hoje}) {
   }
 
   final c = calcularCarteira(repo);
+  if (c.ativos.isNotEmpty) {
+    final sem = investidosSemAtivo(repo);
+    if (sem.isNotEmpty) {
+      final tot = sem.fold<double>(0, (t, i) => t + i.liquido);
+      out.add(Pendencia('invsem', 'invsem', sem.length == 1 ? '1 aplicação sem investimento' : '${sem.length} aplicações sem investimento',
+          'Saíram da conta para investir, mas não estão ligadas a nenhum investimento. Diga para qual foi cada uma.', valor: tot, sev: 2, obj: sem));
+    }
+    if (repo.investidos.isNotEmpty) {
+      final dif = conferenciaMeses(repo, c, hoje: h).where((m) => !m.bate).toList();
+      if (dif.isNotEmpty) {
+        final k = 'confap+${dif.map((m) => '${m.ym}:${m.diferenca.round()}').join(',')}';
+        out.add(Pendencia(k, 'confap', dif.length == 1 ? '1 mês com aporte diferente' : '${dif.length} meses com aporte diferente',
+            'O que saiu da conta para investir não bate com o que foi lançado nos investimentos.', sev: 1, obj: dif));
+      }
+    }
+  }
   for (final x in rendimentosSuspeitos(c).where((x) => diasEntre(x.l.data, h).abs() <= 120).take(6)) {
     out.add(Pendencia(
       'rend+${x.l.id}',

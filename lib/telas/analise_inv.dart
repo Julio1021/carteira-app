@@ -120,7 +120,7 @@ class _AnaliseInvestState extends State<AnaliseInvest> {
               _Num(
                 rotulo: 'Rendeu',
                 valor: brl(rendeu, sinal: true),
-                sub: cmp == null ? 'no período' : '${_pct1(cmp.carteira)} no período',
+                sub: cmp == null ? 'no período' : 'rentabilidade de ${_pct1(cmp.carteira)}',
                 cor: rendeu >= 0 ? S.pos : S.neg,
               ),
               _Num(

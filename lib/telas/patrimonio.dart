@@ -30,15 +30,25 @@ class TelaPatrimonio extends StatefulWidget {
 }
 
 class _TelaPatrimonioState extends State<TelaPatrimonio> {
-  // 3 abas: Carteira (0), Desempenho (1), Movimentações (2). Os números
-  // antigos da URL/atalhos (0 visão geral, 1 lançar, 2 ativos, 3 relatórios,
-  // 4 análise, 5 movimentações) caem na aba certa.
-  late int aba = switch (widget.subInicial) { 3 || 4 => 1, 5 => 2, _ => 0 };
-
   @override
   void initState() {
     super.initState();
-    if (widget.subInicial == 1) WidgetsBinding.instance.addPostFrameCallback((_) => mounted ? abrirLancarValores(context) : null);
+    // atalhos antigos (URL/menu): 1 lançar, 3/4 desempenho e relatório, 5 histórico
+    final s = widget.subInicial;
+    if (s == 0 || s == 2) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      switch (s) {
+        case 1:
+          abrirLancarValores(context);
+        case 3:
+          abrirRelatorioInvest(context);
+        case 4:
+          abrirDesempenhoInvest(context);
+        case 5:
+          abrirHistoricoInvest(context);
+      }
+    });
   }
 
   @override
@@ -46,299 +56,238 @@ class _TelaPatrimonioState extends State<TelaPatrimonio> {
     final repo = RepoScope.of(context);
     final c = calcularCarteira(repo);
     final largo = telaLarga(context);
-    final corpo = switch (aba) {
-      1 => _Desempenho(c: c),
-      2 => _MovsTodas(c: c),
-      _ => _Carteira(c: c),
-    };
-    const nomes = ['Carteira', 'Desempenho', 'Histórico'];
-    // topo fixo: título com o botão de lançar e, embaixo, as abas com o
-    // tracinho (mesmo estilo do Extrato), cada coisa com o seu espaço
     final topo = Padding(
-      padding: largo ? const EdgeInsets.fromLTRB(28, 14, 28, 0) : const EdgeInsets.fromLTRB(16, 12, 12, 0),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Row(children: [
-          Expanded(child: Text('Investimentos', maxLines: 1, softWrap: false, style: TextStyle(fontFamily: S.fonteNum, fontSize: 24, fontWeight: FontWeight.w700, letterSpacing: -.4, color: S.ink))),
-          const SizedBox(width: 10),
-          if (!c.vazia)
-            Material(
-              color: S.accent,
-              shape: const StadiumBorder(),
-              child: InkWell(
-                customBorder: const StadiumBorder(),
-                onTap: () {
-                  HapticFeedback.selectionClick();
-                  abrirLancarValores(context);
-                },
-                child: const Padding(
-                  padding: EdgeInsets.fromLTRB(14, 11, 18, 11),
-                  child: Row(mainAxisSize: MainAxisSize.min, children: [
-                    Icon(Icons.add_rounded, color: Colors.white, size: 20),
-                    SizedBox(width: 6),
-                    Text('Lançar valores', style: TextStyle(color: Colors.white, fontSize: 14.5, fontWeight: FontWeight.w700)),
-                  ]),
-                ),
-              ),
-            ),
-        ]),
-        const SizedBox(height: 10),
-        Row(children: [
-          for (var i = 0; i < nomes.length; i++)
-            Expanded(
-              child: InkWell(
-                borderRadius: BorderRadius.circular(10),
-                onTap: () {
-                  HapticFeedback.selectionClick();
-                  setState(() => aba = i);
-                },
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 11),
-                  child: Text(nomes[i], textAlign: TextAlign.center, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: i == aba ? S.accent : S.ink2)),
-                ),
-              ),
-            ),
-        ]),
-        Stack(children: [
-          Container(height: 1, margin: const EdgeInsets.only(top: 2), color: S.line),
-          AnimatedAlign(
-            duration: const Duration(milliseconds: 220),
-            curve: Curves.easeOutCubic,
-            alignment: Alignment(-1 + aba * 1.0, 0),
-            child: FractionallySizedBox(
-              widthFactor: 1 / 3,
-              child: Container(height: 3, decoration: BoxDecoration(color: S.accent, borderRadius: const BorderRadius.vertical(top: Radius.circular(3)))),
-            ),
-          ),
-        ]),
+      padding: largo ? const EdgeInsets.fromLTRB(28, 16, 20, 4) : const EdgeInsets.fromLTRB(18, 10, 6, 4),
+      child: Row(children: [
+        Expanded(child: Text('Investimentos', maxLines: 1, style: TextStyle(fontFamily: S.fonteNum, fontSize: 24, fontWeight: FontWeight.w700, letterSpacing: -.4, color: S.ink))),
+        if (!c.vazia) _MenuInvest(temInvestidos: repo.investidos.isNotEmpty),
       ]),
     );
+    final corpo = c.vazia ? _Resumo(c: c, ir: (_) => abrirLancarValores(context)) : _Principal(c: c);
     return Column(children: [
-      largo ? Centralizar(max: aba == 1 ? 1180 : 900, child: topo) : topo,
-      const SizedBox(height: 12),
-      Expanded(child: largo ? Centralizar(max: aba == 1 ? 1180 : 900, child: corpo) : corpo),
+      largo ? Centralizar(max: 760, child: topo) : topo,
+      Expanded(child: largo ? Centralizar(max: 760, child: corpo) : corpo),
     ]);
   }
 }
 
-// =====================================================================
-// Carteira: total, divisão, lista única dos investimentos e evolução
-// =====================================================================
-
-class _Carteira extends StatefulWidget {
-  final Carteira c;
-  const _Carteira({required this.c});
-  @override
-  State<_Carteira> createState() => _CarteiraState();
-}
-
-class _CarteiraState extends State<_Carteira> {
-  bool porTipo = false;
-
+/// Menu discreto (⋮) com os detalhes que não precisam ficar na tela.
+class _MenuInvest extends StatelessWidget {
+  final bool temInvestidos;
+  const _MenuInvest({required this.temInvestidos});
   @override
   Widget build(BuildContext context) {
-    final c = widget.c;
+    PopupMenuItem<int> item(int v, IconData ic, String t, String sub) => PopupMenuItem<int>(
+          value: v,
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+          child: Row(children: [
+            Icon(ic, size: 21, color: S.accent),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+                Text(t, style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700, color: S.ink)),
+                Text(sub, style: TextStyle(fontSize: 12, color: S.muted, height: 1.3)),
+              ]),
+            ),
+          ]),
+        );
+    return PopupMenuButton<int>(
+      tooltip: 'Mais opções',
+      icon: Icon(Icons.more_vert_rounded, color: S.ink2),
+      color: S.c('card'),
+      surfaceTintColor: Colors.transparent,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      constraints: const BoxConstraints(minWidth: 270, maxWidth: 320),
+      position: PopupMenuPosition.under,
+      onSelected: (v) => switch (v) {
+        0 => abrirDesempenhoInvest(context),
+        1 => abrirHistoricoInvest(context),
+        2 => abrirRelatorioInvest(context),
+        3 => abrirConferenciaAportes(context),
+        _ => abrirFolha(context, const FormAtivo()),
+      },
+      itemBuilder: (_) => [
+        item(0, Icons.insights_rounded, 'Desempenho', 'Comparação com o CDI e renda passiva'),
+        item(1, Icons.swap_vert_rounded, 'Histórico de aportes e resgates', 'Tudo que você colocou e tirou'),
+        item(2, Icons.calendar_month_rounded, 'Relatório do ano e projeção', 'Mês a mês e quanto pode chegar'),
+        if (temInvestidos) item(3, Icons.rule_rounded, 'Conferir aportes', 'O que saiu da conta x o que foi lançado'),
+        const PopupMenuDivider(),
+        item(4, Icons.add_rounded, 'Novo investimento', 'CDB, Tesouro, caixinha...'),
+      ],
+    );
+  }
+}
+
+Future<void> _abrirPagina(BuildContext context, String titulo, Widget Function(Carteira c) corpo) => Navigator.of(context).push(MaterialPageRoute(
+      builder: (ctx) => Scaffold(
+        backgroundColor: S.bg,
+        appBar: AppBar(backgroundColor: S.bg, surfaceTintColor: Colors.transparent, title: Text(titulo)),
+        body: Builder(builder: (ctx) {
+          final c = calcularCarteira(RepoScope.of(ctx));
+          final b = corpo(c);
+          return telaLarga(ctx) ? Centralizar(max: 900, child: b) : b;
+        }),
+      ),
+    ));
+
+Future<void> abrirDesempenhoInvest(BuildContext context) => _abrirPagina(context, 'Desempenho', (c) => AnaliseInvest(c: c));
+Future<void> abrirHistoricoInvest(BuildContext context) => _abrirPagina(context, 'Aportes e resgates', (c) => _MovsTodas(c: c));
+Future<void> abrirRelatorioInvest(BuildContext context) => _abrirPagina(context, 'Relatório e projeção', (c) => _Relatorios(c: c));
+Future<void> abrirConferenciaAportes(BuildContext context) => abrirFolha(context, _FolhaConferencia(c: calcularCarteira(RepoScope.ler(context))));
+Future<void> abrirInvestidosSemAtivo(BuildContext context) => abrirFolha(context, const _FolhaSemAtivo());
+
+/// Tela principal: o valor de hoje, o botão de lançar, a lista e a evolução.
+class _Principal extends StatelessWidget {
+  final Carteira c;
+  const _Principal({required this.c});
+  @override
+  Widget build(BuildContext context) {
     final repo = RepoScope.of(context);
-    if (c.vazia) return _Resumo(c: c, ir: (_) => abrirLancarValores(context));
-    final emConta = repo.contas.isEmpty ? 0.0 : saldoEmConta(repo);
-    final patrimonio = c.total + emConta;
-    final pctInv = patrimonio > 0 ? c.total / patrimonio : 1.0;
+    final ult = c.ultimo!;
+    final h = hojeIso();
+    final quando = ult.data == h ? 'hoje' : (ult.data == addDias(h, -1) ? 'ontem' : 'em ${dataCurta(ult.data)}');
+    final dias = diasEntre(ult.data, h) - 1;
     final posicoes = c.posicoes.where((p) => p.valor > 0.005).toList()..sort((a, b) => b.valor.compareTo(a.valor));
     final zerados = c.posicoes.where((p) => p.valor <= 0.005).toList();
     final ocultos = repo.doTipo('ativo').where((d) => d['oculto'] == true).map(Ativo.new).toList();
     final amostra = _Resumo._amostrar(c.dias, 90);
-    final pal = G.coresSerie;
-    // por tipo (classe): soma dos investimentos de cada tipo
-    final tipos = <String, double>{};
-    for (final p in posicoes) {
-      tipos[p.a.classe] = (tipos[p.a.classe] ?? 0) + p.valor;
-    }
-    final tiposOrd = tipos.entries.toList()..sort((a, b) => b.value.compareTo(a.value));
-    final fatias = porTipo
-        ? [for (var i = 0; i < tiposOrd.length; i++) (tiposOrd[i].key, tiposOrd[i].value, pal[i % pal.length])]
-        : [for (final p in posicoes) (p.a.nome, p.valor, p.cor)];
     final cAplic = coresComparacao(1).first;
+    final pctTotal = c.investido > 0 ? c.rendeu / c.investido : null;
 
-    Widget pilula(String t, bool on, VoidCallback f) => GestureDetector(
-          onTap: f,
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-            decoration: BoxDecoration(color: on ? S.ink : Colors.transparent, borderRadius: BorderRadius.circular(99), border: Border.all(color: on ? S.ink : S.line)),
-            child: Text(t, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: on ? S.bg : S.ink2)),
-          ),
-        );
-
-    final lista = CartaoSite(
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Text('Seus investimentos', style: TextStyle(fontFamily: S.fonteNum, fontSize: 17, fontWeight: FontWeight.w700, color: S.ink)),
-        const SizedBox(height: 2),
-        Text('Como o dinheiro está dividido. Toque num investimento para ver o histórico dele.', style: TextStyle(fontSize: 13, color: S.ink2, height: 1.4)),
-        const SizedBox(height: 14),
-        // divisão do dinheiro numa barra só
-        ClipRRect(
-          borderRadius: BorderRadius.circular(99),
-          child: SizedBox(
-            height: 12,
-            child: Row(children: [
-              for (var i = 0; i < fatias.length; i++) ...[
-                if (i > 0) const SizedBox(width: 2),
-                Expanded(flex: (fatias[i].$2 / c.total * 1000).round().clamp(8, 1000).toInt(), child: Container(color: fatias[i].$3)),
-              ],
-            ]),
-          ),
-        ),
-        const SizedBox(height: 10),
-        Row(children: [
-          pilula('Por investimento', !porTipo, () => setState(() => porTipo = false)),
-          const SizedBox(width: 6),
-          pilula('Por tipo', porTipo, () => setState(() => porTipo = true)),
+    return ListView(padding: const EdgeInsets.fromLTRB(18, 8, 18, 110), children: [
+      // ---- quanto vale hoje
+      Text('Valor dos seus investimentos', style: TextStyle(fontSize: 13.5, color: S.ink2, fontWeight: FontWeight.w600)),
+      const SizedBox(height: 2),
+      FittedBox(
+        fit: BoxFit.scaleDown,
+        alignment: Alignment.centerLeft,
+        child: Text(brl(c.total), style: TextStyle(fontFamily: S.fonteNum, fontSize: 36, fontWeight: FontWeight.w800, letterSpacing: -.8, color: S.ink, height: 1.25)),
+      ),
+      const SizedBox(height: 4),
+      Text.rich(
+        TextSpan(children: [
+          TextSpan(text: c.rendeu >= 0 ? 'Rendeu ' : 'Perdeu '),
+          TextSpan(text: '${brl(c.rendeu, sinal: true)}${pctTotal != null ? ' (${pct(pctTotal, sinal: true)})' : ''}', style: TextStyle(fontWeight: FontWeight.w800, color: c.rendeu >= 0 ? S.pos : S.neg)),
+          TextSpan(text: ' sobre os ${brl(c.investido)} que você aplicou.'),
         ]),
-        if (porTipo) ...[
-          const SizedBox(height: 10),
-          for (final (nome, v, cor) in fatias)
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 4),
-              child: Row(children: [
-                Container(width: 10, height: 10, decoration: BoxDecoration(color: cor, borderRadius: BorderRadius.circular(3))),
-                const SizedBox(width: 8),
-                Expanded(child: Text(nome, style: TextStyle(fontSize: 13.5, color: S.ink, fontWeight: FontWeight.w600))),
-                Text('${pct(v / c.total, casas: 1).replaceAll('+', '')} · ${brl(v)}', style: TextStyle(fontSize: 13, color: S.ink2, fontWeight: FontWeight.w600)),
-              ]),
-            ),
-        ],
-        const SizedBox(height: 8),
-        for (final p in posicoes) _LinhaInvest(p: p, total: c.total),
-        for (final p in zerados) _LinhaInvest(p: p, total: c.total),
-        InkWell(
-          onTap: () => abrirFolha(context, const FormAtivo()),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 14),
-            child: Row(children: [
-              Icon(Icons.add_rounded, color: S.accent, size: 20),
-              const SizedBox(width: 8),
-              Text('Novo investimento', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: S.accent)),
+        style: TextStyle(fontSize: 14, color: S.ink2, height: 1.45),
+      ),
+      const SizedBox(height: 4),
+      Text(
+        dias > 7 ? 'Último lançamento $quando, há $dias dias.' : 'Último lançamento $quando.',
+        style: TextStyle(fontSize: 12.5, color: dias > 7 ? S.second : S.muted, fontWeight: dias > 7 ? FontWeight.w700 : FontWeight.w500),
+      ),
+      const SizedBox(height: 16),
+      // ---- lançar
+      Material(
+        color: S.accent,
+        borderRadius: BorderRadius.circular(14),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(14),
+          onTap: () {
+            HapticFeedback.selectionClick();
+            abrirLancarValores(context);
+          },
+          child: const Padding(
+            padding: EdgeInsets.symmetric(vertical: 15),
+            child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+              Icon(Icons.add_rounded, color: Colors.white, size: 21),
+              SizedBox(width: 8),
+              Text('Lançar valores', style: TextStyle(color: Colors.white, fontSize: 15.5, fontWeight: FontWeight.w700)),
             ]),
           ),
         ),
-        if (ocultos.isNotEmpty)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 8),
-            child: Wrap(spacing: 6, runSpacing: 6, crossAxisAlignment: WrapCrossAlignment.center, children: [
-              Text('Ocultos:', style: TextStyle(fontSize: 12.5, color: S.muted)),
-              for (final a in ocultos)
-                ActionChip(
-                  label: Text('${a.nome} · mostrar'),
-                  labelStyle: TextStyle(fontSize: 12.5, color: S.ink2),
-                  onPressed: () => repo.salvar({...a.d, 'oculto': false}),
-                ),
-            ]),
-          ),
-      ]),
-    );
-
-    final evolucao = amostra.length < 2
-        ? null
-        : CartaoSite(
-            padding: const EdgeInsets.all(16),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              const CabecalhoSite('Evolução do patrimônio', sub: 'Quanto você tem comparado ao total que aplicou'),
-              GraficoLinha(
-                titulo: 'Evolução do patrimônio',
-                series: [amostra.map((d) => d.total).toList(), amostra.map((d) => d.investido).toList()],
-                cores: [S.accent, cAplic],
-                tracejada: const [false, true],
-                formatoY: curto,
-                rotulosX: [dataCurta(amostra.first.data), dataCurta(amostra[amostra.length ~/ 2].data), dataCurta(amostra.last.data)],
-                nomes: const ['Patrimônio', 'Aplicado'],
-                rotuloToque: (i) => dataBr(amostra[i.clamp(0, amostra.length - 1).toInt()].data),
+      ),
+      const SizedBox(height: 22),
+      // ---- lista
+      Padding(
+        padding: const EdgeInsets.only(left: 2, bottom: 8),
+        child: Text('Seus investimentos', style: TextStyle(fontFamily: S.fonteNum, fontSize: 17, fontWeight: FontWeight.w700, color: S.ink)),
+      ),
+      CartaoSite(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
+        child: Column(children: [
+          for (var i = 0; i < posicoes.length; i++) _LinhaInvest(p: posicoes[i], primeira: i == 0),
+          for (var i = 0; i < zerados.length; i++) _LinhaInvest(p: zerados[i], primeira: posicoes.isEmpty && i == 0),
+        ]),
+      ),
+      if (ocultos.isNotEmpty)
+        Padding(
+          padding: const EdgeInsets.only(top: 8, left: 2),
+          child: Wrap(spacing: 6, runSpacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: [
+            Text('Ocultos (fora dos totais):', style: TextStyle(fontSize: 12.5, color: S.muted)),
+            for (final a in ocultos)
+              TextButton(
+                style: TextButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 6), minimumSize: const Size(0, 32), visualDensity: VisualDensity.compact),
+                onPressed: () => repo.salvar({...a.d, 'oculto': false}),
+                child: Text('${a.nome} · mostrar', style: const TextStyle(fontSize: 12.5)),
               ),
-              const SizedBox(height: 8),
-              Row(children: [
-                _Legenda(S.accent, 'Patrimônio'),
-                const SizedBox(width: 14),
-                _Legenda(cAplic, 'Valor aplicado (tracejado)'),
-              ]),
+          ]),
+        ),
+      // ---- evolução
+      if (amostra.length >= 2) ...[
+        const SizedBox(height: 22),
+        Padding(
+          padding: const EdgeInsets.only(left: 2, bottom: 8),
+          child: Text('Evolução', style: TextStyle(fontFamily: S.fonteNum, fontSize: 17, fontWeight: FontWeight.w700, color: S.ink)),
+        ),
+        CartaoSite(
+          padding: const EdgeInsets.fromLTRB(14, 14, 14, 12),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            GraficoLinha(
+              series: [amostra.map((d) => d.total).toList(), amostra.map((d) => d.investido).toList()],
+              cores: [S.accent, cAplic],
+              tracejada: const [false, true],
+              formatoY: curto,
+              altura: 190,
+              rotulosX: [dataCurta(amostra.first.data), dataCurta(amostra[amostra.length ~/ 2].data), dataCurta(amostra.last.data)],
+              nomes: const ['Valor', 'Aplicado'],
+              rotuloToque: (i) => dataBr(amostra[i.clamp(0, amostra.length - 1).toInt()].data),
+            ),
+            const SizedBox(height: 10),
+            Row(children: [
+              _Legenda(S.accent, 'Quanto você tem'),
+              const SizedBox(width: 16),
+              _Legenda(cAplic, 'Quanto aplicou'),
             ]),
-          );
-
-    final hero = _HeroPat(c: c, emConta: emConta, patrimonio: patrimonio, pctInv: pctInv, irLancar: () => abrirLancarValores(context));
-    final finais = <Widget>[_Pendencias(c: c), CartaoObjetivos(c: c)];
-    if (telaLarga(context)) {
-      return ListView(padding: const EdgeInsets.fromLTRB(28, 4, 28, 110), children: [
-        Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [hero, const SizedBox(height: 16), if (evolucao != null) evolucao, ...finais])),
-          const SizedBox(width: 20),
-          Expanded(child: lista),
-        ]),
-      ]);
-    }
-    return ListView(padding: const EdgeInsets.fromLTRB(12, 0, 12, 110), children: [
-      hero,
-      const SizedBox(height: 14),
-      lista,
-      if (evolucao != null) ...[const SizedBox(height: 14), evolucao],
-      const SizedBox(height: 14),
-      ...finais,
+          ]),
+        ),
+      ],
     ]);
   }
-
 }
 
-/// Uma linha da lista de investimentos, em duas linhas folgadas:
-/// nome e valor em cima; parte da carteira e quanto rendeu embaixo.
+/// Um investimento: nome e quanto rendeu à esquerda, valor à direita.
 class _LinhaInvest extends StatelessWidget {
   final PosAtivo p;
-  final double total;
-  const _LinhaInvest({required this.p, required this.total});
+  final bool primeira;
+  const _LinhaInvest({required this.p, required this.primeira});
   @override
   Widget build(BuildContext context) {
     final rendeu = p.valor - p.investido;
-    final parte = total > 0 && p.valor > 0 ? p.valor / total : 0.0;
     return InkWell(
       onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => TelaAtivo(id: p.a.id))),
       child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 13),
-        decoration: BoxDecoration(border: Border(top: BorderSide(color: S.line))),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Container(width: 10, height: 10, margin: const EdgeInsets.only(top: 6), decoration: BoxDecoration(color: p.cor, borderRadius: BorderRadius.circular(3))),
-            const SizedBox(width: 10),
-            Expanded(child: Text(p.a.nome, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: S.ink, height: 1.35))),
-            const SizedBox(width: 12),
-            Text(brl(p.valor), style: TextStyle(fontFamily: S.fonteNum, fontSize: 15.5, fontWeight: FontWeight.w700, color: S.ink, height: 1.35)),
-            const SizedBox(width: 4),
-            Icon(Icons.chevron_right_rounded, size: 20, color: S.muted),
-          ]),
-          const SizedBox(height: 4),
-          Padding(
-            padding: const EdgeInsets.only(left: 20, right: 24),
-            child: Row(children: [
-              Expanded(child: Text(p.valor > 0 ? '${pct(parte, casas: 1).replaceAll('+', '')} da carteira' : 'Sem saldo', style: TextStyle(fontSize: 13, color: S.muted))),
-              if (p.investido > 0)
-                Text('${brl(rendeu, sinal: true)} (${pct(p.rent, sinal: true)})', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: rendeu >= 0 ? S.pos : S.neg)),
+        padding: const EdgeInsets.symmetric(vertical: 14),
+        decoration: BoxDecoration(border: primeira ? null : Border(top: BorderSide(color: S.line))),
+        child: Row(children: [
+          Container(width: 4, height: 34, decoration: BoxDecoration(color: p.cor, borderRadius: BorderRadius.circular(99))),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(p.a.nome, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: S.ink, height: 1.3)),
+              const SizedBox(height: 2),
+              Text(
+                p.valor <= 0.005 ? 'Sem saldo' : (p.investido > 0 ? '${rendeu >= 0 ? 'Rendeu' : 'Perdeu'} ${brl(rendeu.abs())} (${pct(p.rent, sinal: true)})' : 'Primeiro lançamento'),
+                style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: p.valor <= 0.005 || p.investido <= 0 ? S.muted : (rendeu >= 0 ? S.pos : S.neg)),
+              ),
             ]),
           ),
+          const SizedBox(width: 12),
+          Text(brl(p.valor), style: TextStyle(fontFamily: S.fonteNum, fontSize: 16, fontWeight: FontWeight.w700, color: S.ink)),
         ]),
       ),
     );
-  }
-}
-
-// =====================================================================
-// Desempenho: análise (períodos, índices, renda passiva) + relatório do ano
-// =====================================================================
-
-class _Desempenho extends StatelessWidget {
-  final Carteira c;
-  const _Desempenho({required this.c});
-  @override
-  Widget build(BuildContext context) {
-    if (c.vazia) return AnaliseInvest(c: c);
-    return ListView(padding: const EdgeInsets.fromLTRB(12, 0, 12, 110), children: [
-      AnaliseInvest(c: c, embutido: true),
-      const SizedBox(height: 24),
-      _Relatorios(c: c, embutido: true),
-    ]);
   }
 }
 
@@ -362,7 +311,7 @@ class _MovsTodas extends StatelessWidget {
     }
     itens.sort((a, b) => b.h.data.compareTo(a.h.data));
     if (itens.isEmpty) {
-      return ListView(padding: const EdgeInsets.fromLTRB(12, 0, 12, 110), children: [
+      return ListView(padding: const EdgeInsets.fromLTRB(14, 12, 14, 40), children: [
         CartaoSite(padding: const EdgeInsets.all(18), child: Text('Quando você lançar valores, cada vez que colocar ou tirar dinheiro aparece aqui.', style: TextStyle(color: S.ink2, height: 1.45))),
       ]);
     }
@@ -382,7 +331,7 @@ class _MovsTodas extends StatelessWidget {
             ]),
           ),
         );
-    return ListView(padding: const EdgeInsets.fromLTRB(12, 0, 12, 110), children: [
+    return ListView(padding: const EdgeInsets.fromLTRB(14, 12, 14, 40), children: [
       Row(children: [
         total('Você já colocou', brl(colocou), S.pos),
         const SizedBox(width: 10),
@@ -1309,7 +1258,6 @@ class _RelatoriosState extends State<_Relatorios> {
     final meses = c.meses.where((m) => m.ym.startsWith(ano)).toList().reversed.toList();
     final amostra = [for (var i = 0; i < proj.length; i += (proj.length / 60).ceil().clamp(1, 1000).toInt()) proj[i], proj.last];
 
-    final posicoes = c.posicoes.where((p) => p.valor > 0.005).toList()..sort((a, b) => b.valor.compareTo(a.valor));
     Widget kpi(String t, String v, Color cor) => Expanded(
           child: CartaoSite(
             padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
@@ -1322,10 +1270,6 @@ class _RelatoriosState extends State<_Relatorios> {
         );
     final filhos = <Widget>[
       if (!c.vazia) ...[
-        if (posicoes.isNotEmpty && !widget.embutido) ...[
-          PosicaoAtualSite(c: c, posicoes: posicoes, abrir: (p) => Navigator.of(context).push(MaterialPageRoute(builder: (_) => TelaAtivo(id: p.a.id)))),
-          const SizedBox(height: 22),
-        ],
         Text('Relatório do ano', style: TextStyle(fontFamily: S.fonteNum, fontSize: 19, fontWeight: FontWeight.w700, color: S.ink)),
         const SizedBox(height: 10),
         SingleChildScrollView(
@@ -1471,7 +1415,7 @@ class _RelatoriosState extends State<_Relatorios> {
       ),
     ];
     if (widget.embutido) return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: filhos);
-    return ListView(padding: const EdgeInsets.fromLTRB(12, 0, 12, 150), children: filhos);
+    return ListView(padding: const EdgeInsets.fromLTRB(12, 12, 12, 40), children: filhos);
   }
 }
 

@@ -19,6 +19,7 @@ import 'lancar.dart';
 import 'lancar_valores.dart';
 import 'limites.dart';
 import 'planejar.dart' show confirmarRecebido;
+import 'patrimonio.dart' show abrirInvestidosSemAtivo, abrirConferenciaAportes;
 
 /// Abre a lista "Para conferir".
 Future<void> abrirConferir(BuildContext context, {void Function(String cat)? verCategoria}) =>
@@ -93,6 +94,8 @@ class _Item extends StatelessWidget {
         'conta' => Icons.receipt_long_rounded,
         'semcat' => Icons.label_outline_rounded,
         'rend' => Icons.show_chart_rounded,
+        'invsem' => Icons.link_off_rounded,
+        'confap' => Icons.rule_rounded,
         'fixos' => Icons.event_repeat_rounded,
         _ => Icons.info_outline_rounded,
       };
@@ -109,6 +112,8 @@ class _Item extends StatelessWidget {
           ),
         'conta' => ('Pagar', () => abrirFolha(context, FolhaPagar(p.obj as InstConta))),
         'semcat' => ('Escolher categoria', () => abrirFormLanc(context, doc: (p.obj as Gasto).d)),
+        'invsem' => ('Ligar ao investimento', () => abrirInvestidosSemAtivo(context)),
+        'confap' => ('Ver os meses', () => abrirConferenciaAportes(context)),
         'rend' => (
             'Corrigir este dia',
             () => abrirLancarValores(context, data: (p.obj as ({Lancamento l, Ativo a, double rend, double pc})).l.data),
@@ -139,6 +144,7 @@ class _Item extends StatelessWidget {
         'receber' => 'Não veio',
         'semcat' => 'Fica em Outros',
         'rend' => 'Está certo',
+        'confap' => 'Está certo',
         _ => 'Dispensar',
       };
 
