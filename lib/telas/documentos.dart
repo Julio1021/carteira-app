@@ -148,8 +148,8 @@ class _TelaDocumentosState extends State<TelaDocumentos> {
             const SizedBox(height: 14),
           ],
           if (pc.precisaEntrar) ...[
-            _Aviso('Sua conexão com o pCloud expirou. Os documentos guardados no celular continuam abrindo; para adicionar ou atualizar, entre de novo.',
-                acao: 'Entrar de novo', onAcao: () => abrirFolha<bool>(context, const _FolhaEntrar())),
+            _Aviso('A conexão com o pCloud caiu. Os documentos guardados no celular continuam abrindo; para adicionar ou atualizar, conecte de novo.',
+                acao: 'Conectar de novo', onAcao: () => abrirFolha<bool>(context, const _FolhaEntrar())),
             const SizedBox(height: 14),
           ],
           _BotaoGrande(texto: 'Adicionar documento', icone: Ico.mais, onTap: () => pc.precisaEntrar ? abrirFolha<bool>(context, const _FolhaEntrar()) : _adicionar(context, pasta)),

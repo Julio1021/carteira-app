@@ -155,7 +155,7 @@ class PCloud extends ChangeNotifier {
     final m = jsonDecode(utf8.decode(r.bodyBytes)) as Map<String, dynamic>;
     final res = (m['result'] as num? ?? 0).toInt();
     if (res != 0) {
-      if (res == 1000 || (res == 2000 && noHost == null)) {
+      if (_expirou(res) || (res == 2000 && noHost == null)) {
         // token não vale mais: precisa entrar de novo
         await sair(manterIndice: true);
       }
@@ -164,7 +164,11 @@ class PCloud extends ChangeNotifier {
     return m;
   }
 
+  /// Chave de acesso que não vale mais (expirou ou foi revogada).
+  static bool _expirou(int c) => c == 1000 || c == 2094 || c == 2095;
+
   static String _traduzir(int c, String original) => switch (c) {
+        2094 || 2095 => 'A conexão com o pCloud foi desfeita. Conecte de novo.',
         2012 => 'Código inválido ou já usado. Abra o pCloud de novo, toque em Permitir e cole o código novo.',
         2000 => 'O pCloud não aceitou o acesso. Conecte de novo.',
         1000 => 'Sua conexão com o pCloud expirou. Entre de novo.',
@@ -417,7 +421,10 @@ class PCloud extends ChangeNotifier {
     final resp = await http.Response.fromStream(await req.send().timeout(const Duration(minutes: 5)));
     final m = jsonDecode(utf8.decode(resp.bodyBytes)) as Map<String, dynamic>;
     final res = (m['result'] as num? ?? -1).toInt();
-    if (res != 0) throw PCloudErro(res, _traduzir(res, '${m['error'] ?? 'Não consegui enviar.'}'));
+    if (res != 0) {
+      if (_expirou(res)) await sair(manterIndice: true);
+      throw PCloudErro(res, _traduzir(res, '${m['error'] ?? 'Não consegui enviar.'}'));
+    }
     final d = DocNuvem.de((m['metadata'] as List).first as Map, pasta?.nome ?? '');
     _memoria[d.id] = conteudo;
     if (!kIsWeb) {
