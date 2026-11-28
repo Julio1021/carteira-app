@@ -178,8 +178,11 @@ class PCloud extends ChangeNotifier {
   /// Entra com e-mail e senha. Descobre sozinho se a conta é dos EUA ou da Europa.
   /// App cadastrado no pCloud (docs.pcloud.com > My Apps). O login é o
   /// oficial (OAuth): o pCloud mostra um código que a pessoa cola no app.
-  static const clientId = String.fromEnvironment('PCLOUD_ID', defaultValue: _idApp);
-  static const clientSecret = String.fromEnvironment('PCLOUD_SECRET', defaultValue: _segredoApp);
+  /// Vêm dos segredos do GitHub (PCLOUD_ID / PCLOUD_SECRET) na compilação.
+  static const _idEnv = String.fromEnvironment('PCLOUD_ID');
+  static const _segredoEnv = String.fromEnvironment('PCLOUD_SECRET');
+  static String get clientId => _idEnv.isNotEmpty ? _idEnv : _idApp;
+  static String get clientSecret => _segredoEnv.isNotEmpty ? _segredoEnv : _segredoApp;
   static const _idApp = '';
   static const _segredoApp = '';
   static bool get appCadastrado => clientId.isNotEmpty && clientSecret.isNotEmpty;
