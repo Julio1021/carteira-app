@@ -279,7 +279,7 @@ class _LinhaInvest extends StatelessWidget {
               Text(p.a.nome, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: S.ink, height: 1.3)),
               const SizedBox(height: 2),
               Text(
-                p.valor <= 0.005 ? 'Sem saldo' : (p.investido > 0 ? '${rendeu >= 0 ? 'Rendeu' : 'Perdeu'} ${brl(rendeu.abs())} (${pct(p.rent, sinal: true)})' : 'Primeiro lançamento'),
+                p.valor <= 0.005 ? 'Sem saldo' : (p.investido > 0 ? '${rendeu >= 0 ? 'Rendeu' : 'Perdeu'} ${brl(rendeu.abs())} (${pct(p.rent, sinal: true, casas: 1)})' : 'Primeiro lançamento'),
                 style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: p.valor <= 0.005 || p.investido <= 0 ? S.muted : (rendeu >= 0 ? S.pos : S.neg)),
               ),
             ]),
