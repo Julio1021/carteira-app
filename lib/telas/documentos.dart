@@ -6,6 +6,7 @@ import 'dart:typed_data';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:share_plus/share_plus.dart';
@@ -351,7 +352,9 @@ class _Pastas extends StatelessWidget {
   const _Pastas({required this.pastas, required this.sel, required this.contar, required this.total, required this.onSel});
   @override
   Widget build(BuildContext context) {
-    Widget chip(String t, int n, bool on, VoidCallback f) => Padding(
+    Widget chip(String t, int n, bool on, VoidCallback f) => _Visivel(
+        ligado: on,
+        child: Padding(
           padding: const EdgeInsets.only(right: 8),
           child: Material(
             color: on ? S.ink : S.surface,
@@ -374,7 +377,7 @@ class _Pastas extends StatelessWidget {
               ),
             ),
           ),
-        );
+        ));
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
       child: Row(children: [
@@ -383,6 +386,38 @@ class _Pastas extends StatelessWidget {
       ]),
     );
   }
+}
+
+/// Rola a fileira de pastas para mostrar a escolhida inteira (só na horizontal).
+class _Visivel extends StatefulWidget {
+  final bool ligado;
+  final Widget child;
+  const _Visivel({required this.ligado, required this.child});
+  @override
+  State<_Visivel> createState() => _VisivelState();
+}
+
+class _VisivelState extends State<_Visivel> {
+  @override
+  void didUpdateWidget(_Visivel old) {
+    super.didUpdateWidget(old);
+    if (widget.ligado && !old.ligado) WidgetsBinding.instance.addPostFrameCallback((_) => _mostrar());
+  }
+
+  void _mostrar() {
+    if (!mounted) return;
+    final ro = context.findRenderObject();
+    final sc = Scrollable.maybeOf(context);
+    if (ro == null || sc == null) return;
+    final vp = RenderAbstractViewport.maybeOf(ro);
+    if (vp == null) return;
+    final pos = sc.position;
+    final alvo = vp.getOffsetToReveal(ro, .5).offset.clamp(pos.minScrollExtent, pos.maxScrollExtent);
+    pos.animateTo(alvo, duration: const Duration(milliseconds: 250), curve: Curves.easeOut);
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
 }
 
 class _LinhaDoc extends StatelessWidget {

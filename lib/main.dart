@@ -64,7 +64,8 @@ Future<void> main() async {
     await carregarNome();
     valoresOcultos = privacidade.value;
   }
-  PCloud.i.demo = demo;
+  // ?pc=0 mostra a tela de conectar ao pCloud nos prints
+  PCloud.i.demo = demo && Uri.base.queryParameters['pc'] != '0';
   final repo = demo ? Repo.memoria(dadosDemo()) : Repo();
   if (!demo) {
     await repo.carregar();
