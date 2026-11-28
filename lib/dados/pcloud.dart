@@ -167,7 +167,7 @@ class PCloud extends ChangeNotifier {
   static String _traduzir(int c, String original) => switch (c) {
         1022 => 'O pCloud mandou um código de verificação para você (por e-mail, SMS ou no app do pCloud). Digite o código abaixo.',
         2012 => 'Código inválido. Confira e digite de novo.',
-        2036 => 'Esse código expirou. Toque em Entrar sem código para receber outro.',
+        2036 => 'Esse código expirou. Toque em Entrar para receber outro.',
         2000 => 'E-mail ou senha incorretos. Se você criou a conta do pCloud entrando com Google, Apple ou Facebook, ela não tem senha: crie uma no site do pCloud (Esqueci a senha) e use aqui.',
         1000 => 'Sua conexão com o pCloud expirou. Entre de novo.',
         2297 || 2064 => 'Sua conta usa verificação em duas etapas. Por enquanto o app não consegue entrar nela.',
