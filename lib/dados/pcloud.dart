@@ -165,6 +165,9 @@ class PCloud extends ChangeNotifier {
   }
 
   static String _traduzir(int c, String original) => switch (c) {
+        1022 => 'O pCloud mandou um código de verificação para você (por e-mail, SMS ou no app do pCloud). Digite o código abaixo.',
+        2012 => 'Código inválido. Confira e digite de novo.',
+        2036 => 'Esse código expirou. Toque em Entrar sem código para receber outro.',
         2000 => 'E-mail ou senha incorretos. Se você criou a conta do pCloud entrando com Google, Apple ou Facebook, ela não tem senha: crie uma no site do pCloud (Esqueci a senha) e use aqui.',
         1000 => 'Sua conexão com o pCloud expirou. Entre de novo.',
         2297 || 2064 => 'Sua conta usa verificação em duas etapas. Por enquanto o app não consegue entrar nela.',
@@ -175,7 +178,10 @@ class PCloud extends ChangeNotifier {
       };
 
   /// Entra com e-mail e senha. Descobre sozinho se a conta é dos EUA ou da Europa.
-  Future<void> entrar(String emailDigitado, String senha) async {
+  /// Servidor que pediu o código de verificação (o código vale só nele).
+  String? _hostCodigo;
+
+  Future<void> entrar(String emailDigitado, String senha, {String? codigo}) async {
     final e = emailDigitado.trim();
     // Entra pela conexão segura (HTTPS) mandando a senha no corpo do pedido,
     // nunca no endereço. O jeito "digest" falhava no celular: o pedido da
@@ -183,7 +189,8 @@ class PCloud extends ChangeNotifier {
     PCloudErro? erroUtil;
     Map<String, dynamic>? r;
     String? h;
-    for (final x in const ['api.pcloud.com', 'eapi.pcloud.com']) {
+    final hosts = codigo != null && _hostCodigo != null ? [_hostCodigo!] : const ['api.pcloud.com', 'eapi.pcloud.com'];
+    for (final x in hosts) {
       try {
         r = await _chamar('userinfo', {
           'getauth': '1',
@@ -192,6 +199,7 @@ class PCloud extends ChangeNotifier {
           'authinactiveexpire': '31536000',
           'username': e,
           'password': senha,
+          if (codigo != null) 'code': codigo.trim(),
         }, noHost: x, post: true);
         h = x;
         break;
@@ -199,6 +207,7 @@ class PCloud extends ChangeNotifier {
         // conta de outra região (EUA x Europa) responde "senha errada" ou "login necessário":
         // tenta o outro servidor; guarda o erro mais útil para mostrar
         if (y.codigo != 2000 && y.codigo != 1000 && y.codigo != 2321) {
+          if (y.codigo == 1022) _hostCodigo = x;
           erroUtil = y;
           break;
         }

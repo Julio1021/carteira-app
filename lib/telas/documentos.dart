@@ -256,7 +256,10 @@ class _FolhaEntrar extends StatefulWidget {
 class _FolhaEntrarState extends State<_FolhaEntrar> {
   final email = TextEditingController();
   final senha = TextEditingController();
+  final codigo = TextEditingController();
   bool ver = false, indo = false;
+  /// O pCloud pediu um código de verificação.
+  bool pedeCodigo = false;
   String? erro;
 
   Future<void> _entrar() async {
@@ -268,8 +271,13 @@ class _FolhaEntrarState extends State<_FolhaEntrar> {
       indo = true;
       erro = null;
     });
+    final cod = codigo.text.trim();
+    if (pedeCodigo && cod.isEmpty) {
+      setState(() => erro = 'Digite o código que o pCloud mandou.');
+      return;
+    }
     try {
-      await PCloud.i.entrar(email.text, senha.text);
+      await PCloud.i.entrar(email.text, senha.text, codigo: pedeCodigo ? cod : null);
       if (!mounted) return;
       HapticFeedback.mediumImpact();
       Navigator.pop(context, true);
@@ -277,6 +285,11 @@ class _FolhaEntrarState extends State<_FolhaEntrar> {
       if (!mounted) return;
       setState(() {
         indo = false;
+        if (e is PCloudErro && e.codigo == 1022) pedeCodigo = true;
+        if (e is PCloudErro && e.codigo == 2036) {
+          pedeCodigo = false;
+          codigo.clear();
+        }
         erro = e is PCloudErro ? e.msg : 'Não consegui falar com o pCloud. Confira sua internet e tente de novo.';
       });
     }
@@ -284,6 +297,7 @@ class _FolhaEntrarState extends State<_FolhaEntrar> {
 
   @override
   void dispose() {
+    codigo.dispose();
     email.dispose();
     senha.dispose();
     super.dispose();
@@ -320,12 +334,25 @@ class _FolhaEntrarState extends State<_FolhaEntrar> {
             ),
           ),
         ),
+        if (pedeCodigo) ...[
+          const SizedBox(height: 12),
+          TextField(
+            controller: codigo,
+            autofocus: true,
+            keyboardType: TextInputType.text,
+            autofillHints: const [AutofillHints.oneTimeCode],
+            textInputAction: TextInputAction.done,
+            onSubmitted: (_) => _entrar(),
+            style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700, letterSpacing: 4),
+            decoration: const InputDecoration(labelText: 'Código de verificação'),
+          ),
+        ],
         if (erro != null) ...[
           const SizedBox(height: 12),
-          Text(erro!, style: TextStyle(color: G.neg, fontWeight: FontWeight.w600, fontSize: 13.5, height: 1.4)),
+          Text(erro!, style: TextStyle(color: pedeCodigo && erro!.startsWith('O pCloud mandou') ? G.texto2 : G.neg, fontWeight: FontWeight.w600, fontSize: 13.5, height: 1.4)),
         ],
         const SizedBox(height: 20),
-        _BotaoGrande(texto: indo ? 'Entrando…' : 'Entrar', carregando: indo, onTap: indo ? null : _entrar),
+        _BotaoGrande(texto: indo ? 'Entrando…' : (pedeCodigo ? 'Confirmar código' : 'Entrar'), carregando: indo, onTap: indo ? null : _entrar),
         const SizedBox(height: 14),
         Text('Sua senha não fica guardada. O app recebe do pCloud uma chave de acesso que fica só neste celular.',
             style: TextStyle(fontSize: 12.5, color: G.apagado, height: 1.45)),
