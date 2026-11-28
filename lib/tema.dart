@@ -425,10 +425,17 @@ ThemeData temaGrafite() {
       behavior: SnackBarBehavior.floating,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
     ),
-    switchTheme: SwitchThemeData(
-      thumbColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? G.tinta : G.apagado),
-      trackColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? G.lavanda : G.v(0x22)),
-    ),
+    switchTheme: (G.site?.vidro ?? false)
+        // vidro: chave clara, com o botão branco e o trilho em índigo quando ligada
+        ? SwitchThemeData(
+            thumbColor: const WidgetStatePropertyAll(Colors.white),
+            trackColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? G.lavanda : const Color(0x332A2C6B)),
+            trackOutlineColor: const WidgetStatePropertyAll(Colors.transparent),
+          )
+        : SwitchThemeData(
+            thumbColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? G.tinta : G.apagado),
+            trackColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? G.lavanda : G.v(0x22)),
+          ),
     datePickerTheme: DatePickerThemeData(backgroundColor: G.fundo2, surfaceTintColor: Colors.transparent),
   );
 }

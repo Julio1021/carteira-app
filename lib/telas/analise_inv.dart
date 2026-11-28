@@ -435,7 +435,7 @@ class _GraficoComparacao extends StatelessWidget {
                     s == ord.first
                         ? LineTooltipItem(
                             '${s.x.round() == 0 ? 'Início' : _mesAno(meses[s.x.round() - 1])}\n',
-                            TextStyle(color: S.surface, fontWeight: FontWeight.w700, fontSize: 12, fontFamily: 'Manrope'),
+                            TextStyle(color: S.solido, fontWeight: FontWeight.w700, fontSize: 12, fontFamily: 'Manrope'),
                             textAlign: TextAlign.left,
                             children: [
                               for (final t in ord)

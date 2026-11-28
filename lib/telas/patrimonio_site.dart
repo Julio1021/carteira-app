@@ -81,7 +81,7 @@ class RentMensalSite extends StatelessWidget {
                 getTooltipColor: (_) => S.ink,
                 getTooltipItem: (g, _, r, __) => BarTooltipItem(
                   '${mesesAbr[int.parse(meses[g.x].ym.substring(5)) - 1]}/${meses[g.x].ym.substring(2, 4)}\n${pct(meses[g.x].rent, sinal: true)}',
-                  TextStyle(color: S.surface, fontWeight: FontWeight.w700, fontSize: 12, fontFamily: 'Manrope'),
+                  TextStyle(color: S.solido, fontWeight: FontWeight.w700, fontSize: 12, fontFamily: 'Manrope'),
                 ),
               ),
             ),

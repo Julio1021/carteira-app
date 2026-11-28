@@ -8,6 +8,7 @@ import '../tema_site.dart';
 import '../widgets/comum.dart';
 import '../widgets/formulario.dart';
 import '../widgets/site.dart';
+import '../widgets/vidro.dart';
 import '../dados/conferir.dart';
 import 'conferir.dart';
 import 'documentos.dart';
@@ -29,7 +30,7 @@ Future<void> abrirMenuSite(BuildContext context, String ym) => mostrarFolha(
         expand: false,
         initialChildSize: .8,
         maxChildSize: .95,
-        builder: (c, sc) => S.vidro ? FolhaVidro(cheia: true, child: _Menu(ym: ym, sc: sc)) : _Menu(ym: ym, sc: sc),
+        builder: (c, sc) => S.vidro ? FolhaVidro(cheia: true, aurora: true, child: _Menu(ym: ym, sc: sc)) : _Menu(ym: ym, sc: sc),
       ),
     );
 
@@ -53,11 +54,15 @@ class _MenuState extends State<_Menu> {
       Navigator.of(context).push(MaterialPageRoute(builder: (_) => t));
     }
 
-    Widget bloco(Widget child) => Container(
-          margin: const EdgeInsets.only(bottom: 12),
-          decoration: BoxDecoration(color: S.surface2, borderRadius: BorderRadius.circular(16), border: Border.all(color: S.line)),
-          clipBehavior: Clip.antiAlias,
-          child: child,
+    Widget bloco(Widget child) => Padding(
+          padding: const EdgeInsets.only(bottom: 12),
+          child: S.vidro
+              ? CaixaVidro(raio: 16, clip: Clip.antiAlias, child: Material(type: MaterialType.transparency, child: child))
+              : Container(
+                  decoration: BoxDecoration(color: S.surface2, borderRadius: BorderRadius.circular(16), border: Border.all(color: S.line)),
+                  clipBehavior: Clip.antiAlias,
+                  child: child,
+                ),
         );
     Widget link(String d, String t, String sub, VoidCallback onTap) => bloco(
           InkWell(

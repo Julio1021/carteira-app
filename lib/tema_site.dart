@@ -38,7 +38,7 @@ const temasSite = <TemaSite>[
     'neg-soft': Color(0x1FD9364A),
     'focus': Color(0xFF5146E0),
     'card': Color(0xA6FFFFFF),
-    'card-alt': Color(0xB3FFF6E3), 'card-alt2': Color(0x99FDEACB),
+    'card-alt': Color(0xEBFFF7E6), 'card-alt2': Color(0xE0FDEBCD),
     'card-alt-ink2': Color(0xFF7A5418),
     // cartão principal: índigo → violeta → magenta
     'hero': Color(0xFF5A4BF0), 'hero-mid': Color(0xFF7B3FE0), 'hero2': Color(0xFFC2459E),

@@ -58,10 +58,10 @@ class _Aurora extends CustomPainter {
       );
     }
 
-    mancha(.02, .00, 1.05, const Color(0x8FA996FA)); // lilás, no alto à esquerda
-    mancha(1.02, .17, .95, const Color(0x7A74DDF5)); // azul-céu, à direita
-    mancha(-.04, .55, .9, const Color(0x5CF5A8D2)); // rosa, no meio à esquerda
-    mancha(.98, .78, 1.05, const Color(0x5C8F98F6)); // índigo, embaixo à direita
+    mancha(.02, .00, 1.05, const Color(0x9EA996FA)); // lilás, no alto à esquerda
+    mancha(1.02, .17, .95, const Color(0x8A74DDF5)); // azul-céu, à direita
+    mancha(-.04, .55, .9, const Color(0x6BF5A8D2)); // rosa, no meio à esquerda
+    mancha(.98, .78, 1.05, const Color(0x6B8F98F6)); // índigo, embaixo à direita
     mancha(.40, 1.04, .8, const Color(0x45FBD38D)); // pêssego, no pé da tela
   }
 
@@ -74,8 +74,8 @@ LinearGradient gradienteVidro({double forca = 1}) => LinearGradient(
       begin: Alignment.topLeft,
       end: Alignment.bottomRight,
       colors: [
-        Colors.white.withValues(alpha: (.80 * forca).clamp(0, 1).toDouble()),
-        Colors.white.withValues(alpha: (.58 * forca).clamp(0, 1).toDouble()),
+        Colors.white.withValues(alpha: (.76 * forca).clamp(0, 1).toDouble()),
+        Colors.white.withValues(alpha: (.52 * forca).clamp(0, 1).toDouble()),
       ],
     );
 
