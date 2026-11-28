@@ -63,7 +63,7 @@ jobs:
         run: flutter build appbundle --release --build-number=${{ steps.ver.outputs.n }} --dart-define=PCLOUD_ID=${{ secrets.PCLOUD_ID }} --dart-define=PCLOUD_SECRET=${{ secrets.PCLOUD_SECRET }}
 
       - name: Web (site no GitHub Pages e prints)
-        run: flutter build web --release --base-href /carteira-app/ --dart-define=PCLOUD_ID=${{ secrets.PCLOUD_ID }} --dart-define=PCLOUD_SECRET=${{ secrets.PCLOUD_SECRET }}
+        run: flutter build web --release --base-href /carteira-app/
 
       - name: Prints das telas
         run: |
