@@ -699,11 +699,14 @@ class _BarraSalvar extends StatelessWidget {
   Widget build(BuildContext context) {
     final cor = rendeu.abs() < .005 ? S.ink2 : (rendeu > 0 ? S.pos : S.neg);
     return Container(
-      decoration: BoxDecoration(
-        color: S.c('card'),
-        border: Border(top: BorderSide(color: S.line)),
-        boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: .06), blurRadius: 12, offset: const Offset(0, -4))],
-      ),
+      decoration: S.vidro
+          // vidro: faixa clara com o fio branco em cima (sem sombra, que apareceria através)
+          ? BoxDecoration(color: Colors.white.withValues(alpha: .62), border: const Border(top: BorderSide(color: Colors.white)))
+          : BoxDecoration(
+              color: S.c('card'),
+              border: Border(top: BorderSide(color: S.line)),
+              boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: .06), blurRadius: 12, offset: const Offset(0, -4))],
+            ),
       child: SafeArea(
         top: false,
         child: Padding(
