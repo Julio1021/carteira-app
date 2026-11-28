@@ -337,7 +337,7 @@ class _TelaExtratoState extends State<TelaExtrato> {
                 child: Container(
                   height: 46,
                   padding: const EdgeInsets.symmetric(horizontal: 12),
-                  decoration: BoxDecoration(color: S.surface2, borderRadius: BorderRadius.circular(12), border: Border.all(color: S.line)),
+                  decoration: BoxDecoration(color: S.caixinha, borderRadius: BorderRadius.circular(12), border: Border.all(color: S.bordaCaixinha)),
                   child: Row(children: [
                     IconeSite(Ico.buscar, tam: 18, cor: S.muted),
                     const SizedBox(width: 8),
@@ -364,8 +364,8 @@ class _TelaExtratoState extends State<TelaExtrato> {
               ),
               const SizedBox(width: 8),
               Material(
-                color: nFiltros > 0 ? S.accentSoft : S.surface2,
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12), side: BorderSide(color: nFiltros > 0 ? S.accent : S.line)),
+                color: nFiltros > 0 ? S.accentSoft : S.caixinha,
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12), side: BorderSide(color: nFiltros > 0 ? S.accent : S.bordaCaixinha)),
                 child: InkWell(
                   borderRadius: BorderRadius.circular(12),
                   onTap: () => _filtros(context, catsDoMes, origens),

@@ -38,6 +38,9 @@ class S {
   static Color get fundoTela => vidro ? Colors.transparent : bg;
   /// Superfície opaca (folhas, janelas, menus e "recortes" em volta de pontos).
   static Color get solido => t.c['solid'] ?? surface;
+  /// Caixinhas de busca e botões secundários (no vidro, vidro claro com fio branco).
+  static Color get caixinha => vidro ? Colors.white.withValues(alpha: .62) : surface2;
+  static Color get bordaCaixinha => vidro ? bordaVidro : line;
   /// Pílula escolhida dentro de um seletor (no vidro, branco cheio para destacar).
   static Color get pilula => vidro ? Colors.white : surface;
   /// Borda dos cartões: a linha do tema um pouco mais clara (no site é a mistura com a superfície).

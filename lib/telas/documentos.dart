@@ -407,8 +407,8 @@ class _CampoBusca extends StatelessWidget {
           hintText: 'Buscar documento',
           prefixIcon: Padding(padding: const EdgeInsets.all(13), child: IconeSite(Ico.buscar, tam: 18, cor: S.muted)),
           suffixIcon: c.text.isEmpty ? null : IconButton(tooltip: 'Limpar', onPressed: c.clear, icon: Icon(Icons.close_rounded, color: S.muted, size: 20)),
-          fillColor: S.surface,
-          enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide(color: S.line)),
+          fillColor: S.vidro ? S.caixinha : S.surface,
+          enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide(color: S.bordaCaixinha)),
         ),
       );
 }
