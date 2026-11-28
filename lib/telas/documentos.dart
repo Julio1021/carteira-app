@@ -228,7 +228,7 @@ class _Conectar extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 22),
-          Text('Seus documentos sempre à mão',
+          Text('Seus documentos\nsempre à mão',
               textAlign: TextAlign.center, style: TextStyle(fontFamily: S.fonteNum, fontSize: 23, fontWeight: FontWeight.w700, letterSpacing: -.3, color: S.ink, height: 1.25)),
           const SizedBox(height: 10),
           Text('CNH, RG, CPF, comprovantes, contratos. Guarde fotos ou PDFs no seu pCloud e abra aqui no app, até sem internet.',
