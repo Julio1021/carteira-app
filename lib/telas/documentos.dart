@@ -74,9 +74,12 @@ class _TelaDocumentosState extends State<TelaDocumentos> {
               title: const Text('Documentos'),
               actions: [
                 if (pc.conectado) ...[
-                  pc.atualizando
-                      ? const Padding(padding: EdgeInsets.all(16), child: SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)))
-                      : IconButton(tooltip: 'Atualizar', onPressed: pc.atualizar, icon: IconeSite(_icoAtualizar, tam: 20, cor: S.ink)),
+                  if (pc.precisaEntrar)
+                    const SizedBox()
+                  else if (pc.atualizando)
+                    const Padding(padding: EdgeInsets.all(16), child: SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)))
+                  else
+                    IconButton(tooltip: 'Atualizar', onPressed: pc.atualizar, icon: IconeSite(_icoAtualizar, tam: 20, cor: S.ink)),
                   PopupMenuButton<String>(
                     tooltip: 'Mais opções',
                     icon: Icon(Icons.more_vert_rounded, color: S.ink),
@@ -94,7 +97,7 @@ class _TelaDocumentosState extends State<TelaDocumentos> {
                     },
                     itemBuilder: (_) => [
                       const PopupMenuItem(value: 'pasta', child: Text('Nova pasta')),
-                      PopupMenuItem(value: 'sair', child: Text(pc.demo ? 'Desconectar (exemplo)' : 'Desconectar ${pc.email ?? ''}', maxLines: 1, overflow: TextOverflow.ellipsis)),
+                      PopupMenuItem(value: 'sair', child: Text(pc.demo ? 'Desconectar (exemplo)' : 'Desconectar ${pc.email ?? ''}'.trim(), maxLines: 1, overflow: TextOverflow.ellipsis)),
                     ],
                   ),
                 ],
@@ -143,8 +146,13 @@ class _TelaDocumentosState extends State<TelaDocumentos> {
             ),
             const SizedBox(height: 14),
           ],
-          _BotaoGrande(texto: 'Adicionar documento', icone: Ico.mais, onTap: () => _adicionar(context, pasta)),
-          if (pc.erro != null) ...[
+          if (pc.precisaEntrar) ...[
+            _Aviso('Sua conexão com o pCloud expirou. Os documentos guardados no celular continuam abrindo; para adicionar ou atualizar, entre de novo.',
+                acao: 'Entrar de novo', onAcao: () => abrirFolha<bool>(context, const _FolhaEntrar())),
+            const SizedBox(height: 14),
+          ],
+          _BotaoGrande(texto: 'Adicionar documento', icone: Ico.mais, onTap: () => pc.precisaEntrar ? abrirFolha<bool>(context, const _FolhaEntrar()) : _adicionar(context, pasta)),
+          if (pc.erro != null && !pc.precisaEntrar) ...[
             const SizedBox(height: 14),
             _Aviso(pc.erro!),
           ],
@@ -517,12 +525,20 @@ class _Vazio extends StatelessWidget {
 
 class _Aviso extends StatelessWidget {
   final String t;
-  const _Aviso(this.t);
+  final String? acao;
+  final VoidCallback? onAcao;
+  const _Aviso(this.t, {this.acao, this.onAcao});
   @override
   Widget build(BuildContext context) => Container(
         padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(color: S.surface2, borderRadius: BorderRadius.circular(12), border: Border.all(color: S.line)),
-        child: Text(t, style: TextStyle(fontSize: 13, color: S.ink2, height: 1.45)),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(t, style: TextStyle(fontSize: 13, color: S.ink2, height: 1.45)),
+          if (acao != null) ...[
+            const SizedBox(height: 10),
+            BotaoSm(acao!, onTap: onAcao, primario: true, seta: false),
+          ],
+        ]),
       );
 }
 

@@ -102,7 +102,11 @@ class PCloud extends ChangeNotifier {
   bool atualizando = false;
   String? erro;
 
-  bool get conectado => demo || auth != null;
+  /// Mostra a lista: entrou, ou já tem documentos guardados no celular
+  /// (mesmo que a conexão com o pCloud tenha expirado).
+  bool get conectado => demo || auth != null || docs.isNotEmpty;
+  /// A chave de acesso expirou: os guardados abrem, mas para atualizar precisa entrar de novo.
+  bool get precisaEntrar => !demo && auth == null;
 
   Future<void> carregar() async {
     if (carregado) return;
@@ -135,6 +139,7 @@ class PCloud extends ChangeNotifier {
   }
 
   Future<Map<String, dynamic>> _chamar(String metodo, Map<String, String> p, {String? noHost}) async {
+    if (noHost == null && auth == null) throw PCloudErro(1000, _traduzir(1000, ''));
     final h = noHost ?? host ?? 'api.pcloud.com';
     final uri = Uri.https(h, '/$metodo', {...p, if (auth != null && noHost == null) 'auth': auth!});
     final r = await http.get(uri).timeout(const Duration(seconds: 40));
@@ -354,6 +359,7 @@ class PCloud extends ChangeNotifier {
 
   /// Envia um documento para a pasta escolhida (ou para a pasta principal).
   Future<DocNuvem> enviar(Uint8List conteudo, String nomeArquivo, PastaNuvem? pasta) async {
+    if (auth == null || host == null) throw PCloudErro(1000, _traduzir(1000, ''));
     final destino = pasta?.id ?? await _garantirRaiz();
     final uri = Uri.https(host!, '/uploadfile', {'auth': auth!, 'folderid': '$destino', 'nopartial': '1', 'renameifexists': '1'});
     final req = http.MultipartRequest('POST', uri)..files.add(http.MultipartFile.fromBytes('file', conteudo, filename: nomeArquivo));
