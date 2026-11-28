@@ -879,7 +879,13 @@ class _ComemoracaoSiteState extends State<ComemoracaoSite> {
         padding: const EdgeInsets.fromLTRB(14, 12, 6, 12),
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(16),
-          gradient: LinearGradient(colors: [ouro.withValues(alpha: .22), S.pos.withValues(alpha: .14)]),
+          gradient: S.vidro
+              // vidro: o dourado sobre um vidro claro (sem misturar com a aurora de trás)
+              ? LinearGradient(colors: [
+                  Color.alphaBlend(ouro.withValues(alpha: .22), Colors.white.withValues(alpha: .8)),
+                  Color.alphaBlend(S.pos.withValues(alpha: .12), Colors.white.withValues(alpha: .72)),
+                ])
+              : LinearGradient(colors: [ouro.withValues(alpha: .22), S.pos.withValues(alpha: .14)]),
           border: Border.all(color: ouro.withValues(alpha: .45)),
         ),
         child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
