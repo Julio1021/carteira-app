@@ -58,22 +58,27 @@ class _TelaPatrimonioState extends State<TelaPatrimonio> {
       padding: largo ? const EdgeInsets.fromLTRB(28, 14, 28, 0) : const EdgeInsets.fromLTRB(16, 12, 12, 0),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Row(children: [
-          Expanded(child: Text('Investimentos', style: TextStyle(fontFamily: S.fonteNum, fontSize: 24, fontWeight: FontWeight.w700, letterSpacing: -.4, color: S.ink))),
+          Expanded(child: Text('Investimentos', maxLines: 1, softWrap: false, style: TextStyle(fontFamily: S.fonteNum, fontSize: 24, fontWeight: FontWeight.w700, letterSpacing: -.4, color: S.ink))),
+          const SizedBox(width: 10),
           if (!c.vazia)
-            FilledButton.icon(
-              style: FilledButton.styleFrom(
-                backgroundColor: S.accent,
-                foregroundColor: Colors.white,
-                padding: const EdgeInsets.fromLTRB(14, 10, 18, 10),
-                shape: const StadiumBorder(),
-                textStyle: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700),
+            Material(
+              color: S.accent,
+              shape: const StadiumBorder(),
+              child: InkWell(
+                customBorder: const StadiumBorder(),
+                onTap: () {
+                  HapticFeedback.selectionClick();
+                  abrirLancarValores(context);
+                },
+                child: const Padding(
+                  padding: EdgeInsets.fromLTRB(14, 11, 18, 11),
+                  child: Row(mainAxisSize: MainAxisSize.min, children: [
+                    Icon(Icons.add_rounded, color: Colors.white, size: 20),
+                    SizedBox(width: 6),
+                    Text('Lançar valores', style: TextStyle(color: Colors.white, fontSize: 14.5, fontWeight: FontWeight.w700)),
+                  ]),
+                ),
               ),
-              onPressed: () {
-                HapticFeedback.selectionClick();
-                abrirLancarValores(context);
-              },
-              icon: const Icon(Icons.add_rounded, size: 20),
-              label: const Text('Lançar valores'),
             ),
         ]),
         const SizedBox(height: 10),
