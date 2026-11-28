@@ -1,6 +1,7 @@
 // Documentos: uma pasta pessoal (CNH, RG, comprovantes...) guardada no pCloud
 // do usuário, com cópia no celular para abrir sem internet.
 
+import 'dart:io' show File;
 import 'dart:typed_data';
 
 import 'package:file_picker/file_picker.dart';
@@ -8,8 +9,10 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
+import 'package:google_mlkit_document_scanner/google_mlkit_document_scanner.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:share_plus/share_plus.dart';
+import 'package:syncfusion_flutter_core/theme.dart';
 import 'package:syncfusion_flutter_pdfviewer/pdfviewer.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -27,6 +30,8 @@ const _icoFoto = '<rect x="3" y="4" width="18" height="16" rx="2.5"/><circle cx=
 const _icoCamera = '<path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="3.5"/>';
 const _icoArquivo = '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/>';
 const _icoCompart = '<circle cx="18" cy="5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="M8.2 10.8l7.6-4.4M8.2 13.2l7.6 4.4"/>';
+const _icoScan = '<path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2"/><path d="M7 12h10"/>';
+const _icoGirar = '<path d="M4 12a8 8 0 1 0 2.3-5.7"/><path d="M4 4v5h5"/>';
 const _icoAtualizar = '<path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/>';
 
 Future<void> abrirDocumentos(BuildContext context) => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const TelaDocumentos()));
@@ -644,7 +649,15 @@ Future<void> _adicionar(BuildContext context, int? pastaAtual) async {
       child: Padding(
         padding: const EdgeInsets.fromLTRB(8, 14, 8, 10),
         child: Column(mainAxisSize: MainAxisSize.min, children: [
-          if (!kIsWeb) _Opcao(ico: _icoCamera, t: 'Tirar foto', sub: 'Do documento em cima da mesa', onTap: () => Navigator.pop(c, 'camera')),
+          if (!kIsWeb)
+            _Opcao(
+              ico: _icoScan,
+              t: 'Escanear documento',
+              sub: 'Corta as bordas e deixa a letra nítida. Junta frente e verso.',
+              destaque: true,
+              onTap: () => Navigator.pop(c, 'scan'),
+            ),
+          if (!kIsWeb) _Opcao(ico: _icoCamera, t: 'Tirar foto', sub: 'Foto comum, na qualidade original', onTap: () => Navigator.pop(c, 'camera')),
           _Opcao(ico: _icoFoto, t: 'Foto da galeria', sub: 'Uma imagem que já está no celular', onTap: () => Navigator.pop(c, 'galeria')),
           _Opcao(ico: _icoArquivo, t: 'Arquivo PDF', sub: 'Ou outro arquivo salvo no celular', onTap: () => Navigator.pop(c, 'arquivo')),
         ]),
@@ -655,7 +668,12 @@ Future<void> _adicionar(BuildContext context, int? pastaAtual) async {
   Uint8List? bytes;
   String ext = 'jpg', sugestao = '';
   try {
-    if (como == 'arquivo') {
+    if (como == 'scan') {
+      final r = await _escanear();
+      if (r == null) return;
+      bytes = r.$1;
+      ext = r.$2;
+    } else if (como == 'arquivo') {
       final f = await FilePicker.pickFile(type: FileType.any);
       if (f == null) return;
       bytes = await f.readAsBytes();
@@ -665,10 +683,9 @@ Future<void> _adicionar(BuildContext context, int? pastaAtual) async {
       sugestao = i <= 0 ? n : n.substring(0, i);
     } else {
       final x = await ImagePicker().pickImage(
+        // sem reduzir nem recomprimir: o arquivo vai do jeito que saiu da câmera/galeria
         source: como == 'camera' ? ImageSource.camera : ImageSource.gallery,
-        maxWidth: 2400,
-        maxHeight: 2400,
-        imageQuality: 85,
+        requestFullMetadata: false,
       );
       if (x == null) return;
       bytes = await x.readAsBytes();
@@ -686,10 +703,33 @@ Future<void> _adicionar(BuildContext context, int? pastaAtual) async {
   await abrirFolha(context, _FolhaSalvar(bytes: bytes, ext: ext, sugestao: sugestao, pasta: pasta));
 }
 
+/// Scanner de documentos do Android (o mesmo do Google Drive): acha as bordas,
+/// endireita e limpa. Uma página vira JPG; várias viram um PDF só.
+Future<(Uint8List, String)?> _escanear() async {
+  final sc = DocumentScanner(
+    options: DocumentScannerOptions(documentFormats: const {DocumentFormat.jpeg, DocumentFormat.pdf}, pageLimit: 8, mode: ScannerMode.full, isGalleryImport: true),
+  );
+  try {
+    final r = await sc.scanDocument();
+    final imgs = r.images ?? const <String>[];
+    if (imgs.length == 1) return (await File(imgs.first).readAsBytes(), 'jpg');
+    final pdf = r.pdf;
+    if (pdf != null) return (await File(pdf.uri).readAsBytes(), 'pdf');
+    if (imgs.isNotEmpty) return (await File(imgs.first).readAsBytes(), 'jpg');
+    return null;
+  } on PlatformException catch (e) {
+    if ('${e.message}'.toLowerCase().contains('cancel')) return null;
+    rethrow;
+  } finally {
+    sc.close();
+  }
+}
+
 class _Opcao extends StatelessWidget {
   final String ico, t, sub;
   final VoidCallback onTap;
-  const _Opcao({required this.ico, required this.t, required this.sub, required this.onTap});
+  final bool destaque;
+  const _Opcao({required this.ico, required this.t, required this.sub, required this.onTap, this.destaque = false});
   @override
   Widget build(BuildContext context) => InkWell(
         borderRadius: BorderRadius.circular(14),
@@ -707,8 +747,19 @@ class _Opcao extends StatelessWidget {
             const SizedBox(width: 14),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(t, style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700, color: S.ink)),
-                Text(sub, style: TextStyle(fontSize: 13, color: S.muted)),
+                Row(children: [
+                  Flexible(child: Text(t, style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700, color: S.ink))),
+                  if (destaque) ...[
+                    const SizedBox(width: 8),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                      decoration: BoxDecoration(color: S.accentSoft, borderRadius: BorderRadius.circular(6)),
+                      child: Text('Melhor', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: S.accent)),
+                    ),
+                  ],
+                ]),
+                const SizedBox(height: 1),
+                Text(sub, style: TextStyle(fontSize: 13, color: S.muted, height: 1.35)),
               ]),
             ),
           ]),
@@ -979,9 +1030,19 @@ class TelaVerDocumento extends StatefulWidget {
   State<TelaVerDocumento> createState() => _TelaVerDocumentoState();
 }
 
+/// Fundo escuro do visualizador (o documento é o destaque).
+const _fundoVer = Color(0xFF111214);
+const _barraVer = Color(0xE6111214);
+
 class _TelaVerDocumentoState extends State<TelaVerDocumento> {
   Future<Uint8List>? conteudo;
   int? carregado;
+  final zoom = TransformationController();
+  Offset? toque;
+  /// Barras visíveis (um toque na foto esconde para ver em tela cheia).
+  bool barras = true;
+  int giro = 0;
+  int pag = 1, paginas = 0;
 
   void _carregar(DocNuvem d) {
     if (carregado == d.id && conteudo != null) return;
@@ -990,52 +1051,224 @@ class _TelaVerDocumentoState extends State<TelaVerDocumento> {
   }
 
   @override
+  void dispose() {
+    zoom.dispose();
+    super.dispose();
+  }
+
+  void _duploToque() {
+    final p = toque;
+    if (zoom.value.getMaxScaleOnAxis() > 1.05 || p == null) {
+      zoom.value = Matrix4.identity();
+      return;
+    }
+    const z = 2.6;
+    zoom.value = Matrix4.diagonal3Values(z, z, 1)..setTranslationRaw(-p.dx * (z - 1), -p.dy * (z - 1), 0);
+    HapticFeedback.selectionClick();
+  }
+
+  String _tamanho(int b) => b >= 1024 * 1024 ? '${(b / 1024 / 1024).toStringAsFixed(1).replaceAll('.', ',')} MB' : '${(b / 1024).round()} KB';
+
+  @override
   Widget build(BuildContext context) => ListenableBuilder(
         listenable: PCloud.i,
         builder: (context, _) {
           final d = PCloud.i.docs.where((x) => x.id == widget.id).firstOrNull;
-          if (d == null) return Scaffold(backgroundColor: S.bg, appBar: AppBar(backgroundColor: S.bg));
+          if (d == null) return const Scaffold(backgroundColor: _fundoVer);
           _carregar(d);
-          return Scaffold(
-            backgroundColor: S.bg,
-            appBar: AppBar(
-              backgroundColor: S.bg,
-              surfaceTintColor: Colors.transparent,
-              title: Text(d.titulo, maxLines: 1, overflow: TextOverflow.ellipsis),
-              actions: [
-                if (!kIsWeb) IconButton(tooltip: 'Compartilhar', onPressed: () => compartilharDoc(context, d), icon: IconeSite(_icoCompart, tam: 20, cor: S.ink)),
-                IconButton(tooltip: 'Mais opções', onPressed: () => _opcoesDoc(context, d, fecharAoExcluir: true), icon: Icon(Icons.more_vert_rounded, color: S.ink)),
-              ],
-            ),
-            body: PCloud.i.demo
-                ? _Exemplo(d: d)
-                : FutureBuilder<Uint8List>(
-                    future: conteudo,
-                    builder: (context, s) {
-                      if (s.hasError) {
-                        return _Falha(
-                          msg: s.error is PCloudErro ? (s.error as PCloudErro).msg : 'Não consegui abrir. Este documento ainda não está no celular e parece que você está sem internet.',
-                          onTentar: () => setState(() {
-                            carregado = null;
-                            conteudo = null;
-                          }),
-                        );
-                      }
-                      if (!s.hasData) return const Center(child: CircularProgressIndicator());
-                      final b = s.data!;
-                      if (d.pdf) return SfPdfViewer.memory(b, canShowScrollHead: false, pageSpacing: 8);
-                      if (d.imagem) {
-                        return InteractiveViewer(
-                          minScale: 1,
-                          maxScale: 6,
-                          child: Center(child: Image.memory(b, fit: BoxFit.contain, errorBuilder: (_, __, ___) => const _Falha(msg: 'Este formato de imagem não abre aqui. Use Compartilhar para abrir em outro app.'))),
-                        );
-                      }
-                      return const _Falha(msg: 'Este tipo de arquivo não abre dentro do app. Use Compartilhar para abrir em outro app.');
-                    },
+          final info = [d.pdf ? 'PDF' : 'Foto', if (d.pastaNome.isNotEmpty) d.pastaNome, if (d.data.isNotEmpty) d.data, if (d.tamanho > 0) _tamanho(d.tamanho)].join(' · ');
+          final topo = _BarraTopoVer(titulo: d.titulo, info: info);
+          final base = _BarraBaseVer(children: [
+            if (d.imagem && !d.pdf)
+              _AcaoVer(
+                ico: _icoGirar,
+                t: 'Girar',
+                onTap: () => setState(() {
+                  giro = (giro + 1) % 4;
+                  zoom.value = Matrix4.identity();
+                }),
+              ),
+            if (d.pdf && paginas > 0) _InfoVer(paginas > 1 ? 'Página $pag de $paginas' : '1 página'),
+            if (!kIsWeb) _AcaoVer(ico: _icoCompart, t: 'Compartilhar', onTap: () => compartilharDoc(context, d)),
+            _AcaoVer(icone: Icons.more_horiz_rounded, t: 'Opções', onTap: () => _opcoesDoc(context, d, fecharAoExcluir: true)),
+          ]);
+
+          Widget conteudoVer(Uint8List b) {
+            if (d.pdf) {
+              return SfPdfViewerTheme(
+                data: const SfPdfViewerThemeData(backgroundColor: _fundoVer, progressBarColor: Colors.white),
+                child: SfPdfViewer.memory(
+                  b,
+                  canShowScrollHead: false,
+                  canShowPaginationDialog: false,
+                  pageSpacing: 10,
+                  maxZoomLevel: 8,
+                  enableDoubleTapZooming: true,
+                  onDocumentLoaded: (e) => setState(() => paginas = e.document.pages.count),
+                  onPageChanged: (e) => setState(() => pag = e.newPageNumber),
+                ),
+              );
+            }
+            if (d.imagem) {
+              return GestureDetector(
+                onTap: () => setState(() => barras = !barras),
+                onDoubleTapDown: (e) => toque = e.localPosition,
+                onDoubleTap: _duploToque,
+                child: InteractiveViewer(
+                  transformationController: zoom,
+                  minScale: 1,
+                  maxScale: 8,
+                  child: SizedBox.expand(
+                    child: RotatedBox(
+                      quarterTurns: giro,
+                      child: Image.memory(
+                        b,
+                        fit: BoxFit.contain,
+                        filterQuality: FilterQuality.high,
+                        gaplessPlayback: true,
+                        errorBuilder: (_, __, ___) => const _Falha(msg: 'Este formato de imagem não abre aqui. Use Compartilhar para abrir em outro app.'),
+                      ),
+                    ),
                   ),
+                ),
+              );
+            }
+            return const _Falha(msg: 'Este tipo de arquivo não abre dentro do app. Use Compartilhar para abrir em outro app.');
+          }
+
+          final corpo = PCloud.i.demo
+              ? _Exemplo(d: d)
+              : FutureBuilder<Uint8List>(
+                  future: conteudo,
+                  builder: (context, s) {
+                    if (s.hasError) {
+                      return _Falha(
+                        msg: s.error is PCloudErro ? (s.error as PCloudErro).msg : 'Não consegui abrir. Este documento ainda não está no celular e parece que você está sem internet.',
+                        onTentar: () => setState(() {
+                          carregado = null;
+                          conteudo = null;
+                        }),
+                      );
+                    }
+                    if (!s.hasData) {
+                      return const Center(
+                        child: Column(mainAxisSize: MainAxisSize.min, children: [
+                          SizedBox(width: 28, height: 28, child: CircularProgressIndicator(strokeWidth: 2.5, color: Colors.white)),
+                          SizedBox(height: 14),
+                          Text('Abrindo…', style: TextStyle(color: Colors.white70, fontSize: 14)),
+                        ]),
+                      );
+                    }
+                    return conteudoVer(s.data!);
+                  },
+                );
+
+          return AnnotatedRegion<SystemUiOverlayStyle>(
+            value: SystemUiOverlayStyle.light.copyWith(statusBarColor: Colors.transparent, systemNavigationBarColor: _fundoVer),
+            child: Scaffold(
+              backgroundColor: _fundoVer,
+              // PDF: barras fixas em cima e embaixo. Foto: tela cheia, barras por cima (um toque esconde).
+              body: d.pdf
+                  ? Column(children: [topo, Expanded(child: corpo), base])
+                  : Stack(children: [
+                      Positioned.fill(child: corpo),
+                      Positioned(top: 0, left: 0, right: 0, child: _Some(visivel: barras, child: topo)),
+                      Positioned(bottom: 0, left: 0, right: 0, child: _Some(visivel: barras, child: base)),
+                    ]),
+            ),
           );
         },
+      );
+}
+
+class _Some extends StatelessWidget {
+  final bool visivel;
+  final Widget child;
+  const _Some({required this.visivel, required this.child});
+  @override
+  Widget build(BuildContext context) => IgnorePointer(
+        ignoring: !visivel,
+        child: AnimatedOpacity(opacity: visivel ? 1 : 0, duration: const Duration(milliseconds: 180), child: child),
+      );
+}
+
+class _BarraTopoVer extends StatelessWidget {
+  final String titulo, info;
+  const _BarraTopoVer({required this.titulo, required this.info});
+  @override
+  Widget build(BuildContext context) => Container(
+        color: _barraVer,
+        child: SafeArea(
+          bottom: false,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(4, 6, 16, 10),
+            child: Row(children: [
+              IconButton(
+                tooltip: 'Voltar',
+                onPressed: () => Navigator.of(context).maybePop(),
+                icon: const Icon(Icons.arrow_back_rounded, color: Colors.white),
+              ),
+              const SizedBox(width: 4),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+                  Text(titulo, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.w700)),
+                  const SizedBox(height: 2),
+                  Text(info, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white60, fontSize: 12.5)),
+                ]),
+              ),
+            ]),
+          ),
+        ),
+      );
+}
+
+class _BarraBaseVer extends StatelessWidget {
+  final List<Widget> children;
+  const _BarraBaseVer({required this.children});
+  @override
+  Widget build(BuildContext context) => Container(
+        color: _barraVer,
+        child: SafeArea(
+          top: false,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(8, 8, 8, 8),
+            child: Row(children: [for (final c in children) Expanded(child: c)]),
+          ),
+        ),
+      );
+}
+
+class _AcaoVer extends StatelessWidget {
+  final String? ico;
+  final IconData? icone;
+  final String t;
+  final VoidCallback onTap;
+  const _AcaoVer({this.ico, this.icone, required this.t, required this.onTap});
+  @override
+  Widget build(BuildContext context) => InkWell(
+        borderRadius: BorderRadius.circular(12),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 8),
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            ico != null ? IconeSite(ico!, tam: 22, cor: Colors.white) : Icon(icone, size: 24, color: Colors.white),
+            const SizedBox(height: 5),
+            Text(t, maxLines: 1, style: const TextStyle(color: Colors.white, fontSize: 12.5, fontWeight: FontWeight.w600)),
+          ]),
+        ),
+      );
+}
+
+class _InfoVer extends StatelessWidget {
+  final String t;
+  const _InfoVer(this.t);
+  @override
+  Widget build(BuildContext context) => Center(
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+          decoration: BoxDecoration(color: Colors.white12, borderRadius: BorderRadius.circular(20)),
+          child: Text(t, maxLines: 1, style: const TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w600)),
+        ),
       );
 }
 
@@ -1048,10 +1281,14 @@ class _Falha extends StatelessWidget {
         child: Padding(
           padding: const EdgeInsets.all(30),
           child: Column(mainAxisSize: MainAxisSize.min, children: [
-            Text(msg, textAlign: TextAlign.center, style: TextStyle(fontSize: 15, color: S.muted, height: 1.5)),
+            Text(msg, textAlign: TextAlign.center, style: const TextStyle(fontSize: 15, color: Colors.white70, height: 1.5)),
             if (onTentar != null) ...[
-              const SizedBox(height: 16),
-              BotaoSm('Tentar de novo', onTap: onTentar, seta: false),
+              const SizedBox(height: 18),
+              OutlinedButton(
+                onPressed: onTentar,
+                style: OutlinedButton.styleFrom(foregroundColor: Colors.white, side: const BorderSide(color: Colors.white38), minimumSize: const Size(0, 44)),
+                child: const Text('Tentar de novo'),
+              ),
             ],
           ]),
         ),
