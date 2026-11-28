@@ -8,7 +8,6 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
-import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:path_provider/path_provider.dart';
@@ -138,11 +137,21 @@ class PCloud extends ChangeNotifier {
     await sp.setString('pc.indice', jsonEncode({'docs': [for (final d in docs) d.json], 'pastas': [for (final p in pastas) {'id': p.id, 'nome': p.nome}]}));
   }
 
-  Future<Map<String, dynamic>> _chamar(String metodo, Map<String, String> p, {String? noHost}) async {
+  /// Uma conexão só, reaproveitada (mais rápido e sempre pelo mesmo caminho).
+  final _web = http.Client();
+
+  Future<Map<String, dynamic>> _chamar(String metodo, Map<String, String> p, {String? noHost, bool post = false}) async {
     if (noHost == null && auth == null) throw PCloudErro(1000, _traduzir(1000, ''));
+    if (post) {
+      final rp = await _web.post(Uri.https(noHost ?? host ?? 'api.pcloud.com', '/$metodo'), body: p).timeout(const Duration(seconds: 40));
+      final mp = jsonDecode(utf8.decode(rp.bodyBytes)) as Map<String, dynamic>;
+      final cp = (mp['result'] as num? ?? 0).toInt();
+      if (cp != 0) throw PCloudErro(cp, _traduzir(cp, '${mp['error'] ?? 'Erro do pCloud'}'));
+      return mp;
+    }
     final h = noHost ?? host ?? 'api.pcloud.com';
     final uri = Uri.https(h, '/$metodo', {...p, if (auth != null && noHost == null) 'auth': auth!});
-    final r = await http.get(uri).timeout(const Duration(seconds: 40));
+    final r = await _web.get(uri).timeout(const Duration(seconds: 40));
     final m = jsonDecode(utf8.decode(r.bodyBytes)) as Map<String, dynamic>;
     final res = (m['result'] as num? ?? 0).toInt();
     if (res != 0) {
@@ -156,44 +165,64 @@ class PCloud extends ChangeNotifier {
   }
 
   static String _traduzir(int c, String original) => switch (c) {
-        2000 => 'E-mail ou senha incorretos.',
+        2000 => 'E-mail ou senha incorretos. Se você criou a conta do pCloud entrando com Google, Apple ou Facebook, ela não tem senha: crie uma no site do pCloud (Esqueci a senha) e use aqui.',
         1000 => 'Sua conexão com o pCloud expirou. Entre de novo.',
         2297 || 2064 => 'Sua conta usa verificação em duas etapas. Por enquanto o app não consegue entrar nela.',
         2008 => 'Sua conta do pCloud está sem espaço.',
         2005 || 2009 => 'Esse arquivo ou pasta não existe mais no pCloud.',
         4000 => 'Muitas tentativas de entrar. Espere alguns minutos e tente de novo.',
-        _ => original,
+        _ => '$original (código $c)',
       };
 
   /// Entra com e-mail e senha. Descobre sozinho se a conta é dos EUA ou da Europa.
   Future<void> entrar(String emailDigitado, String senha) async {
     final e = emailDigitado.trim();
-    PCloudErro? ultimo;
-    for (final h in const ['api.pcloud.com', 'eapi.pcloud.com']) {
+    // Entra pela conexão segura (HTTPS) mandando a senha no corpo do pedido,
+    // nunca no endereço. O jeito "digest" falhava no celular: o pedido da
+    // chave e o login podem sair por IPs diferentes da operadora.
+    PCloudErro? erroUtil;
+    Map<String, dynamic>? r;
+    String? h;
+    for (final x in const ['api.pcloud.com', 'eapi.pcloud.com']) {
       try {
-        final dg = await _chamar('getdigest', {}, noHost: h);
-        final digest = '${dg['digest']}';
-        final usuario = sha1.convert(utf8.encode(e.toLowerCase())).toString();
-        final pd = sha1.convert(utf8.encode('$senha$usuario$digest')).toString();
-        final r = await _chamar('userinfo', {'getauth': '1', 'authexpire': '31536000', 'authinactiveexpire': '31536000', 'username': e, 'digest': digest, 'passworddigest': pd}, noHost: h);
-        host = h;
-        auth = '${r['auth']}';
-        email = e;
-        final sp = await SharedPreferences.getInstance();
-        await sp.setString('pc.host', h);
-        await sp.setString('pc.auth', auth!);
-        await sp.setString('pc.email', e);
-        raiz = null;
-        await _garantirRaiz();
-        await atualizar();
-        return;
-      } on PCloudErro catch (x) {
-        ultimo = x;
-        // e-mail/senha errados num servidor podem ser só a região errada: tenta o outro
-        if (x.codigo != 2000) break;
+        r = await _chamar('userinfo', {
+          'getauth': '1',
+          'logout': '1',
+          'authexpire': '31536000',
+          'authinactiveexpire': '31536000',
+          'username': e,
+          'password': senha,
+        }, noHost: x, post: true);
+        h = x;
+        break;
+      } on PCloudErro catch (y) {
+        // conta de outra região (EUA x Europa) responde "senha errada" ou "login necessário":
+        // tenta o outro servidor; guarda o erro mais útil para mostrar
+        if (y.codigo != 2000 && y.codigo != 1000 && y.codigo != 2321) {
+          erroUtil = y;
+          break;
+        }
+        erroUtil ??= y.codigo == 2000 ? y : null;
       }
     }
-    throw ultimo ?? PCloudErro(-1, 'Não consegui entrar no pCloud.');
+    final token = r?['auth'];
+    if (h == null || token == null || '$token'.isEmpty) {
+      throw erroUtil ?? PCloudErro(2000, _traduzir(2000, ''));
+    }
+    host = h;
+    auth = '$token';
+    email = e;
+    final sp = await SharedPreferences.getInstance();
+    await sp.setString('pc.host', h);
+    await sp.setString('pc.auth', auth!);
+    await sp.setString('pc.email', e);
+    raiz = null;
+    await sp.remove('pc.raiz');
+    // já entrou: se a pasta falhar agora, a lista mostra o aviso e tenta de novo depois
+    try {
+      await _garantirRaiz();
+    } catch (_) {}
+    await atualizar();
   }
 
   Future<void> sair({bool manterIndice = false}) async {
