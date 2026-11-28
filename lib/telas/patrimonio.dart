@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 
 import '../dados/modelos.dart';
 import '../dados/patrimonio.dart';
+import '../dados/planejar.dart' show diasEntre;
 import '../dados/invest_pat.dart';
 import 'analise_inv.dart';
 import '../dados/categorias.dart';
