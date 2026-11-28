@@ -8,6 +8,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../dados/patrimonio.dart';
 import '../tema.dart';
+import '../widgets/site.dart';
+import '../widgets/vidro.dart';
 import '../util/fmt.dart';
 import '../widgets/comum.dart';
 
@@ -111,7 +113,13 @@ class _AberturaState extends State<Abertura> with SingleTickerProviderStateMixin
           final surgir = fase(0, .2, Curves.easeOutBack);
           final textoOp = fase(.5, .64) * (1 - fase(.76, .86));
           return Stack(children: [
-            Positioned.fill(child: ColoredBox(color: G.fundo.withValues(alpha: 1 - fase(.82, 1)))),
+            Positioned.fill(
+              child: Opacity(
+                opacity: 1 - fase(.82, 1),
+                // no vidro, a própria aurora por trás da carteira
+                child: S.vidro ? const FundoVidro(child: SizedBox.expand()) : ColoredBox(color: G.fundo),
+              ),
+            ),
             Positioned.fromRect(
               rect: r,
               child: Opacity(

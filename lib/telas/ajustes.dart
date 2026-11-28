@@ -157,7 +157,7 @@ class _Aparencia extends StatelessWidget {
       valueListenable: aparencia,
       builder: (context, modo, _) {
         final atual = temaSite(modo);
-        final texto = atual == null ? '' : '${atual.nome} · ${atual.tipo}. Os mesmos temas do site.';
+        final texto = atual == null ? '' : '${atual.nome} · ${atual.tipo}.${atual.vidro ? ' Feito para o app, com efeito de vidro.' : ' Os mesmos temas do site.'}';
         final temas = <_MiniTema>[
           for (final t in temasSite)
             _MiniTema(t.id, t.nome,
