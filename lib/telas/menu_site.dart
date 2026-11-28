@@ -9,6 +9,7 @@ import '../widgets/comum.dart';
 import '../widgets/site.dart';
 import '../dados/conferir.dart';
 import 'conferir.dart';
+import 'documentos.dart';
 import 'busca.dart';
 import 'cartoes.dart';
 import 'emprestimos.dart';
@@ -98,6 +99,7 @@ class _MenuState extends State<_Menu> {
             abrirConferir(context);
           });
         }),
+        link(icoDocumentos, 'Documentos', 'CNH, RG e outros, guardados no seu pCloud', () => ir(const TelaDocumentos())),
         link(Ico.importar, 'Importar extrato do banco', 'Arquivo OFX ou CSV', () => ir(const TelaImportarExtrato())),
         link(Ico.cartao, 'Cartões de crédito', 'Faturas, limites e compras parceladas', () => ir(const TelaCartoes())),
         link(Ico.buscar, 'Buscar lançamentos', 'Em todos os meses', () => ir(const TelaBusca())),

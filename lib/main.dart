@@ -43,6 +43,8 @@ import 'telas/retro.dart';
 import 'telas/inicio_nuvem.dart';
 import 'telas/mais.dart';
 import 'telas/menu_site.dart';
+import 'telas/documentos.dart';
+import 'dados/pcloud.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -62,6 +64,7 @@ Future<void> main() async {
     await carregarNome();
     valoresOcultos = privacidade.value;
   }
+  PCloud.i.demo = demo;
   final repo = demo ? Repo.memoria(dadosDemo()) : Repo();
   if (!demo) {
     await repo.carregar();
@@ -234,6 +237,13 @@ class _CascaState extends State<Casca> {
         WidgetsBinding.instance.addPostFrameCallback((_) {
           if (!mounted) return;
           if (tela == 'lancar') abrirFormLanc(context);
+          if (tela == 'docs') abrirDocumentos(context);
+          if (tela == 'doc') {
+            abrirDocumentos(context);
+            PCloud.i.carregar().then((_) {
+              if (mounted) abrirDocumento(context, PCloud.i.docs.first);
+            });
+          }
           if (tela == 'entrada') abrirFormLanc(context, entrada: true);
           if (tela == 'menu') abrirMenuLancar(context);
           if (tela == 'invest') abrirFormLanc(context, investido: true);

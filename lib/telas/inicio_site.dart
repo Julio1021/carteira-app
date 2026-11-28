@@ -23,6 +23,7 @@ import '../widgets/animado.dart';
 import '../widgets/site.dart';
 import 'classificar.dart';
 import 'conferir.dart';
+import 'documentos.dart';
 import 'lancar.dart';
 import 'planejar.dart';
 
@@ -137,7 +138,7 @@ class InicioSite extends StatelessWidget {
         (Ico.mais, 'Gasto', () => abrirFormLanc(context)),
         (Ico.cima, 'Entrada', () => abrirFormLanc(context, entrada: true)),
         (Ico.cartao, 'Cartão', irCartao),
-        (Ico.buscar, 'Buscar', irBuscar),
+        (icoDocumentos, 'Documentos', () => abrirDocumentos(context)),
       ]);
 
   /// Celular: só o essencial. Quanto tem e quanto vai sobrar, o que pede
