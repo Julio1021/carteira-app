@@ -66,6 +66,9 @@ jobs:
         run: flutter build web --release --base-href /carteira-app/
 
       - name: Prints das telas
+        # Os prints são só para conferir: se o Chrome travar, o APK sai mesmo assim.
+        timeout-minutes: 10
+        continue-on-error: true
         run: |
           mkdir -p /tmp/site && ln -sfn "$PWD/build/web" /tmp/site/carteira-app
           (cd /tmp/site && python3 -m http.server 8080 >/dev/null 2>&1 &)
@@ -73,7 +76,7 @@ jobs:
           sleep 2
           mkdir -p ../../prints
           tirar() {
-            google-chrome --headless=new --no-sandbox --disable-gpu --hide-scrollbars \
+            timeout -k 5 60 google-chrome --headless=new --no-sandbox --disable-gpu --hide-scrollbars \
               --window-size=${4:-390},${3:-844} --force-device-scale-factor=${5:-2} \
               --virtual-time-budget=15000 \
               --screenshot="../../prints/$1.png" "http://localhost:8080/carteira-app/?demo=1$2" || true
