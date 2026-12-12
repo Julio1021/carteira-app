@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 
 import 'site.dart';
-import 'vidro.dart';
 
 import '../dados/categorias.dart';
 import '../dados/repo.dart';
@@ -17,7 +16,9 @@ class RepoScope extends InheritedNotifier<Repo> {
   static Repo ler(BuildContext c) => (c.getElementForInheritedWidgetOfExactType<RepoScope>()!.widget as RepoScope).notifier!;
 }
 
-/// Cartão com efeito de vidro.
+/// Seção do "diário aberto": sem caixa, o conteúdo fica direto no fundo e
+/// quem organiza é o cabeçalho e o respiro. Só continua sendo caixa quando
+/// tem [gradiente] (destaque/alerta).
 class Cartao extends StatelessWidget {
   final Widget child;
   final EdgeInsetsGeometry padding;
@@ -28,30 +29,39 @@ class Cartao extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // igual ao .card do site: superfície, borda clara, cantos de 18 e sombra leve
     final r = BorderRadius.circular(raio == 20 ? 18 : raio);
-    final vidro = S.vidro && gradiente == null;
-    Widget caixa = DecoratedBox(
-      decoration: vidro
-          ? S.caixa(raio: r.topLeft.x)
-          : BoxDecoration(
-              color: gradiente == null ? S.c('card') : null,
-              gradient: gradiente,
-              borderRadius: r,
-              border: Border.all(color: S.bordaCartao),
-              boxShadow: gradiente == null && !S.escuro ? S.sombraCartao : null,
-            ),
+    if (gradiente == null) {
+      // seção aberta: mantém o respiro vertical pedido, mas encosta nas
+      // margens da tela (sem o recuo que a caixa pedia)
+      final p = padding.resolve(Directionality.of(context));
+      final secao = Material(
+        type: MaterialType.transparency,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(14),
+          onTap: onTap,
+          child: Padding(padding: EdgeInsets.fromLTRB(4, p.top, 4, p.bottom), child: _DentroDeCartao(child: child)),
+        ),
+      );
+      return onTap == null ? secao : Toque(escala: .99, child: secao);
+    }
+    final caixa = DecoratedBox(
+      decoration: BoxDecoration(
+        gradient: gradiente,
+        borderRadius: r,
+        border: Border.all(color: S.bordaCartao),
+      ),
       child: Material(
         type: MaterialType.transparency,
         child: InkWell(borderRadius: r, onTap: onTap, child: Padding(padding: padding, child: _DentroDeCartao(child: child))),
       ),
     );
-    if (vidro) caixa = SombraFora(raio: r.topLeft.x, child: caixa);
     return onTap == null ? caixa : Toque(escala: .99, child: caixa);
   }
 }
 
-/// Cabeçalho de seção dentro de um cartão: título, subtítulo e ação à direita.
+/// Cabeçalho editorial de seção: uma barrinha curta na cor de destaque,
+/// título maior, subtítulo e ação à direita. É a hierarquia que substitui
+/// a caixa do cartão.
 class CabecalhoCartao extends StatelessWidget {
   final String titulo;
   final String? sub;
@@ -61,12 +71,14 @@ class CabecalhoCartao extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.only(bottom: 10),
-      child: Row(children: [
+      padding: const EdgeInsets.only(bottom: 14),
+      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(titulo, style: TextStyle(fontFamily: S.fonteNum, fontSize: 16.5, fontWeight: FontWeight.w700, letterSpacing: -.08, color: S.ink)),
-            if (sub != null) Padding(padding: const EdgeInsets.only(top: 2), child: Text(sub!, style: TextStyle(color: S.muted, fontSize: 12.5, height: 1.4))),
+            Container(width: 22, height: 3, decoration: BoxDecoration(color: S.accent, borderRadius: BorderRadius.circular(99))),
+            const SizedBox(height: 7),
+            Text(titulo, style: TextStyle(fontFamily: S.fonteNum, fontSize: 17.5, fontWeight: FontWeight.w700, letterSpacing: -.1, color: S.ink, height: 1.25)),
+            if (sub != null) Padding(padding: const EdgeInsets.only(top: 3), child: Text(sub!, style: TextStyle(color: S.muted, fontSize: 12.5, height: 1.4))),
           ]),
         ),
         if (acao != null)
@@ -125,7 +137,7 @@ class LinhaLanc extends StatelessWidget {
       child: InkWell(
       onTap: onTap,
       child: Padding(
-        padding: EdgeInsets.symmetric(horizontal: _DentroDeCartao.dentro(context) ? 2 : 12, vertical: 9),
+        padding: EdgeInsets.symmetric(horizontal: _DentroDeCartao.dentro(context) ? 2 : 4, vertical: 11),
         child: Row(children: [
           IconeCategoria(cat),
           const SizedBox(width: 13),
@@ -153,27 +165,20 @@ class LinhaLanc extends StatelessWidget {
   }
 }
 
-/// Lista de lançamentos dentro de uma caixa com divisórias.
+/// Lista aberta: linhas direto no fundo, separadas por um fio fino que
+/// começa depois do ícone.
 class CaixaLista extends StatelessWidget {
   final List<Widget> filhos;
   const CaixaLista(this.filhos, {super.key});
   @override
   Widget build(BuildContext context) {
-    // Dentro de um cartão vira lista simples (sem caixa dentro de caixa).
-    final plana = _DentroDeCartao.dentro(context);
-    final col = Column(children: [
+    final dentro = _DentroDeCartao.dentro(context);
+    return Column(children: [
       for (var i = 0; i < filhos.length; i++) ...[
-        if (i > 0) Divider(indent: plana ? 0 : 12, endIndent: plana ? 0 : 12, height: 1),
+        if (i > 0) Divider(indent: dentro ? 51 : 54, endIndent: 4, height: 1, color: S.line.withValues(alpha: .75)),
         filhos[i],
       ],
     ]);
-    if (plana) return col;
-    final caixa = Container(
-      decoration: S.caixa(),
-      clipBehavior: Clip.antiAlias,
-      child: col,
-    );
-    return S.vidro ? SombraFora(raio: 18, child: caixa) : caixa;
   }
 }
 

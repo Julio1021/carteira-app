@@ -115,17 +115,19 @@ class _Aurora extends CustomPainter {
     if (escuro) {
       // Noite Boreal: véus de violeta, verde-água e um fio de âmbar, sem
       // brigar com o texto (cores fortes só bem no alto e nas bordas).
-      mancha(.08, -.04, 1.10, const Color(0x8C5B3BFF), dx: .10, dy: .03); // violeta, no alto à esquerda
-      mancha(1.00, .10, .95, const Color(0x6614C8B4), dx: -.08, dy: .04, k: 2); // verde-água, à direita
-      mancha(-.10, .52, .85, const Color(0x40C04BD8), dx: .06, dy: .05); // magenta, no meio
-      mancha(1.04, .80, 1.00, const Color(0x473A5BFF), dx: -.05, dy: -.04, k: 2); // azul, embaixo
-      mancha(.45, 1.06, .75, const Color(0x2EFFB45C), dx: .08); // âmbar, no pé da tela
+      // Suavizada na repaginada "diário aberto": o texto agora fica direto
+      // no fundo, então a aurora descansa um pouco mais o olho.
+      mancha(.08, -.04, 1.10, const Color(0x665B3BFF), dx: .10, dy: .03); // violeta, no alto à esquerda
+      mancha(1.00, .10, .95, const Color(0x4D14C8B4), dx: -.08, dy: .04, k: 2); // verde-água, à direita
+      mancha(-.10, .52, .85, const Color(0x33C04BD8), dx: .06, dy: .05); // magenta, no meio
+      mancha(1.04, .80, 1.00, const Color(0x383A5BFF), dx: -.05, dy: -.04, k: 2); // azul, embaixo
+      mancha(.45, 1.06, .75, const Color(0x24FFB45C), dx: .08); // âmbar, no pé da tela
     } else {
-      mancha(.02, .00, 1.05, const Color(0x9EA996FA)); // lilás, no alto à esquerda
-      mancha(1.02, .17, .95, const Color(0x8A74DDF5)); // azul-céu, à direita
-      mancha(-.04, .55, .9, const Color(0x6BF5A8D2)); // rosa, no meio à esquerda
-      mancha(.98, .78, 1.05, const Color(0x6B8F98F6)); // índigo, embaixo à direita
-      mancha(.40, 1.04, .8, const Color(0x45FBD38D)); // pêssego, no pé da tela
+      mancha(.02, .00, 1.05, const Color(0x7AA996FA)); // lilás, no alto à esquerda
+      mancha(1.02, .17, .95, const Color(0x6674DDF5)); // azul-céu, à direita
+      mancha(-.04, .55, .9, const Color(0x52F5A8D2)); // rosa, no meio à esquerda
+      mancha(.98, .78, 1.05, const Color(0x528F98F6)); // índigo, embaixo à direita
+      mancha(.40, 1.04, .8, const Color(0x36FBD38D)); // pêssego, no pé da tela
     }
   }
 

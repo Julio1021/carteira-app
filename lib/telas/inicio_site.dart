@@ -22,7 +22,6 @@ import '../widgets/comum.dart';
 import '../widgets/animado.dart';
 import '../widgets/site.dart';
 import '../widgets/cedula.dart';
-import '../widgets/vidro.dart';
 import 'classificar.dart';
 import 'conferir.dart';
 import 'documentos.dart';
@@ -201,12 +200,12 @@ class HeroSite extends StatelessWidget {
             child: IconeSite(d, tam: 18, cor: _branco),
           ),
         );
+    // entrou/saiu direto na cédula, sem caixinha de vidro por dentro
     Widget kpi(bool entrada) => Expanded(
           child: _Toque(
             onTap: entrada ? irEntradas : irSaidas,
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
-              decoration: BoxDecoration(color: const Color(0x21FFFFFF), border: Border.all(color: const Color(0x38FFFFFF)), borderRadius: BorderRadius.circular(16)),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
               child: Row(children: [
                 Container(
                   width: 28,
@@ -314,7 +313,11 @@ class HeroSite extends StatelessWidget {
               const SizedBox(height: 14),
             ] else
               const SizedBox(height: 10),
-            Row(children: [kpi(true), const SizedBox(width: 8), kpi(false)]),
+            Row(children: [
+              kpi(true),
+              Container(width: 1, height: 38, margin: const EdgeInsets.symmetric(horizontal: 6), color: Colors.white.withValues(alpha: .35)),
+              kpi(false),
+            ]),
           ]),
         ),
         );
@@ -370,7 +373,8 @@ class HeroSite extends StatelessWidget {
   }
 }
 
-/// Fileira de atalhos redondos (.hx-atl); o primeiro é o principal (cheio).
+/// Fileira de atalhos: só o principal (Gasto) mantém o círculo cheio em
+/// degradê; os outros são ícone solto + rótulo, sem círculo de vidro.
 class AtalhosSite extends StatelessWidget {
   final List<(String, String, VoidCallback)> itens;
   const AtalhosSite({super.key, required this.itens});
@@ -388,39 +392,29 @@ class AtalhosSite extends StatelessWidget {
                 child: Padding(
                   padding: const EdgeInsets.symmetric(vertical: 2),
                   child: Column(children: [
-                    if (S.vidro)
-                      // vidro: o principal em degradê da aurora, os outros de vidro
-                      SombraFora(
-                        raio: 26,
-                        forca: k == 0 ? 0 : 1,
-                        child: Container(
-                          width: 52,
-                          height: 52,
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            gradient: k == 0 ? LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [S.c('hero'), S.c('hero-mid')]) : gradienteVidro(),
-                            border: Border.all(color: k == 0 ? Colors.white.withValues(alpha: .45) : bordaVidro),
-                            boxShadow: k == 0 ? [BoxShadow(color: S.c('hero').withValues(alpha: .45), blurRadius: 16, offset: const Offset(0, 6), spreadRadius: -6)] : null,
-                          ),
-                          alignment: Alignment.center,
-                          child: IconeSite(itens[k].$1, tam: 21, cor: k == 0 ? Colors.white : S.accent),
-                        ),
-                      )
-                    else
+                    if (k == 0)
                       Container(
-                        width: 50,
-                        height: 50,
+                        width: 52,
+                        height: 52,
                         decoration: BoxDecoration(
                           shape: BoxShape.circle,
-                          color: k == 0 ? S.cta : S.surface,
-                          border: Border.all(color: k == 0 ? S.cta : S.line),
-                          boxShadow: const [BoxShadow(color: Color(0x66000000), blurRadius: 12, offset: Offset(0, 4), spreadRadius: -8)],
+                          gradient: S.vidro
+                              ? LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [S.c('hero'), S.c('hero-mid')])
+                              : LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [S.cta, Color.lerp(S.cta, Colors.black, .25)!]),
+                          border: Border.all(color: Colors.white.withValues(alpha: .45)),
+                          boxShadow: [BoxShadow(color: (S.vidro ? S.c('hero') : S.cta).withValues(alpha: .45), blurRadius: 16, offset: const Offset(0, 6), spreadRadius: -6)],
                         ),
                         alignment: Alignment.center,
-                        child: IconeSite(itens[k].$1, tam: 21, cor: k == 0 ? S.ctaInk : S.accent),
+                        child: IconeSite(itens[k].$1, tam: 21, cor: S.vidro ? Colors.white : S.ctaInk),
+                      )
+                    else
+                      SizedBox(
+                        width: 52,
+                        height: 52,
+                        child: Center(child: IconeSite(itens[k].$1, tam: 25, cor: S.accent)),
                       ),
                     const SizedBox(height: 6),
-                    Text(itens[k].$2, maxLines: 1, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: S.ink, height: 1.5)),
+                    Text(itens[k].$2, maxLines: 1, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: S.ink, height: 1.4)),
                   ]),
                 ),
               ),
@@ -445,19 +439,21 @@ class PrevisaoSite extends StatelessWidget {
     final uso = lim > 0 ? g / lim : 0.0;
     final proj = lim > 0 ? projecaoMes(g, r.ym) : null;
     final entradas = r.entrou + (mesAtual ? prev.aReceber : 0), saidas = r.saiu + r.agendado + (mesAtual ? prev.faltaPagar : 0);
-    Widget linha(String d, String rot, double v, Color c, Color fundo) => Padding(
-          padding: const EdgeInsets.only(bottom: 7),
+    Widget linha(String d, String rot, double v, Color c) => Padding(
+          padding: const EdgeInsets.only(bottom: 10),
           child: Row(children: [
-            Container(width: 26, height: 26, decoration: BoxDecoration(color: fundo, shape: BoxShape.circle), alignment: Alignment.center, child: IconeSite(d, tam: 16, cor: c)),
-            const SizedBox(width: 6),
-            Expanded(child: Text(rot, style: TextStyle(fontSize: 12.5, color: S.ink))),
-            Text(brl(v), style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: c)),
+            SizedBox(width: 26, child: Center(child: IconeSite(d, tam: 18, cor: c))),
+            const SizedBox(width: 8),
+            Expanded(child: Text(rot, style: TextStyle(fontSize: 13.5, color: S.ink))),
+            Text(brl(v), style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: c, fontFeatures: const [FontFeature.tabularFigures()])),
           ]),
         );
     return CartaoSite(
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Text('Previsão do mês', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: S.ink, height: 1.5)),
-        const SizedBox(height: 12),
+        Align(alignment: Alignment.centerLeft, child: Container(width: 22, height: 3, decoration: BoxDecoration(color: S.accent, borderRadius: BorderRadius.circular(99)))),
+        const SizedBox(height: 7),
+        Text('Previsão do mês', style: TextStyle(fontFamily: S.fonteNum, fontSize: 17.5, fontWeight: FontWeight.w700, letterSpacing: -.1, color: S.ink, height: 1.25)),
+        const SizedBox(height: 14),
         if (lim > 0) ...[
           Builder(builder: (_) {
             final ideal = lim * fracDia;
@@ -505,21 +501,20 @@ class PrevisaoSite extends StatelessWidget {
           }),
           const SizedBox(height: 14),
         ],
-        linha(Ico.cima, 'Entradas', entradas, S.pos, S.posSoft),
-        linha(Ico.desce, 'Saídas', saidas, S.neg, S.negSoft),
-        linha(Ico.pizza, 'Sobra', entradas - saidas, S.accent, S.accentSoft),
+        linha(Ico.cima, 'Entradas', entradas, S.pos),
+        linha(Ico.desce, 'Saídas', saidas, S.neg),
+        linha(Ico.pizza, 'Sobra', entradas - saidas, S.accent),
         Material(
-          color: S.surface,
-          shape: StadiumBorder(side: BorderSide(color: S.line)),
+          type: MaterialType.transparency,
           child: InkWell(
-            customBorder: const StadiumBorder(),
+            borderRadius: BorderRadius.circular(14),
             onTap: irExtrato,
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(10, 9, 10, 9),
+            child: Container(
+              decoration: BoxDecoration(border: Border(top: BorderSide(color: S.line.withValues(alpha: .75)))),
+              padding: const EdgeInsets.fromLTRB(4, 13, 4, 4),
               child: Row(children: [
-                const SizedBox(width: 16),
-                Expanded(child: Text('Ver extrato completo', textAlign: TextAlign.center, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: S.ink))),
-                IconeSite(Ico.dir, tam: 14, cor: S.ink),
+                Expanded(child: Text('Ver extrato completo', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: S.ink))),
+                IconeSite(Ico.dir, tam: 15, cor: S.muted),
               ]),
             ),
           ),
@@ -557,8 +552,10 @@ class RecebimentosSite extends StatelessWidget {
     final ag = agendaRecebimentos(repo).take(3).toList();
     return CartaoSite(
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Align(alignment: Alignment.centerLeft, child: Container(width: 22, height: 3, decoration: BoxDecoration(color: S.accent, borderRadius: BorderRadius.circular(99)))),
+        const SizedBox(height: 7),
         Row(children: [
-          Expanded(child: Text('Próximos recebimentos', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: S.ink, height: 1.5))),
+          Expanded(child: Text('Próximos recebimentos', style: TextStyle(fontFamily: S.fonteNum, fontSize: 17.5, fontWeight: FontWeight.w700, letterSpacing: -.1, color: S.ink, height: 1.25))),
           _Toque(
             onTap: irPlanejar,
             child: Padding(
