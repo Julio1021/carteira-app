@@ -6,6 +6,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 
 import '../tema.dart';
+import 'comum.dart';
 import 'movimento.dart';
 
 /// Um quadradinho de número.
@@ -21,44 +22,34 @@ class Kpi {
   const Kpi({required this.icone, required this.rotulo, this.valor, this.formato, this.texto, this.sub = '', this.cor, this.onTap});
 }
 
-/// Número aberto, sem quadradinho: um fio fino na cor do KPI em cima,
-/// rótulo pequeno e o número grande direto no fundo.
 class KpiTile extends StatelessWidget {
   final Kpi k;
   const KpiTile(this.k, {super.key});
   @override
   Widget build(BuildContext context) {
     final cor = k.cor ?? G.texto;
-    // a cor fica no fio e no ícone; o número só ganha cor quando pede atenção
+    // a cor fica no ícone; o número só ganha cor quando pede atenção
     final alerta = k.cor == G.neg || k.cor == G.alerta;
-    final estilo = TextStyle(fontFamily: S.fonteNum, fontSize: 24, fontWeight: FontWeight.w800, letterSpacing: -.5, color: alerta ? cor : G.texto);
-    final conteudo = Padding(
-      padding: const EdgeInsets.fromLTRB(2, 6, 8, 6),
+    final estilo = TextStyle(fontSize: 22, fontWeight: FontWeight.w700, letterSpacing: -.5, color: alerta ? cor : G.texto);
+    return Cartao(
+      onTap: k.onTap,
+      padding: const EdgeInsets.fromLTRB(13, 12, 13, 12),
+      raio: 20,
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Container(width: 26, height: 3, decoration: BoxDecoration(color: k.cor ?? G.lavanda, borderRadius: BorderRadius.circular(99))),
-        const SizedBox(height: 9),
         Row(children: [
           Icon(k.icone, size: 15, color: cor),
           const SizedBox(width: 5),
           Expanded(child: Text(k.rotulo, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: G.apagado, fontSize: 12.5, fontWeight: FontWeight.w600))),
           if (k.onTap != null) Icon(Icons.chevron_right_rounded, size: 16, color: G.apagado),
         ]),
-        const SizedBox(height: 3),
+        const SizedBox(height: 4),
         FittedBox(
           fit: BoxFit.scaleDown,
           alignment: Alignment.centerLeft,
           child: k.valor != null ? ValorAnimado(k.valor!, formato: k.formato, estilo: estilo) : Text(k.texto ?? '—', style: estilo),
         ),
-        if (k.sub.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 2), child: Text(k.sub, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: G.apagado, fontSize: 11.5))),
+        if (k.sub.isNotEmpty) Text(k.sub, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: G.apagado, fontSize: 11)),
       ]),
-    );
-    if (k.onTap == null) return conteudo;
-    return Toque(
-      escala: .97,
-      child: Material(
-        type: MaterialType.transparency,
-        child: InkWell(borderRadius: BorderRadius.circular(14), onTap: k.onTap, child: conteudo),
-      ),
     );
   }
 }
@@ -73,11 +64,11 @@ class GradeKpi extends StatelessWidget {
       final porLinha = cons.maxWidth >= 640 ? 4 : 2;
       final linhas = <Widget>[];
       for (var i = 0; i < itens.length; i += porLinha) {
-        if (i > 0) linhas.add(const SizedBox(height: 18));
+        if (i > 0) linhas.add(const SizedBox(height: 8));
         linhas.add(IntrinsicHeight(
           child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             for (var j = 0; j < porLinha; j++) ...[
-              if (j > 0) const SizedBox(width: 20),
+              if (j > 0) const SizedBox(width: 8),
               Expanded(child: i + j < itens.length ? KpiTile(itens[i + j]) : const SizedBox()),
             ],
           ]),
@@ -481,23 +472,17 @@ class BotaoPeriodo extends StatelessWidget {
   }
 }
 
-/// Título de seção no mesmo padrão editorial dos cabeçalhos: barrinha
-/// curta na cor de destaque e título maior.
+/// Título de seção fora do cartão, em letra pequena.
 class TituloSecao extends StatelessWidget {
   final String texto;
   final Widget? direita;
   const TituloSecao(this.texto, {super.key, this.direita});
   @override
   Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.fromLTRB(4, 6, 2, 12),
-        child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Container(width: 22, height: 3, decoration: BoxDecoration(color: S.accent, borderRadius: BorderRadius.circular(99))),
-              const SizedBox(height: 7),
-              Text(texto, style: TextStyle(fontFamily: S.fonteNum, fontSize: 17.5, fontWeight: FontWeight.w700, letterSpacing: -.1, color: S.ink, height: 1.25)),
-            ]),
-          ),
+        // mesmo estilo do título dentro dos cartões (CabecalhoCartao): um padrão só
+        padding: const EdgeInsets.fromLTRB(4, 6, 2, 10),
+        child: Row(children: [
+          Expanded(child: Text(texto, style: TextStyle(fontFamily: S.fonteNum, fontSize: 17, fontWeight: FontWeight.w700, letterSpacing: -.15, color: S.ink))),
           if (direita != null) direita!,
         ]),
       );

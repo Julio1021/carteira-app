@@ -8,7 +8,6 @@ import '../dados/categorias.dart';
 import '../tema.dart';
 import '../tema_site.dart';
 import 'animado.dart';
-import 'movimento.dart';
 import 'vidro.dart';
 
 /// Cores do tema do site em uso (Linho & Safira se nenhum estiver ativo).
@@ -140,8 +139,7 @@ class IconeSite extends StatelessWidget {
   }
 }
 
-/// Seção do "diário aberto": sem caixa, direto no fundo, com respiro.
-/// Só continua sendo caixa quando tem [cor] especial (destaque/alerta).
+/// .card do site: branco, borda fina, cantos de 18 e sombra bem leve.
 class CartaoSite extends StatelessWidget {
   final Widget child;
   final EdgeInsetsGeometry padding;
@@ -150,31 +148,19 @@ class CartaoSite extends StatelessWidget {
   const CartaoSite({super.key, required this.child, this.padding = const EdgeInsets.all(14), this.onTap, this.cor});
   @override
   Widget build(BuildContext context) {
-    if (cor == null) {
-      final p = padding.resolve(Directionality.of(context));
-      final secao = Material(
-        type: MaterialType.transparency,
-        child: InkWell(
-          borderRadius: BorderRadius.circular(14),
-          onTap: onTap,
-          child: Padding(padding: EdgeInsets.fromLTRB(4, p.top, 4, p.bottom), child: child),
-        ),
-      );
-      return onTap == null ? secao : Toque(escala: .99, child: secao);
-    }
     final r = BorderRadius.circular(18);
-    return Container(
+    final caixa = Container(
       decoration: S.caixa(cor: cor),
       child: Material(
         type: MaterialType.transparency,
         child: InkWell(borderRadius: r, onTap: onTap, child: Padding(padding: padding, child: child)),
       ),
     );
+    return S.vidro && cor == null ? SombraFora(raio: 18, child: caixa) : caixa;
   }
 }
 
-/// Cabeçalho editorial: barrinha curta na cor de destaque, título maior,
-/// subtítulo e um botão pequeno à direita.
+/// .card-h: título (Bricolage 16,5) com subtítulo e um botão pequeno à direita.
 class CabecalhoSite extends StatelessWidget {
   final String titulo;
   final String? sub;
@@ -184,14 +170,12 @@ class CabecalhoSite extends StatelessWidget {
   const CabecalhoSite(this.titulo, {super.key, this.sub, this.acao, this.onAcao, this.seta = true});
   @override
   Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.only(bottom: 16),
+        padding: const EdgeInsets.only(bottom: 14),
         child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Container(width: 22, height: 3, decoration: BoxDecoration(color: S.accent, borderRadius: BorderRadius.circular(99))),
-              const SizedBox(height: 7),
-              Text(titulo, style: TextStyle(fontFamily: S.fonteNum, fontSize: 17.5, fontWeight: FontWeight.w700, letterSpacing: -.1, color: S.ink, height: 1.25)),
-              if (sub != null) Padding(padding: const EdgeInsets.only(top: 3), child: Text(sub!, style: TextStyle(fontSize: 12.5, color: S.muted, height: 1.45))),
+              Text(titulo, style: TextStyle(fontFamily: S.fonteNum, fontSize: 16.5, fontWeight: FontWeight.w700, letterSpacing: -.08, color: S.ink, height: 1.5)),
+              if (sub != null) Padding(padding: const EdgeInsets.only(top: 2), child: Text(sub!, style: TextStyle(fontSize: 12.5, color: S.muted, height: 1.5))),
             ]),
           ),
           if (acao != null) ...[const SizedBox(width: 12), BotaoSm(acao!, onTap: onAcao, seta: seta)],
@@ -223,9 +207,9 @@ class BotaoSm extends StatelessWidget {
       );
 }
 
-/// Ícone de categoria: desenho na cor da categoria sobre um círculo bem
-/// suave da mesma cor (no escuro, um pouco mais forte e o ícone mais claro,
-/// para não sumir). Sem o quadrado colorido, a lista respira.
+/// Ícone de categoria: desenho cheio na cor da categoria, sobre um quadrado
+/// de cantos arredondados com a mesma cor bem clarinha (no escuro, um pouco
+/// mais forte e o ícone mais claro, para não sumir).
 class IconeCatSite extends StatelessWidget {
   final Categoria cat;
   final bool entrada;
@@ -238,9 +222,9 @@ class IconeCatSite extends StatelessWidget {
     return Container(
       width: tam,
       height: tam,
-      decoration: BoxDecoration(color: cat.cor.withValues(alpha: esc ? .13 : .08), shape: BoxShape.circle),
+      decoration: BoxDecoration(color: cat.cor.withValues(alpha: esc ? .24 : .14), borderRadius: BorderRadius.circular(tam * .3)),
       alignment: Alignment.center,
-      child: Icon(cat.icone, size: tam * .55, color: cor),
+      child: Icon(cat.icone, size: tam * .52, color: cor),
     );
   }
 }
@@ -259,7 +243,7 @@ class LinhaTxSite extends StatelessWidget {
   Widget build(BuildContext context) => InkWell(
         onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 12),
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 11),
           child: Row(children: [
             conferir
                 ? Balanca(
@@ -268,7 +252,7 @@ class LinhaTxSite extends StatelessWidget {
                       Positioned(
                         right: -3,
                         top: -3,
-                        child: Container(width: 12, height: 12, decoration: BoxDecoration(color: S.neg, shape: BoxShape.circle, border: Border.all(color: S.solido, width: 2))),
+                        child: Container(width: 12, height: 12, decoration: BoxDecoration(color: S.neg, shape: BoxShape.circle, border: Border.all(color: S.vidro ? (S.escuro ? S.solido : Colors.white) : S.c('card'), width: 2))),
                       ),
                     ]),
                   )
@@ -288,18 +272,31 @@ class LinhaTxSite extends StatelessWidget {
       );
 }
 
-/// Lista aberta de lançamentos: linhas direto no fundo, separadas por um
-/// fio fino que começa depois do ícone.
+/// .tx-l: caixa com as linhas e separadores que começam depois do ícone.
 class ListaTxSite extends StatelessWidget {
   final List<Widget> linhas;
   const ListaTxSite(this.linhas, {super.key});
   @override
-  Widget build(BuildContext context) => Column(children: [
-        for (var i = 0; i < linhas.length; i++) ...[
-          if (i > 0) Padding(padding: const EdgeInsets.only(left: 55, right: 4), child: Divider(height: 1, thickness: 1, color: S.line.withValues(alpha: .75))),
-          linhas[i],
-        ],
-      ]);
+  Widget build(BuildContext context) {
+    final caixa = Container(
+        clipBehavior: Clip.antiAlias,
+        decoration: S.vidro
+            ? S.caixa(raio: 16)
+            : BoxDecoration(
+                color: S.surface,
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: S.bordaCartao),
+                boxShadow: S.escuro ? null : [BoxShadow(color: S.ink.withValues(alpha: .04), blurRadius: 2, offset: const Offset(0, 1)), BoxShadow(color: S.ink.withValues(alpha: .12), blurRadius: 18, offset: const Offset(0, 6), spreadRadius: -12)],
+              ),
+        child: Column(children: [
+          for (var i = 0; i < linhas.length; i++) ...[
+            if (i > 0) Padding(padding: const EdgeInsets.only(left: 61, right: 10), child: Divider(height: 1.5, thickness: S.vidro ? 1 : 1.5, color: S.vidro ? S.line : Color.lerp(S.line, S.muted, .25))),
+            linhas[i],
+          ],
+        ]),
+      );
+    return S.vidro ? SombraFora(raio: 16, child: caixa) : caixa;
+  }
 }
 
 /// Cor "#rrggbb" guardada nos dados do site (cartões, por exemplo).
@@ -336,48 +333,46 @@ class BotaoSite extends StatelessWidget {
       );
 }
 
-/// Atalho em linha aberta: ícone solto na cor de destaque, título e
-/// subtítulo, com um fio fino embaixo separando do próximo.
+/// .pl-l: atalho em cartão com ícone num quadrado azul-claro.
 class LinkSite extends StatelessWidget {
   final String icone, titulo, sub;
   final VoidCallback onTap;
   final double? progresso;
   const LinkSite({super.key, required this.icone, required this.titulo, required this.sub, required this.onTap, this.progresso});
   @override
-  Widget build(BuildContext context) => Toque(
-        escala: .985,
-        child: Material(
-          type: MaterialType.transparency,
-          child: InkWell(
-            borderRadius: BorderRadius.circular(14),
-            onTap: onTap,
-            child: Container(
-              decoration: BoxDecoration(border: Border(bottom: BorderSide(color: S.line.withValues(alpha: .75)))),
-              padding: const EdgeInsets.fromLTRB(4, 14, 4, 14),
-              child: Row(children: [
-                SizedBox(
-                  width: 40,
-                  height: 40,
-                  child: Center(child: IconeSite(icone, tam: 23, cor: S.accent)),
-                ),
-                const SizedBox(width: 11),
-                Expanded(
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text(titulo, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: S.ink, height: 1.35)),
-                    const SizedBox(height: 2),
-                    Text(sub, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12.5, color: S.muted, height: 1.45)),
-                    if (progresso != null) ...[
-                      const SizedBox(height: 8),
-                      ClipRRect(
-                        borderRadius: BorderRadius.circular(99),
-                        child: LinearProgressIndicator(value: progresso!.clamp(0, 1).toDouble(), minHeight: 5, color: progresso! >= 1 ? S.pos : S.accent, backgroundColor: S.line.withValues(alpha: .55)),
-                      ),
-                    ],
-                  ]),
-                ),
-                IconeSite(Ico.dir, tam: 16, cor: S.muted),
-              ]),
-            ),
+  Widget build(BuildContext context) => Material(
+        color: S.vidro ? veu(.66) : S.surface,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: BorderSide(color: S.vidro ? bordaVidro : S.line)),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(16),
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.all(12),
+            child: Row(children: [
+              Container(
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(color: S.accentSoft, borderRadius: BorderRadius.circular(12)),
+                alignment: Alignment.center,
+                child: IconeSite(icone, tam: 19, cor: S.accent),
+              ),
+              const SizedBox(width: 11),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(titulo, style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700, color: S.ink, height: 1.5)),
+                  const SizedBox(height: 2),
+                  Text(sub, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12, color: S.muted, height: 1.5)),
+                  if (progresso != null) ...[
+                    const SizedBox(height: 6),
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(99),
+                      child: LinearProgressIndicator(value: progresso!.clamp(0, 1).toDouble(), minHeight: 5, color: progresso! >= 1 ? S.pos : S.accent, backgroundColor: S.surface2),
+                    ),
+                  ],
+                ]),
+              ),
+              IconeSite(Ico.dir, tam: 16, cor: S.muted),
+            ]),
           ),
         ),
       );
