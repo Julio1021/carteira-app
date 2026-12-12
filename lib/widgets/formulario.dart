@@ -179,7 +179,7 @@ Future<T?> mostrarFolha<T>({required BuildContext context, required WidgetBuilde
     backgroundColor: Colors.transparent,
     elevation: 0,
     showDragHandle: false,
-    barrierColor: const Color(0x5216183A),
+    barrierColor: S.escuro ? const Color(0x99030414) : const Color(0x5216183A),
     builder: envolver ? (c) => FolhaVidro(child: builder(c)) : builder,
   );
 }
@@ -217,7 +217,7 @@ class FolhaVidro extends StatelessWidget {
         borderRadius: raio,
         child: FundoVidro(
           child: DecoratedBox(
-            decoration: const BoxDecoration(border: Border(top: BorderSide(color: Colors.white, width: 1.2))),
+            decoration: BoxDecoration(border: Border(top: BorderSide(color: S.escuro ? const Color(0x38FFFFFF) : Colors.white, width: 1.2))),
             child: corpo,
           ),
         ),
@@ -226,8 +226,8 @@ class FolhaVidro extends StatelessWidget {
     return PainelVidro(
       raio: raio,
       desfoque: 30,
-      opacidade: .86,
-      borda: const Border(top: BorderSide(color: Colors.white, width: 1.2)),
+      opacidade: S.escuro ? .9 : .86,
+      borda: Border(top: BorderSide(color: S.escuro ? const Color(0x38FFFFFF) : Colors.white, width: 1.2)),
       child: corpo,
     );
   }

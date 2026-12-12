@@ -13,6 +13,7 @@ import '../tema.dart';
 import '../util/fmt.dart';
 import '../widgets/comum.dart';
 import 'inicio_site.dart';
+import '../widgets/cedula.dart';
 import '../widgets/site.dart';
 import '../widgets/movimento.dart';
 import '../widgets/largo.dart';
@@ -1588,19 +1589,7 @@ class _HeroPat extends StatelessWidget {
     final cta = S.cta;
     final ult = c.ultimo!;
     final emDia = ult.data == hojeIso();
-    return Container(
-      clipBehavior: Clip.antiAlias,
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(22),
-        gradient: S.vidro
-            ? LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [S.c('hero'), S.c('hero-mid'), S.c('hero2')], stops: const [0, .58, 1])
-            : LinearGradient(begin: const Alignment(-.55, -1), end: const Alignment(.55, 1), colors: [cta, Color.lerp(cta, Colors.black, .35)!]),
-        boxShadow: [BoxShadow(color: (S.vidro ? S.c('hero-mid') : cta).withValues(alpha: .5), blurRadius: 36, offset: const Offset(0, 18), spreadRadius: -18)],
-      ),
-      child: Stack(children: [
-        Positioned.fill(child: DecoratedBox(decoration: BoxDecoration(gradient: RadialGradient(center: const Alignment(1, -1), radius: 1.1, colors: [S.accent.withValues(alpha: .7), S.accent.withValues(alpha: 0)], stops: const [0, .6])))),
-        Positioned(right: -70, bottom: -110, child: Container(width: 260, height: 260, decoration: BoxDecoration(shape: BoxShape.circle, color: Colors.white.withValues(alpha: .05)))),
-        Padding(
+    final conteudo = Padding(
           padding: const EdgeInsets.fromLTRB(12, 12, 12, 14),
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             Row(children: [
@@ -1667,7 +1656,23 @@ class _HeroPat extends StatelessWidget {
               ]),
             ],
           ]),
-        ),
+        );
+    if (S.vidro && S.escuro) {
+      return CedulaViva(raio: 24, cores: [S.c('hero'), S.c('hero-mid'), S.c('hero2')], corSombra: S.c('hero-mid'), child: conteudo);
+    }
+    return Container(
+      clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(22),
+        gradient: S.vidro
+            ? LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [S.c('hero'), S.c('hero-mid'), S.c('hero2')], stops: const [0, .58, 1])
+            : LinearGradient(begin: const Alignment(-.55, -1), end: const Alignment(.55, 1), colors: [cta, Color.lerp(cta, Colors.black, .35)!]),
+        boxShadow: [BoxShadow(color: (S.vidro ? S.c('hero-mid') : cta).withValues(alpha: .5), blurRadius: 36, offset: const Offset(0, 18), spreadRadius: -18)],
+      ),
+      child: Stack(children: [
+        Positioned.fill(child: DecoratedBox(decoration: BoxDecoration(gradient: RadialGradient(center: const Alignment(1, -1), radius: 1.1, colors: [S.accent.withValues(alpha: .7), S.accent.withValues(alpha: 0)], stops: const [0, .6])))),
+        Positioned(right: -70, bottom: -110, child: Container(width: 260, height: 260, decoration: BoxDecoration(shape: BoxShape.circle, color: Colors.white.withValues(alpha: .05)))),
+        conteudo,
       ]),
     );
   }

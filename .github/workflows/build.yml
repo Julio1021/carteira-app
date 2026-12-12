@@ -2,7 +2,7 @@ name: Compilar app
 
 on:
   push:
-    branches: [main]
+    branches: [main, visual-boreal]
   workflow_dispatch:
 
 permissions:
@@ -118,11 +118,21 @@ jobs:
           cp build/app/outputs/flutter-apk/app-release.apk carteira.apk
           ARQS="carteira.apk"
           if [ -f build/app/outputs/bundle/release/app-release.aab ]; then cp build/app/outputs/bundle/release/app-release.aab carteira.aab; ARQS="$ARQS carteira.aab"; fi
-          gh release delete ultima -y --cleanup-tag 2>/dev/null || true
-          gh release create ultima $ARQS --title "Última versão (build ${{ steps.ver.outputs.n }})" \
-            --notes "Baixe o carteira.apk no celular e toque para instalar. Gerado automaticamente a partir do commit ${GITHUB_SHA::7}." --latest
+          if [ "${GITHUB_REF_NAME}" = "main" ]; then
+            gh release delete ultima -y --cleanup-tag 2>/dev/null || true
+            gh release create ultima $ARQS --title "Última versão (build ${{ steps.ver.outputs.n }})" \
+              --notes "Baixe o carteira.apk no celular e toque para instalar. Gerado automaticamente a partir do commit ${GITHUB_SHA::7}." --latest
+          else
+            # Ramo de teste: versão separada, sem mexer na "ultima".
+            TAG="teste-${GITHUB_REF_NAME//\//-}"
+            gh release delete "$TAG" -y --cleanup-tag 2>/dev/null || true
+            gh release create "$TAG" $ARQS --target "$GITHUB_SHA" --prerelease --latest=false \
+              --title "Teste do ramo ${GITHUB_REF_NAME} (build ${{ steps.ver.outputs.n }})" \
+              --notes "Versão de teste do ramo ${GITHUB_REF_NAME}, commit ${GITHUB_SHA::7}. A versão oficial continua em \"ultima\"."
+          fi
 
       - name: Guardar prints na branch "saida"
+        if: github.ref_name == 'main'
         run: |
           mkdir -p /tmp/saida && cp prints/*.png prints/*.txt /tmp/saida/ 2>/dev/null || true
           cd /tmp/saida
@@ -132,6 +142,7 @@ jobs:
           git push -qf "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}" saida
 
       - name: Publicar a versão web (GitHub Pages, branch gh-pages)
+        if: github.ref_name == 'main'
         run: |
           rm -rf /tmp/pages && cp -rL build/web /tmp/pages
           touch /tmp/pages/.nojekyll

@@ -91,7 +91,7 @@ PaletaNuvem? paletaNuvem(String id) {
 }
 
 /// Aparência escolhida em Ajustes: 'auto' (segue o celular), 'claro', 'escuro', 'linho' (Linho & Safira) ou 'esmeralda' (Noite & Esmeralda).
-final aparencia = ValueNotifier<String>('vidro');
+final aparencia = ValueNotifier<String>('boreal');
 
 Future<void> carregarAparencia() async {
   try {
@@ -109,8 +109,14 @@ Future<void> carregarAparencia() async {
       await sp.setBool('vidroApresentado', true);
       await sp.setString('aparencia', 'vidro');
     }
-    var a = sp.getString('aparencia') ?? 'vidro';
-    if (temaSite(a) == null) a = 'vidro'; // só os temas do site
+    // o visual Noite Boreal passa a ser o padrão; quem já usava o app vê ele uma vez
+    // (os outros temas continuam em Ajustes)
+    if (!(sp.getBool('borealApresentado') ?? false)) {
+      await sp.setBool('borealApresentado', true);
+      await sp.setString('aparencia', 'boreal');
+    }
+    var a = sp.getString('aparencia') ?? 'boreal';
+    if (temaSite(a) == null) a = 'boreal'; // só os temas do site
     aparencia.value = a;
   } catch (_) {}
 }
@@ -232,7 +238,9 @@ class G {
           : _l
           ? const LinearGradient(begin: Alignment(-1, -1), end: Alignment(1, 1), colors: [Color(0xFFFFFFFF), Color(0xFFF8F5EF)])
           : const LinearGradient(begin: Alignment(-1, -1), end: Alignment(1, 1), colors: [Color(0xFFFFFFFF), Color(0xFFEEF0FB)]))
-      : (noite ? const LinearGradient(begin: Alignment(-1, -1), end: Alignment(1, 1), colors: [Color(0xFF14403A), Color(0xFF0F2B2B), Color(0xFF0B1D20)], stops: [0, .52, 1]) : GE.gradHero);
+      : ((site?.vidro ?? false)
+          ? const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0x26FFFFFF), Color(0x0DFFFFFF)])
+          : noite ? const LinearGradient(begin: Alignment(-1, -1), end: Alignment(1, 1), colors: [Color(0xFF14403A), Color(0xFF0F2B2B), Color(0xFF0B1D20)], stops: [0, .52, 1]) : GE.gradHero);
   static LinearGradient get gradLavanda => GE.gradLavanda;
 
   static const coresSerieEscuro = [Color(0xFFB9BFF6), Color(0xFF4FD98C), Color(0xFFFF8A7A), Color(0xFF6EC1FF), Color(0xFFF5C26B), Color(0xFFF28DC0), Color(0xFF5ED6C8), Color(0xFF9AA0BC)];
@@ -371,10 +379,10 @@ ThemeData temaGrafite() {
       fillColor: G.campo,
       contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
       border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide(color: G.borda)),
-      enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide(color: (G.site?.vidro ?? false) ? const Color(0x332A2C6B) : G.borda)),
+      enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide(color: (G.site?.vidro ?? false) ? (G.claro ? const Color(0x332A2C6B) : const Color(0x24FFFFFF)) : G.borda)),
       focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide(color: G.lavanda, width: 1.4)),
       labelStyle: TextStyle(fontFamily: 'Manrope', color: G.apagado),
-      hintStyle: TextStyle(color: G.claro ? const Color(0xFF9A9DB0) : const Color(0xFF6E728A)),
+      hintStyle: TextStyle(color: G.claro ? const Color(0xFF9A9DB0) : ((G.site?.vidro ?? false) ? const Color(0xFF767CA8) : const Color(0xFF6E728A))),
     ),
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
@@ -429,7 +437,7 @@ ThemeData temaGrafite() {
         // vidro: chave clara, com o botão branco e o trilho em índigo quando ligada
         ? SwitchThemeData(
             thumbColor: const WidgetStatePropertyAll(Colors.white),
-            trackColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? G.lavanda : const Color(0x332A2C6B)),
+            trackColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? G.lavanda : (G.claro ? const Color(0x332A2C6B) : const Color(0x2EFFFFFF))),
             trackOutlineColor: const WidgetStatePropertyAll(Colors.transparent),
           )
         : SwitchThemeData(

@@ -51,7 +51,7 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final demo = kIsWeb && Uri.base.queryParameters['demo'] == '1';
   if (demo) {
-    aparencia.value = Uri.base.queryParameters['tema'] ?? 'vidro';
+    aparencia.value = Uri.base.queryParameters['tema'] ?? 'boreal';
     if (Uri.base.queryParameters['oculto'] == '1') {
       privacidade.value = true;
       valoresOcultos = true;
@@ -598,7 +598,10 @@ class _MenuBaixo extends StatelessWidget {
       final vidro = S.vidro;
       final cor = on ? S.accent : (vidro ? S.ink2 : S.muted);
       return Expanded(
-        child: GestureDetector(
+        child: Semantics(
+          selected: on,
+          button: true,
+          child: GestureDetector(
           behavior: HitTestBehavior.opaque,
           onTap: () {
             HapticFeedback.selectionClick();
@@ -607,21 +610,6 @@ class _MenuBaixo extends StatelessWidget {
           child: SizedBox(
             height: 51,
             child: Stack(clipBehavior: Clip.none, alignment: Alignment.topCenter, children: [
-              // vidro: a aba escolhida ganha uma "bolha" clara por trás
-              if (vidro)
-                Positioned.fill(
-                  child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 220),
-                    curve: Curves.easeOut,
-                    margin: const EdgeInsets.symmetric(horizontal: 3),
-                    decoration: BoxDecoration(
-                      color: on ? Colors.white.withValues(alpha: .85) : Colors.white.withValues(alpha: 0),
-                      borderRadius: BorderRadius.circular(15),
-                      border: Border.all(color: on ? Colors.white : Colors.white.withValues(alpha: 0)),
-                      boxShadow: on ? [BoxShadow(color: S.accent.withValues(alpha: .18), blurRadius: 14, offset: const Offset(0, 4), spreadRadius: -4)] : const [],
-                    ),
-                  ),
-                ),
               if (on && !vidro) Positioned(top: -7, child: Container(width: 22, height: 3, decoration: BoxDecoration(color: S.accent, borderRadius: const BorderRadius.vertical(bottom: Radius.circular(3))))),
               Padding(
                 padding: const EdgeInsets.only(top: 6, bottom: 4),
@@ -651,48 +639,45 @@ class _MenuBaixo extends StatelessWidget {
             ]),
           ),
         ),
+        ),
       );
     }
 
-    final linha = SizedBox(
-          height: 51,
-          child: Row(children: [
-          item(0, Ico.casa, 'Início'),
-          item(1, Ico.lista, 'Extrato'),
-          SizedBox(
-            width: 56,
-            child: Center(
-              child: GestureDetector(
-                onTap: () {
-                  HapticFeedback.lightImpact();
-                  onMais();
-                },
-                child: Container(
+    final botaoMeio = SizedBox(
+      width: 56,
+      child: Center(
+        child: GestureDetector(
+          onTap: () {
+            HapticFeedback.lightImpact();
+            onMais();
+          },
+          child: S.vidro
+              ? const _Orbe()
+              : Container(
                   width: 44,
                   height: 44,
-                  decoration: S.vidro
-                      ? BoxDecoration(
-                          shape: BoxShape.circle,
-                          gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [S.c('hero'), S.c('hero-mid')]),
-                          border: Border.all(color: Colors.white.withValues(alpha: .7), width: 1.5),
-                          boxShadow: [BoxShadow(color: S.c('hero').withValues(alpha: .45), blurRadius: 14, offset: const Offset(0, 5), spreadRadius: -4)],
-                        )
-                      : BoxDecoration(
-                          shape: BoxShape.circle,
-                          color: S.accentSoft,
-                          border: Border.all(color: S.accent.withValues(alpha: .35), width: 1.5),
-                          boxShadow: [BoxShadow(color: S.accent.withValues(alpha: .35), blurRadius: 12, offset: const Offset(0, 4), spreadRadius: -4)],
-                        ),
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: S.accentSoft,
+                    border: Border.all(color: S.accent.withValues(alpha: .35), width: 1.5),
+                    boxShadow: [BoxShadow(color: S.accent.withValues(alpha: .35), blurRadius: 12, offset: const Offset(0, 4), spreadRadius: -4)],
+                  ),
                   alignment: Alignment.center,
                   child: const _Engrenagem(),
                 ),
-              ),
-            ),
-          ),
-          item(2, Ico.calendario, 'Planejar'),
-          item(3, Ico.patrimonio, 'Patrimônio'),
-          ]),
-        );
+        ),
+      ),
+    );
+    final linha = SizedBox(
+      height: 51,
+      child: Row(children: [
+        item(0, Ico.casa, 'Início'),
+        item(1, Ico.lista, 'Extrato'),
+        Semantics(button: true, label: 'Mais opções', child: botaoMeio),
+        item(2, Ico.calendario, 'Planejar'),
+        item(3, Ico.patrimonio, 'Patrimônio'),
+      ]),
+    );
     final fora = EdgeInsets.fromLTRB(10, 0, 10, 10 + MediaQuery.paddingOf(context).bottom);
     if (S.vidro) {
       // vidro de verdade: desfoca a lista que passa por baixo
@@ -701,10 +686,10 @@ class _MenuBaixo extends StatelessWidget {
         child: PainelVidro(
           raio: BorderRadius.circular(24),
           desfoque: 24,
-          opacidade: .55,
+          opacidade: S.escuro ? .62 : .55,
           borda: Border.all(color: bordaVidro),
           sombra: true,
-          child: Padding(padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 6), child: linha),
+          child: Padding(padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 6), child: _ComLume(aba: aba, child: linha)),
         ),
       );
     }
@@ -835,4 +820,121 @@ class _EngrenagemState extends State<_Engrenagem> with SingleTickerProviderState
           traco: 2,
         ),
       );
+}
+
+
+/// Destaque da aba escolhida no menu de vidro: uma "lente" que desliza de uma
+/// aba para a outra, com um pequeno passo além do ponto (como uma mola).
+class _ComLume extends StatelessWidget {
+  final int aba;
+  final Widget child;
+  const _ComLume({required this.aba, required this.child});
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(builder: (context, c) {
+        final w = (c.maxWidth - 56) / 4;
+        final esq = aba < 2 ? aba * w : 56 + aba * w;
+        final escuro = S.escuro;
+        final lente = DecoratedBox(
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(16),
+            color: escuro ? null : Colors.white.withValues(alpha: .85),
+            gradient: escuro
+                ? LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [S.accent.withValues(alpha: .26), S.accent.withValues(alpha: .08)])
+                : null,
+            border: Border.all(color: escuro ? S.accent.withValues(alpha: .35) : Colors.white),
+            boxShadow: [BoxShadow(color: S.accent.withValues(alpha: escuro ? .35 : .18), blurRadius: escuro ? 18 : 14, offset: const Offset(0, 4), spreadRadius: -6)],
+          ),
+          child: escuro
+              ? Align(
+                  alignment: Alignment.topCenter,
+                  child: Container(
+                    width: 18,
+                    height: 2.5,
+                    decoration: BoxDecoration(
+                      color: S.accent,
+                      borderRadius: const BorderRadius.vertical(bottom: Radius.circular(3)),
+                      boxShadow: [BoxShadow(color: S.accent, blurRadius: 8)],
+                    ),
+                  ),
+                )
+              : null,
+        );
+        return Stack(children: [
+          AnimatedPositioned(
+            duration: semAnimacao(context) ? Duration.zero : const Duration(milliseconds: 460),
+            curve: Curves.easeOutBack,
+            left: esq + 3,
+            width: w - 6,
+            top: 0,
+            bottom: 0,
+            child: lente,
+          ),
+          child,
+        ]);
+      });
+}
+
+/// Botão do meio do menu de vidro: uma esfera na cor do cartão principal.
+/// No Noite Boreal um halo "respira" em volta dela, bem devagar.
+class _Orbe extends StatefulWidget {
+  const _Orbe();
+  @override
+  State<_Orbe> createState() => _OrbeState();
+}
+
+class _OrbeState extends State<_Orbe> with SingleTickerProviderStateMixin {
+  late final c = AnimationController(vsync: this, duration: const Duration(milliseconds: 2800));
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (S.escuro && !semAnimacao(context) && !emTesteAutomatico) {
+      if (!c.isAnimating) c.repeat(reverse: true);
+    } else {
+      c.stop();
+    }
+  }
+
+  @override
+  void dispose() {
+    c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final escuro = S.escuro;
+    final esfera = Container(
+      width: 46,
+      height: 46,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        gradient: escuro
+            ? SweepGradient(colors: [S.c('hero'), S.c('hero-mid'), S.c('hero2'), S.c('hero')], transform: const GradientRotation(-.6))
+            : LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [S.c('hero'), S.c('hero-mid')]),
+        border: Border.all(color: Colors.white.withValues(alpha: escuro ? .38 : .7), width: 1.5),
+        boxShadow: [BoxShadow(color: S.c('hero-mid').withValues(alpha: escuro ? .6 : .45), blurRadius: 16, offset: const Offset(0, 5), spreadRadius: -4)],
+      ),
+      alignment: Alignment.center,
+      child: escuro
+          ? const IconeSite('<rect x="4" y="4" width="6.5" height="6.5" rx="2"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="2"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="2"/><circle cx="16.75" cy="16.75" r="3.4"/>', tam: 22, cor: Colors.white, traco: 2)
+          : const _Engrenagem(),
+    );
+    if (!escuro) return esfera;
+    return AnimatedBuilder(
+      animation: c,
+      child: esfera,
+      builder: (_, child) {
+        final v = Curves.easeInOut.transform(c.value);
+        return Stack(alignment: Alignment.center, clipBehavior: Clip.none, children: [
+          Container(
+            width: 46 + 10 * v,
+            height: 46 + 10 * v,
+            decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: S.accent.withValues(alpha: .38 * (1 - v)), width: 1.2)),
+          ),
+          child!,
+        ]);
+      },
+    );
+  }
 }

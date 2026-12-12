@@ -1,7 +1,8 @@
 // Gerado a partir dos temas do site Diário da Carteira (const T do index.html).
 // Não edite à mão: rode de novo o gerador se o site mudar.
 // (O tema de vidro "Meia-noite Dourada" ficou de fora: depende de desfoque do fundo.)
-// O tema "Vidro & Aurora" é só do app (claro, com efeito de vidro): foi escrito à mão.
+// Os temas "Noite Boreal" (escuro) e "Vidro & Aurora" (claro) são só do app,
+// com efeito de vidro: foram escritos à mão.
 
 import 'package:flutter/material.dart';
 
@@ -17,6 +18,45 @@ class TemaSite {
 }
 
 const temasSite = <TemaSite>[
+  // Escuro e translúcido: uma noite azul-tinta com a aurora boreal (violeta,
+  // verde-água e um fio de âmbar) se movendo devagar por trás de cartões de
+  // vidro escuro. Destaque em violeta-claro; o cartão principal é um "metal"
+  // iridescente que responde ao toque.
+  TemaSite('boreal', 'Noite Boreal', 'Escuro · vidro', true, {
+    'bg': Color(0xFF0B0D1F),
+    'surface': Color(0x1AFFFFFF),
+    'surface-2': Color(0x14FFFFFF),
+    'solid': Color(0xFF161936),
+    'ink': Color(0xFFF1F2FF),
+    'ink-2': Color(0xFFC3C7EA),
+    'muted': Color(0xFF9097C4),
+    'line': Color(0x1FFFFFFF),
+    'accent': Color(0xFFA897FF),
+    'accent-ink': Color(0xFF130C38),
+    'accent-soft': Color(0x2EA897FF),
+    'pos': Color(0xFF52E5AE),
+    'pos-soft': Color(0x2652E5AE),
+    'neg': Color(0xFFFF8597),
+    'neg-soft': Color(0x26FF8597),
+    'focus': Color(0xFFA897FF),
+    'card': Color(0x14FFFFFF),
+    'card-alt': Color(0x2EFFC27A), 'card-alt2': Color(0x14FFC27A),
+    'card-alt-ink2': Color(0xFFFFDDB0),
+    // cartão principal: índigo profundo → violeta → verde-água
+    'hero': Color(0xFF3324B8), 'hero-mid': Color(0xFF6B34D2), 'hero2': Color(0xFF0B8F95),
+    'hero-ink': Color(0xFFFFFFFF),
+    'hero-ink2': Color(0xFFE7E3FF),
+    'top': Color(0xCC0B0D1F),
+    'top-ink': Color(0xFFF1F2FF),
+    'tabs-bg': Color(0x14FFFFFF),
+    'tab-on': Color(0x2EFFFFFF),
+    'tab-on-ink': Color(0xFFF1F2FF),
+    'cta': Color(0xFFA897FF),
+    'cta-ink': Color(0xFF130C38),
+    'second': Color(0xFFFFC27A),
+    'input': Color(0x12FFFFFF),
+    'banner': Color(0x26FFC27A),
+  }, [Color(0xFFA897FF), Color(0xFFFFC27A), Color(0xFF52E5AE), Color(0xFFFF8597), Color(0xFF62C8FF), Color(0xFFF08BD8), Color(0xFF7EE0D2), Color(0xFF9097C4)], vidro: true),
   // Claro e translúcido: aurora em lilás, azul-céu e rosa por trás de cartões de
   // vidro fosco; destaque em índigo-violeta. As superfícies são semitransparentes
   // de propósito ("solid" é a versão opaca, para folhas, janelas e menus).
@@ -309,7 +349,9 @@ LinearGradient gradienteHero(TemaSite t) => t.vidro
     : LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [t['cta'], Color.lerp(t['cta'], Colors.black, .35)!]);
 
 /// Fundo da miniatura de um tema (no vidro, um pouco da aurora).
-Gradient fundoMiniatura(TemaSite t) => t.vidro
+Gradient fundoMiniatura(TemaSite t) => t.vidro && t.escuro
+    ? const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF2A1F6E), Color(0xFF0E1030), Color(0xFF0B3A44)])
+    : t.vidro
     ? const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFFE6DEFF), Color(0xFFE3F1FB), Color(0xFFF7E3F1)])
     : LinearGradient(colors: [t['bg'], t['bg']]);
 

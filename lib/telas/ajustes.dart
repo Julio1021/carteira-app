@@ -333,7 +333,8 @@ class _AberturaAjuste extends StatelessWidget {
       animation: Listenable.merge([aberturaLigada, aberturaValor]),
       builder: (context, _) => Container(
         decoration: BoxDecoration(color: S.c('card'), borderRadius: BorderRadius.circular(18), border: Border.all(color: S.bordaCartao), boxShadow: S.escuro ? null : S.sombraCartao),
-        child: Column(children: [
+        clipBehavior: Clip.antiAlias,
+        child: Material(type: MaterialType.transparency, child: Column(children: [
           SwitchListTile(
             value: aberturaLigada.value,
             onChanged: (v) => definirAbertura(ligada: v),
@@ -347,7 +348,7 @@ class _AberturaAjuste extends StatelessWidget {
               title: const Text('Mostrar o valor do patrimônio', style: TextStyle(fontWeight: FontWeight.w600)),
               subtitle: Text('Desligado, ninguém vê seu saldo quando você abre o app em público.', style: TextStyle(color: G.apagado, fontSize: 12.5)),
             ),
-        ]),
+        ])),
       ),
     );
   }
@@ -462,7 +463,8 @@ class _TelaCheiaAjuste extends StatelessWidget {
       animation: Listenable.merge([telaCheia, telaCheiaTipo]),
       builder: (context, _) => Container(
         decoration: BoxDecoration(color: S.c('card'), borderRadius: BorderRadius.circular(18), border: Border.all(color: S.bordaCartao), boxShadow: S.escuro ? null : S.sombraCartao),
-        child: Column(children: [
+        clipBehavior: Clip.antiAlias,
+        child: Material(type: MaterialType.transparency, child: Column(children: [
           SwitchListTile(
             value: telaCheia.value,
             onChanged: (v) => definirTelaCheia(ligada: v),
@@ -492,7 +494,7 @@ class _TelaCheiaAjuste extends StatelessWidget {
                   ]),
                 ),
               ),
-        ]),
+        ])),
       ),
     );
   }

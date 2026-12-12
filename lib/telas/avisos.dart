@@ -7,6 +7,7 @@ import '../util/fmt.dart';
 import '../widgets/comum.dart';
 import '../widgets/formulario.dart';
 import '../widgets/site.dart';
+import '../widgets/vidro.dart';
 import 'busca.dart';
 import 'conferir.dart';
 import 'limites.dart';
@@ -171,8 +172,8 @@ class FabAvisosSite extends StatelessWidget {
           height: 48,
           decoration: BoxDecoration(
             shape: BoxShape.circle,
-            color: grave ? S.neg : (S.vidro ? Colors.white.withValues(alpha: .8) : S.surface),
-            border: Border.all(color: grave ? S.neg : (novo ? Color.lerp(S.line, S.accent, .4)! : (S.vidro ? Colors.white : S.line))),
+            color: grave ? S.neg : (S.vidro ? (S.escuro ? S.solido : Colors.white.withValues(alpha: .8)) : S.surface),
+            border: Border.all(color: grave ? S.neg : (novo ? Color.lerp(S.line, S.accent, .4)! : (S.vidro ? bordaVidro : S.line))),
             boxShadow: S.vidro && !grave ? null : const [BoxShadow(color: Color(0x66000000), blurRadius: 22, offset: Offset(0, 8), spreadRadius: -10)],
           ),
           alignment: Alignment.center,

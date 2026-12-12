@@ -39,10 +39,10 @@ class S {
   /// Superfície opaca (folhas, janelas, menus e "recortes" em volta de pontos).
   static Color get solido => t.c['solid'] ?? surface;
   /// Caixinhas de busca e botões secundários (no vidro, vidro claro com fio branco).
-  static Color get caixinha => vidro ? Colors.white.withValues(alpha: .62) : surface2;
+  static Color get caixinha => vidro ? veu(.62) : surface2;
   static Color get bordaCaixinha => vidro ? bordaVidro : line;
   /// Pílula escolhida dentro de um seletor (no vidro, branco cheio para destacar).
-  static Color get pilula => vidro ? Colors.white : surface;
+  static Color get pilula => vidro ? veu(1) : surface;
   /// Borda dos cartões: a linha do tema um pouco mais clara (no site é a mistura com a superfície).
   /// No vidro, um fio branco que pega a luz.
   static Color get bordaCartao => vidro ? bordaVidro : Color.lerp(line, surface, .25)!;
@@ -191,7 +191,7 @@ class BotaoSm extends StatelessWidget {
   const BotaoSm(this.texto, {super.key, this.onTap, this.seta = true, this.primario = false});
   @override
   Widget build(BuildContext context) => Material(
-        color: primario ? S.cta : (S.vidro ? Colors.white.withValues(alpha: .78) : S.surface),
+        color: primario ? S.cta : (S.vidro ? veu(.78) : S.surface),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(S.vidro ? 10 : 8), side: BorderSide(color: primario ? S.cta : (S.vidro ? bordaVidro : S.line))),
         child: InkWell(
           borderRadius: BorderRadius.circular(S.vidro ? 10 : 8),
@@ -252,7 +252,7 @@ class LinhaTxSite extends StatelessWidget {
                       Positioned(
                         right: -3,
                         top: -3,
-                        child: Container(width: 12, height: 12, decoration: BoxDecoration(color: S.neg, shape: BoxShape.circle, border: Border.all(color: S.vidro ? Colors.white : S.c('card'), width: 2))),
+                        child: Container(width: 12, height: 12, decoration: BoxDecoration(color: S.neg, shape: BoxShape.circle, border: Border.all(color: S.vidro ? (S.escuro ? S.solido : Colors.white) : S.c('card'), width: 2))),
                       ),
                     ]),
                   )
@@ -317,7 +317,7 @@ class BotaoSite extends StatelessWidget {
   const BotaoSite(this.texto, {super.key, this.icone, this.onTap, this.primario = true});
   @override
   Widget build(BuildContext context) => Material(
-        color: primario ? S.cta : (S.vidro ? Colors.white.withValues(alpha: .78) : S.surface),
+        color: primario ? S.cta : (S.vidro ? veu(.78) : S.surface),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(S.vidro ? 12 : 8), side: BorderSide(color: primario ? S.cta : (S.vidro ? bordaVidro : S.line))),
         child: InkWell(
           borderRadius: BorderRadius.circular(S.vidro ? 12 : 8),
@@ -341,7 +341,7 @@ class LinkSite extends StatelessWidget {
   const LinkSite({super.key, required this.icone, required this.titulo, required this.sub, required this.onTap, this.progresso});
   @override
   Widget build(BuildContext context) => Material(
-        color: S.vidro ? Colors.white.withValues(alpha: .66) : S.surface,
+        color: S.vidro ? veu(.66) : S.surface,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: BorderSide(color: S.vidro ? bordaVidro : S.line)),
         child: InkWell(
           borderRadius: BorderRadius.circular(16),

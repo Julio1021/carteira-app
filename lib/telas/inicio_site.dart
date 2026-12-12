@@ -21,6 +21,7 @@ import '../util/fmt.dart';
 import '../widgets/comum.dart';
 import '../widgets/animado.dart';
 import '../widgets/site.dart';
+import '../widgets/cedula.dart';
 import '../widgets/vidro.dart';
 import 'classificar.dart';
 import 'conferir.dart';
@@ -229,49 +230,7 @@ class HeroSite extends StatelessWidget {
             ),
           ),
         );
-    final vidro = S.vidro;
-    return Container(
-      clipBehavior: Clip.antiAlias,
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(vidro ? 26 : 22),
-        gradient: vidro
-            ? LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [S.c('hero'), S.c('hero-mid'), S.c('hero2')], stops: const [0, .58, 1])
-            : LinearGradient(begin: const Alignment(-.55, -1), end: const Alignment(.55, 1), colors: [cta, Color.lerp(cta, Colors.black, .35)!]),
-        boxShadow: [
-          BoxShadow(color: (vidro ? S.c('hero-mid') : cta).withValues(alpha: vidro ? .5 : .55), blurRadius: vidro ? 40 : 36, offset: const Offset(0, 18), spreadRadius: -18),
-        ],
-      ),
-      foregroundDecoration: vidro
-          ? BoxDecoration(borderRadius: BorderRadius.circular(26), border: Border.all(color: Colors.white.withValues(alpha: .28)))
-          : null,
-      child: Stack(children: [
-        // brilho no canto de cima, à direita (no vidro, um reflexo branco suave)
-        Positioned.fill(
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              gradient: vidro
-                  ? RadialGradient(center: const Alignment(-.9, -1.1), radius: 1.25, colors: [Colors.white.withValues(alpha: .30), Colors.white.withValues(alpha: 0)], stops: const [0, .7])
-                  : RadialGradient(center: const Alignment(1, -1), radius: 1.1, colors: [S.accent.withValues(alpha: .7), S.accent.withValues(alpha: 0)], stops: const [0, .6]),
-            ),
-          ),
-        ),
-        if (vidro)
-          Positioned(
-            right: -40,
-            top: -60,
-            child: Container(
-              width: 200,
-              height: 200,
-              decoration: BoxDecoration(shape: BoxShape.circle, gradient: RadialGradient(colors: [const Color(0xFF7DD3FC).withValues(alpha: .45), const Color(0xFF7DD3FC).withValues(alpha: 0)])),
-            ),
-          ),
-        // círculo decorativo grande no canto de baixo, como no site
-        Positioned(
-          right: -70,
-          bottom: -110,
-          child: Container(width: 260, height: 260, decoration: BoxDecoration(shape: BoxShape.circle, color: Colors.white.withValues(alpha: .05))),
-        ),
-        TrocaMesArrastando(
+    final conteudo = TrocaMesArrastando(
           ym: ym,
           aoTrocar: (d) => onMes(ymAdd(ym, d)),
           child: Container(
@@ -358,7 +317,54 @@ class HeroSite extends StatelessWidget {
             Row(children: [kpi(true), const SizedBox(width: 8), kpi(false)]),
           ]),
         ),
+        );
+    if (S.vidro && S.escuro) {
+      // Noite Boreal: a "cédula viva" (guilhoché e brilho que segue o dedo)
+      return CedulaViva(cores: [S.c('hero'), S.c('hero-mid'), S.c('hero2')], corSombra: S.c('hero-mid'), child: conteudo);
+    }
+    final vidro = S.vidro;
+    return Container(
+      clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(vidro ? 26 : 22),
+        gradient: vidro
+            ? LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [S.c('hero'), S.c('hero-mid'), S.c('hero2')], stops: const [0, .58, 1])
+            : LinearGradient(begin: const Alignment(-.55, -1), end: const Alignment(.55, 1), colors: [cta, Color.lerp(cta, Colors.black, .35)!]),
+        boxShadow: [
+          BoxShadow(color: (vidro ? S.c('hero-mid') : cta).withValues(alpha: vidro ? .5 : .55), blurRadius: vidro ? 40 : 36, offset: const Offset(0, 18), spreadRadius: -18),
+        ],
+      ),
+      foregroundDecoration: vidro
+          ? BoxDecoration(borderRadius: BorderRadius.circular(26), border: Border.all(color: Colors.white.withValues(alpha: .28)))
+          : null,
+      child: Stack(children: [
+        // brilho no canto de cima, à direita (no vidro, um reflexo branco suave)
+        Positioned.fill(
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: vidro
+                  ? RadialGradient(center: const Alignment(-.9, -1.1), radius: 1.25, colors: [Colors.white.withValues(alpha: .30), Colors.white.withValues(alpha: 0)], stops: const [0, .7])
+                  : RadialGradient(center: const Alignment(1, -1), radius: 1.1, colors: [S.accent.withValues(alpha: .7), S.accent.withValues(alpha: 0)], stops: const [0, .6]),
+            ),
+          ),
         ),
+        if (vidro)
+          Positioned(
+            right: -40,
+            top: -60,
+            child: Container(
+              width: 200,
+              height: 200,
+              decoration: BoxDecoration(shape: BoxShape.circle, gradient: RadialGradient(colors: [const Color(0xFF7DD3FC).withValues(alpha: .45), const Color(0xFF7DD3FC).withValues(alpha: 0)])),
+            ),
+          ),
+        // círculo decorativo grande no canto de baixo, como no site
+        Positioned(
+          right: -70,
+          bottom: -110,
+          child: Container(width: 260, height: 260, decoration: BoxDecoration(shape: BoxShape.circle, color: Colors.white.withValues(alpha: .05))),
+        ),
+        conteudo,
       ]),
     );
   }
@@ -879,7 +885,12 @@ class _ComemoracaoSiteState extends State<ComemoracaoSite> {
         padding: const EdgeInsets.fromLTRB(14, 12, 6, 12),
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(16),
-          gradient: S.vidro
+          gradient: S.vidro && S.escuro
+              ? LinearGradient(colors: [
+                  Color.alphaBlend(ouro.withValues(alpha: .26), S.solido),
+                  Color.alphaBlend(S.pos.withValues(alpha: .14), S.solido),
+                ])
+              : S.vidro
               // vidro: o dourado sobre um vidro claro (sem misturar com a aurora de trás)
               ? LinearGradient(colors: [
                   Color.alphaBlend(ouro.withValues(alpha: .22), Colors.white.withValues(alpha: .8)),
