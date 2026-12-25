@@ -21,7 +21,22 @@ import '../tema.dart';
 import '../widgets/comum.dart';
 import '../widgets/formulario.dart';
 import '../widgets/largo.dart';
+import '../widgets/minimal.dart';
 import '../widgets/site.dart';
+import '../widgets/vidro_minimal.dart';
+
+/// Verdes do visual novo nesta tela: borda (fio) e texto/ícone. No claro, um
+/// verde mais fechado para dar leitura no fundo branco.
+Color get _verde => S.escuro ? S.limao : const Color(0xFF3F6212);
+Color get _fioVerde => S.escuro ? S.limao.withValues(alpha: .55) : const Color(0xFF65A30D).withValues(alpha: .55);
+Color get _fundoVerde => S.escuro ? S.limao.withValues(alpha: .10) : const Color(0xFF84CC16).withValues(alpha: .14);
+
+/// Tamanho do arquivo para mostrar ("850 KB", "1,2 MB").
+String _tamanho(int b) {
+  if (b <= 0) return '';
+  if (b < 1024 * 1024) return '${(b / 1024).ceil()} KB';
+  return '${(b / (1024 * 1024)).toStringAsFixed(1).replaceAll('.', ',')} MB';
+}
 
 /// Ícone de documento (carteirinha), usado no Início e no menu.
 const icoDocumentos = '<rect x="3" y="5" width="18" height="14" rx="2.5"/><circle cx="8.5" cy="11" r="2"/><path d="M5.5 16c.7-1.3 1.7-2 3-2s2.3.7 3 2M14 10h4M14 13.5h3"/>';
@@ -138,6 +153,12 @@ class _TelaDocumentosState extends State<TelaDocumentos> {
       child: ListView(
         padding: const EdgeInsets.fromLTRB(16, 4, 16, 40),
         children: [
+          _Topo(
+            pc: pc,
+            onAdicionar: () => pc.precisaEntrar ? abrirFolha<bool>(context, const _FolhaEntrar()) : _adicionar(context, pasta),
+            onEscanear: kIsWeb ? null : () => pc.precisaEntrar ? abrirFolha<bool>(context, const _FolhaEntrar()) : _adicionar(context, pasta, como: 'scan'),
+          ),
+          const SizedBox(height: 16),
           if (pc.docs.length > 3) ...[
             _CampoBusca(c: busca),
             const SizedBox(height: 12),
@@ -157,12 +178,11 @@ class _TelaDocumentosState extends State<TelaDocumentos> {
                 acao: 'Conectar de novo', onAcao: () => abrirFolha<bool>(context, const _FolhaEntrar())),
             const SizedBox(height: 14),
           ],
-          _BotaoGrande(texto: 'Adicionar documento', icone: Ico.mais, onTap: () => pc.precisaEntrar ? abrirFolha<bool>(context, const _FolhaEntrar()) : _adicionar(context, pasta)),
           if (pc.erro != null && !pc.precisaEntrar) ...[
-            const SizedBox(height: 14),
             _Aviso(pc.erro!),
+            const SizedBox(height: 14),
           ],
-          const SizedBox(height: 18),
+          const SizedBox(height: 4),
           if (pc.docs.isEmpty && pc.atualizando)
             const Padding(padding: EdgeInsets.all(30), child: Center(child: CircularProgressIndicator()))
           else if (grupos.isEmpty)
@@ -171,27 +191,14 @@ class _TelaDocumentosState extends State<TelaDocumentos> {
                   ? 'Nenhum documento com “${busca.text.trim()}”.'
                   : pasta != null
                       ? 'Esta pasta ainda está vazia.'
-                      : 'Nenhum documento ainda. Toque em “Adicionar documento” e tire uma foto da sua CNH, do RG ou escolha um PDF.',
+                      : 'Nenhum documento ainda. Toque em “Adicionar” ou “Escanear” e guarde aqui sua CNH, o RG ou um PDF.',
             )
           else
             for (final g in grupos) ...[
-              if (g.$1.isNotEmpty)
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(4, 0, 4, 8),
-                  child: Text(g.$1, style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: S.muted)),
-                ),
-              CartaoSite(
-                padding: EdgeInsets.zero,
-                child: Column(children: [
-                  for (var k = 0; k < g.$2.length; k++) ...[
-                    if (k > 0) Divider(height: 1, indent: 68, color: S.line),
-                    _LinhaDoc(d: g.$2[k], mostrarPasta: !agrupar && pasta == null),
-                  ],
-                ]),
-              ),
-              const SizedBox(height: 18),
+              if (g.$1.isNotEmpty) RotuloSecao('${g.$1}  ·  ${g.$2.length}'),
+              for (final d in g.$2) _LinhaDoc(d: d, mostrarPasta: !agrupar && pasta == null, noCelular: pc.offline.contains(d.id)),
+              const SizedBox(height: 10),
             ],
-          if (pc.docs.isNotEmpty) _Rodape(pc: pc),
         ],
       ),
     );
@@ -408,7 +415,9 @@ class _CampoBusca extends StatelessWidget {
           prefixIcon: Padding(padding: const EdgeInsets.all(13), child: IconeSite(Ico.buscar, tam: 18, cor: S.muted)),
           suffixIcon: c.text.isEmpty ? null : IconButton(tooltip: 'Limpar', onPressed: c.clear, icon: Icon(Icons.close_rounded, color: S.muted, size: 20)),
           fillColor: S.caixinha,
-          enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide(color: S.bordaCaixinha)),
+          contentPadding: const EdgeInsets.symmetric(vertical: 16),
+          enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(18), borderSide: BorderSide(color: S.bordaCaixinha)),
+          focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(18), borderSide: BorderSide(color: _fioVerde, width: 1.6)),
         ),
       );
 }
@@ -427,8 +436,8 @@ class _Pastas extends StatelessWidget {
         child: Padding(
           padding: const EdgeInsets.only(right: 8),
           child: Material(
-            color: on ? S.ink : S.surface,
-            shape: StadiumBorder(side: BorderSide(color: on ? S.ink : S.line)),
+            color: on ? _fundoVerde : S.tile,
+            shape: StadiumBorder(side: BorderSide(color: on ? _fioVerde : S.bordaTile, width: on ? 1.4 : 1)),
             child: InkWell(
               customBorder: const StadiumBorder(),
               onTap: () {
@@ -436,14 +445,21 @@ class _Pastas extends StatelessWidget {
                 f();
               },
               child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
-                child: Text.rich(
-                  TextSpan(children: [
-                    TextSpan(text: t, style: const TextStyle(fontWeight: FontWeight.w700)),
-                    TextSpan(text: '  $n', style: TextStyle(fontWeight: FontWeight.w600, color: (on ? S.bg : S.muted))),
-                  ]),
-                  style: TextStyle(fontSize: 13.5, color: on ? S.bg : S.ink),
-                ),
+                padding: const EdgeInsets.fromLTRB(16, 9, 9, 9),
+                child: Row(mainAxisSize: MainAxisSize.min, children: [
+                  Text(t, style: TextStyle(fontFamily: 'Outfit', fontSize: 15, fontWeight: FontWeight.w600, color: on ? _verde : S.ink)),
+                  const SizedBox(width: 8),
+                  Container(
+                    constraints: const BoxConstraints(minWidth: 24),
+                    padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                    decoration: BoxDecoration(
+                      color: on ? _verde : (S.escuro ? Colors.white.withValues(alpha: .08) : Colors.black.withValues(alpha: .06)),
+                      borderRadius: BorderRadius.circular(99),
+                    ),
+                    alignment: Alignment.center,
+                    child: Text('$n', style: TextStyle(fontFamily: 'Outfit', fontSize: 12.5, fontWeight: FontWeight.w700, color: on ? (S.escuro ? const Color(0xFF131416) : Colors.white) : S.muted)),
+                  ),
+                ]),
               ),
             ),
           ),
@@ -492,83 +508,177 @@ class _VisivelState extends State<_Visivel> {
 
 class _LinhaDoc extends StatelessWidget {
   final DocNuvem d;
-  final bool mostrarPasta;
-  const _LinhaDoc({required this.d, this.mostrarPasta = false});
+  final bool mostrarPasta, noCelular;
+  const _LinhaDoc({required this.d, this.mostrarPasta = false, this.noCelular = false});
   @override
   Widget build(BuildContext context) {
     final tipo = d.pdf ? 'PDF' : (d.imagem ? 'Foto' : d.ext.toUpperCase());
-    final sub = [tipo, if (mostrarPasta && d.pastaNome.isNotEmpty) d.pastaNome, if (d.data.isNotEmpty) d.data].join(' · ');
-    return InkWell(
-      onTap: () => abrirDocumento(context, d),
-      onLongPress: () {
-        HapticFeedback.mediumImpact();
-        _opcoesDoc(context, d);
-      },
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(14, 12, 10, 12),
-        child: Row(children: [
-          _Miniatura(d: d),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(d.titulo, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700, color: S.ink, height: 1.3)),
-              const SizedBox(height: 2),
-              Text(sub, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12.5, color: S.muted, height: 1.4)),
-            ]),
+    final sub = [tipo, if (mostrarPasta && d.pastaNome.isNotEmpty) d.pastaNome, if (_tamanho(d.tamanho).isNotEmpty) _tamanho(d.tamanho), if (d.data.isNotEmpty) d.data].join(' · ');
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: Material(
+        type: MaterialType.transparency,
+        child: Ink(
+          decoration: S.caixa(raio: 24),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(24),
+            onTap: () => abrirDocumento(context, d),
+            onLongPress: () {
+              HapticFeedback.mediumImpact();
+              _opcoesDoc(context, d);
+            },
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(12, 12, 8, 12),
+              child: Row(children: [
+                _Miniatura(d: d),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text(d.titulo, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontFamily: 'Outfit', fontSize: 17, fontWeight: FontWeight.w600, color: S.ink, height: 1.25)),
+                    const SizedBox(height: 4),
+                    Row(children: [
+                      if (noCelular) ...[
+                        Tooltip(message: 'Já está neste celular: abre sem internet', child: Icon(Icons.offline_pin_rounded, size: 15, color: _verde)),
+                        const SizedBox(width: 5),
+                      ],
+                      Expanded(child: Text(sub, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontFamily: 'Outfit', fontSize: 13.5, color: S.muted))),
+                    ]),
+                  ]),
+                ),
+                const SizedBox(width: 6),
+                BotaoRedondo(iconData: Icons.more_horiz_rounded, tam: 42, tooltip: 'Opções', onTap: () => _opcoesDoc(context, d)),
+              ]),
+            ),
           ),
-          IconButton(
-            tooltip: 'Opções',
-            onPressed: () => _opcoesDoc(context, d),
-            icon: Icon(Icons.more_horiz_rounded, color: S.muted),
-          ),
-        ]),
+        ),
       ),
     );
   }
 }
 
-/// Quadradinho à esquerda: a própria foto (se já estiver no celular) ou o tipo do arquivo.
+/// Quadrado à esquerda com borda verde: a própria foto (se já estiver no
+/// celular), "PDF" ou o ícone do arquivo.
 class _Miniatura extends StatelessWidget {
   final DocNuvem d;
   const _Miniatura({required this.d});
   @override
   Widget build(BuildContext context) {
-    Widget caixa(Widget filho, {Color? cor}) => Container(
-          width: 42,
-          height: 42,
+    const lado = 60.0;
+    Widget caixa(Widget filho, {bool foto = false}) => Container(
+          width: lado,
+          height: lado,
           clipBehavior: Clip.antiAlias,
-          decoration: BoxDecoration(color: cor ?? S.accentSoft, borderRadius: BorderRadius.circular(11)),
+          decoration: BoxDecoration(color: foto ? S.tile : _fundoVerde, borderRadius: BorderRadius.circular(17)),
+          foregroundDecoration: BoxDecoration(borderRadius: BorderRadius.circular(17), border: Border.all(color: _fioVerde, width: 1.4)),
           alignment: Alignment.center,
           child: filho,
         );
     if (d.pdf) {
-      return caixa(Text('PDF', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, letterSpacing: .3, color: S.neg)), cor: S.negSoft);
+      return caixa(Column(mainAxisSize: MainAxisSize.min, children: [
+        IconeSite(_icoArquivo, tam: 22, cor: _verde),
+        const SizedBox(height: 2),
+        Text('PDF', style: TextStyle(fontFamily: 'Outfit', fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: .6, color: _verde)),
+      ]));
     }
-    final icone = caixa(IconeSite(d.imagem ? _icoFoto : _icoArquivo, tam: 20, cor: S.accent));
+    final icone = caixa(IconeSite(d.imagem ? _icoFoto : _icoArquivo, tam: 24, cor: _verde));
     if (!d.imagem) return icone;
     return FutureBuilder<Uint8List?>(
       future: PCloud.i.local(d),
-      builder: (_, s) => s.data == null ? icone : caixa(Image.memory(s.data!, width: 42, height: 42, fit: BoxFit.cover, cacheWidth: 120, gaplessPlayback: true)),
+      builder: (_, s) => s.data == null ? icone : caixa(Image.memory(s.data!, width: lado, height: lado, fit: BoxFit.cover, cacheWidth: 180, gaplessPlayback: true), foto: true),
     );
   }
 }
 
-class _Rodape extends StatelessWidget {
+/// Topo em vidro: quantos documentos, a situação com o pCloud e os botões de adicionar.
+class _Topo extends StatelessWidget {
   final PCloud pc;
-  const _Rodape({required this.pc});
+  final VoidCallback onAdicionar;
+  final VoidCallback? onEscanear;
+  const _Topo({required this.pc, required this.onAdicionar, this.onEscanear});
   @override
   Widget build(BuildContext context) {
-    final n = pc.docs.where((d) => pc.offline.contains(d.id)).length;
-    final t = kIsWeb && !pc.demo
-        ? 'Guardados no seu pCloud, na pasta “${PCloud.pastaBase.substring(1)}”.'
-        : n == pc.docs.length
-            ? 'Guardados no seu pCloud e também neste celular: abrem mesmo sem internet.'
-            : 'Guardados no seu pCloud. $n de ${pc.docs.length} já estão neste celular para abrir sem internet.';
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(12, 4, 12, 0),
-      child: Text(t, textAlign: TextAlign.center, style: TextStyle(fontSize: 12.5, color: S.muted, height: 1.5)),
+    final n = pc.docs.length;
+    final noCel = pc.docs.where((d) => pc.offline.contains(d.id)).length;
+    final (txt, ok) = pc.precisaEntrar
+        ? ('A conexão com o pCloud caiu. Os que estão no celular continuam abrindo.', false)
+        : pc.atualizando
+            ? ('Atualizando com o seu pCloud…', true)
+            : kIsWeb && !pc.demo
+                ? ('Guardados no seu pCloud, na pasta “${PCloud.pastaBase.substring(1)}”.', true)
+                : n == 0
+                    ? ('Ligado ao seu pCloud. O que você guardar aqui também fica no celular.', true)
+                    : noCel == n
+                        ? ('No seu pCloud e neste celular: abrem mesmo sem internet.', true)
+                        : ('No seu pCloud. $noCel de $n já estão neste celular para abrir sem internet.', true);
+    final corPonto = ok ? _verde : (S.escuro ? const Color(0xFFF5B544) : const Color(0xFFB45309));
+    return CartaoVidro(
+      raio: 28,
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Row(children: [
+          Container(
+            width: 54,
+            height: 54,
+            decoration: BoxDecoration(color: _fundoVerde, borderRadius: BorderRadius.circular(18), border: Border.all(color: _fioVerde, width: 1.4)),
+            alignment: Alignment.center,
+            child: IconeSite(icoDocumentos, tam: 27, cor: _verde),
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text('Seu arquivo pessoal', style: TextStyle(fontFamily: 'Outfit', fontSize: 14, color: S.muted)),
+              const SizedBox(height: 2),
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Text(n == 1 ? '1 documento' : '$n documentos', maxLines: 1, style: TextStyle(fontFamily: 'Outfit', fontSize: 27, fontWeight: FontWeight.w700, letterSpacing: -.5, color: S.ink, height: 1.15)),
+              ),
+            ]),
+          ),
+        ]),
+        const SizedBox(height: 14),
+        Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Padding(
+            padding: const EdgeInsets.only(top: 5),
+            child: Container(width: 8, height: 8, decoration: BoxDecoration(color: corPonto, shape: BoxShape.circle, boxShadow: [BoxShadow(color: corPonto.withValues(alpha: .7), blurRadius: 7)])),
+          ),
+          const SizedBox(width: 9),
+          Expanded(child: Text(txt, style: TextStyle(fontFamily: 'Outfit', fontSize: 14, color: S.ink2, height: 1.4))),
+        ]),
+        const SizedBox(height: 16),
+        Row(children: [
+          Expanded(child: BotaoPilula('Adicionar', icone: Ico.mais, altura: 52, onTap: onAdicionar)),
+          if (onEscanear != null) ...[
+            const SizedBox(width: 10),
+            Expanded(child: _BotaoVerde(texto: 'Escanear', icone: _icoScan, onTap: onEscanear!)),
+          ],
+        ]),
+      ]),
     );
   }
+}
+
+/// Botão em pílula de vidro com borda verde (ação secundária do topo).
+class _BotaoVerde extends StatelessWidget {
+  final String texto, icone;
+  final VoidCallback onTap;
+  const _BotaoVerde({required this.texto, required this.icone, required this.onTap});
+  @override
+  Widget build(BuildContext context) => Material(
+        type: MaterialType.transparency,
+        child: InkWell(
+          customBorder: const StadiumBorder(),
+          onTap: onTap,
+          child: Ink(
+            height: 52,
+            decoration: ShapeDecoration(color: _fundoVerde, shape: StadiumBorder(side: BorderSide(color: _fioVerde, width: 1.4))),
+            child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+              IconeSite(icone, tam: 19, cor: _verde),
+              const SizedBox(width: 9),
+              Flexible(child: FittedBox(fit: BoxFit.scaleDown, child: Text(texto, maxLines: 1, style: TextStyle(fontFamily: 'Outfit', fontSize: 16, fontWeight: FontWeight.w600, color: S.ink)))),
+            ]),
+          ),
+        ),
+      );
 }
 
 class _Vazio extends StatelessWidget {
@@ -578,8 +688,14 @@ class _Vazio extends StatelessWidget {
   Widget build(BuildContext context) => Padding(
         padding: const EdgeInsets.fromLTRB(16, 20, 16, 20),
         child: Column(children: [
-          IconeSite(_icoPasta, tam: 34, cor: S.muted, traco: 1.7),
-          const SizedBox(height: 12),
+          Container(
+            width: 64,
+            height: 64,
+            decoration: BoxDecoration(color: _fundoVerde, shape: BoxShape.circle, border: Border.all(color: _fioVerde, width: 1.4)),
+            alignment: Alignment.center,
+            child: IconeSite(_icoPasta, tam: 28, cor: _verde, traco: 1.8),
+          ),
+          const SizedBox(height: 14),
           Text(texto, textAlign: TextAlign.center, style: TextStyle(fontSize: 14.5, color: S.muted, height: 1.5)),
         ]),
       );
@@ -592,8 +708,8 @@ class _Aviso extends StatelessWidget {
   const _Aviso(this.t, {this.acao, this.onAcao});
   @override
   Widget build(BuildContext context) => Container(
-        padding: const EdgeInsets.all(12),
-        decoration: BoxDecoration(color: S.surface2, borderRadius: BorderRadius.circular(12), border: Border.all(color: S.line)),
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(color: S.tile, borderRadius: BorderRadius.circular(20), border: Border.all(color: S.bordaTile)),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(t, style: TextStyle(fontSize: 13, color: S.ink2, height: 1.45)),
           if (acao != null) ...[
@@ -635,12 +751,12 @@ class _BotaoGrande extends StatelessWidget {
 
 // ─────────────────────────── Adicionar ───────────────────────────
 
-Future<void> _adicionar(BuildContext context, int? pastaAtual) async {
+Future<void> _adicionar(BuildContext context, int? pastaAtual, {String? como}) async {
   if (PCloud.i.demo) {
     avisar(context, 'Na versão de exemplo não dá para enviar arquivos.');
     return;
   }
-  final como = await mostrarFolha<String>(
+  como ??= await mostrarFolha<String>(
     context: context,
     useSafeArea: true,
     fundo: S.surface,
@@ -731,18 +847,23 @@ class _Opcao extends StatelessWidget {
   final bool destaque;
   const _Opcao({required this.ico, required this.t, required this.sub, required this.onTap, this.destaque = false});
   @override
-  Widget build(BuildContext context) => InkWell(
-        borderRadius: BorderRadius.circular(14),
+  Widget build(BuildContext context) => Padding(
+        padding: EdgeInsets.only(bottom: destaque ? 6 : 0),
+        child: Material(
+        type: MaterialType.transparency,
+        child: InkWell(
+        borderRadius: BorderRadius.circular(20),
         onTap: onTap,
-        child: Padding(
+        child: Ink(
+          decoration: destaque ? BoxDecoration(color: _fundoVerde, borderRadius: BorderRadius.circular(20), border: Border.all(color: _fioVerde, width: 1.4)) : null,
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
           child: Row(children: [
             Container(
-              width: 44,
-              height: 44,
-              decoration: BoxDecoration(color: S.accentSoft, borderRadius: BorderRadius.circular(12)),
+              width: 46,
+              height: 46,
+              decoration: BoxDecoration(color: destaque ? _verde.withValues(alpha: .16) : S.tile, borderRadius: BorderRadius.circular(14), border: Border.all(color: destaque ? _fioVerde : S.bordaTile)),
               alignment: Alignment.center,
-              child: IconeSite(ico, tam: 21, cor: S.accent),
+              child: IconeSite(ico, tam: 21, cor: _verde),
             ),
             const SizedBox(width: 14),
             Expanded(
@@ -752,9 +873,9 @@ class _Opcao extends StatelessWidget {
                   if (destaque) ...[
                     const SizedBox(width: 8),
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-                      decoration: BoxDecoration(color: S.accentSoft, borderRadius: BorderRadius.circular(6)),
-                      child: Text('Melhor', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: S.accent)),
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                      decoration: BoxDecoration(color: _verde, borderRadius: BorderRadius.circular(99)),
+                      child: Text('Melhor', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: S.escuro ? const Color(0xFF131416) : Colors.white)),
                     ),
                   ],
                 ]),
@@ -763,6 +884,8 @@ class _Opcao extends StatelessWidget {
               ]),
             ),
           ]),
+        ),
+        ),
         ),
       );
 }

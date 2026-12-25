@@ -97,6 +97,8 @@ jobs:
           tirar t-claro-invest "&tema=minimal-claro&aba=3" 1700
           tirar v12-menu "&tela=menu-site" 1700
           tirar v13-valores "&tela=valores" 2600
+          tirar v14-docs "&tela=docs" 1900
+          tirar t-claro-docs "&tema=minimal-claro&tela=docs" 1900
           tirar w1-inicio "" 1000 1440 1
           tirar w2-lanc "&aba=1" 1000 1440 1
       - name: Guardar APK
