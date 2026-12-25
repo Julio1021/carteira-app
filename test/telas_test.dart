@@ -30,6 +30,9 @@ void main() {
       await t.drag(find.byType(ListView).first, const Offset(0, 400), warnIfMissed: false);
       await t.pumpAndSettle();
     }
+    // o atalho pode estar meio escondido no alto da lista (ela guarda a rolagem)
+    await t.ensureVisible(find.text('Gasto').first);
+    await t.pumpAndSettle();
     await t.tap(find.text('Gasto').first);
     await t.pumpAndSettle();
     expect(find.text('Novo gasto'), findsOneWidget);
