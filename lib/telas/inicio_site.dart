@@ -469,7 +469,7 @@ class PrevisaoSite extends StatelessWidget {
           ),
           if (mesAtual)
             Padding(
-              padding: const EdgeInsets.only(top: 2, bottom: 2),
+              padding: const EdgeInsets.only(top: 12, bottom: 2),
               child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
                 Container(width: 3, height: 13, decoration: BoxDecoration(color: S.ink, borderRadius: BorderRadius.circular(2))),
                 const SizedBox(width: 8),
