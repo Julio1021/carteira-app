@@ -16,6 +16,7 @@ import 'dados/indices.dart';
 import 'telas/inicio_site.dart';
 import 'widgets/site.dart';
 import 'widgets/minimal.dart';
+import 'widgets/vidro_minimal.dart';
 import 'dados/planejar.dart';
 import 'tema.dart';
 import 'tema_site.dart';
@@ -657,27 +658,41 @@ class _MenuBaixo extends StatelessWidget {
         );
     return Padding(
       padding: EdgeInsets.fromLTRB(12, 0, 12, 10 + MediaQuery.paddingOf(context).bottom),
-      child: ClipRRect(
+      child: DecoratedBox(
+        // sombra fora do recorte: a pílula flutua sobre a lista
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(99),
+          boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: esc ? .5 : .10), blurRadius: 26, offset: const Offset(0, 12), spreadRadius: -8)],
+        ),
+        child: ClipRRect(
         borderRadius: BorderRadius.circular(99),
         child: BackdropFilter(
-          filter: ui.ImageFilter.blur(sigmaX: 16, sigmaY: 16),
-          child: Container(
+          // vidro de verdade: o que passa por baixo aparece desfocado
+          filter: ui.ImageFilter.blur(sigmaX: 26, sigmaY: 26),
+          child: CustomPaint(
+            foregroundPainter: FioDeLuz(raio: 99, esc: esc),
+            child: Container(
             height: 74,
             padding: const EdgeInsets.all(5),
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(99),
-              color: esc ? const Color(0xD91D1E21) : const Color(0xEBFFFFFF),
-              border: Border.all(color: esc ? const Color(0x24FFFFFF) : const Color(0x14000000)),
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: esc ? const [Color(0xB3282A2E), Color(0xC718191C)] : const [Color(0xD9FFFFFF), Color(0xC7F7F8F4)],
+              ),
             ),
-            child: Row(children: [
+              child: Row(children: [
               item(Ico.casa, 'Início', aba == 0, () => onAba(0)),
               item(Ico.lista, 'Extrato', aba == 1, () => onAba(1)),
               item(Ico.calendario, 'Planejar', aba == 2, () => onAba(2)),
               item(Ico.patrimonio, 'Patrimônio', aba == 3, () => onAba(3)),
               item(IcoM.maisOpcoes, 'Mais', false, onMais, rotulo: 'Mais opções'),
             ]),
+            ),
           ),
         ),
+      ),
       ),
     );
   }

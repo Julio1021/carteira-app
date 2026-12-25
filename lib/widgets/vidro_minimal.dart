@@ -3,7 +3,6 @@
 // "flutuar". Usado no cartão "Previsão do mês".
 
 import 'dart:math' as math;
-import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 
@@ -14,7 +13,10 @@ const limaVidro = Color(0xFFC2F23C);
 const verdeVidro = Color(0xFF22B573);
 const mentaVidro = Color(0xFF5EDB8A);
 
-/// Cartão de vidro: brilhos coloridos atrás, desfoque, véu claro e borda com reflexo.
+/// Cartão de vidro nítido: o centro fica limpo (texto com contraste total) e a
+/// luz verde entra só pelos cantos, como num vidro escuro iluminado de lado.
+/// Borda dupla (fio de luz por fora e um fio interno bem fraco) dá a espessura
+/// do vidro; o reflexo fica só no alto. Nada de véu leitoso por cima.
 class CartaoVidro extends StatelessWidget {
   final Widget child;
   final EdgeInsetsGeometry padding;
@@ -26,54 +28,19 @@ class CartaoVidro extends StatelessWidget {
     final esc = S.escuro;
     final r = BorderRadius.circular(raio);
     return DecoratedBox(
-      // sombra fora do recorte: o vidro "flutua" sobre o fundo
       decoration: BoxDecoration(
         borderRadius: r,
         boxShadow: [
-          BoxShadow(color: Colors.black.withValues(alpha: esc ? .45 : .10), blurRadius: 34, offset: const Offset(0, 16), spreadRadius: -8),
-          if (esc) BoxShadow(color: limaVidro.withValues(alpha: .06), blurRadius: 40, spreadRadius: -4),
+          BoxShadow(color: Colors.black.withValues(alpha: esc ? .55 : .09), blurRadius: 32, offset: const Offset(0, 18), spreadRadius: -12),
+          BoxShadow(color: Colors.black.withValues(alpha: esc ? .30 : .04), blurRadius: 6, offset: const Offset(0, 2)),
         ],
       ),
       child: ClipRRect(
         borderRadius: r,
         child: Stack(children: [
-          // 1) brilhos por trás do vidro (verde-limão em cima, verde embaixo)
-          Positioned.fill(child: CustomPaint(painter: _Aurora(esc))),
-          // 2) desfoque do que está atrás + véu fosco
-          Positioned.fill(
-            child: BackdropFilter(
-              filter: ui.ImageFilter.blur(sigmaX: 22, sigmaY: 22),
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                    colors: esc
-                        ? [Colors.white.withValues(alpha: .10), Colors.white.withValues(alpha: .035), Colors.white.withValues(alpha: .06)]
-                        : [Colors.white.withValues(alpha: .72), Colors.white.withValues(alpha: .48), Colors.white.withValues(alpha: .62)],
-                    stops: const [0, .55, 1],
-                  ),
-                ),
-              ),
-            ),
-          ),
-          // 3) reflexo de luz em diagonal no alto
-          Positioned.fill(
-            child: IgnorePointer(
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topLeft,
-                    end: const Alignment(.2, -.1),
-                    colors: [Colors.white.withValues(alpha: esc ? .09 : .35), Colors.white.withValues(alpha: 0)],
-                  ),
-                ),
-              ),
-            ),
-          ),
-          // 4) conteúdo
+          // vidro + luz dos cantos (desenhados juntos; sem desfoque nem véu)
+          Positioned.fill(child: RepaintBoundary(child: CustomPaint(painter: _Vidro(esc)))),
           Padding(padding: padding, child: child),
-          // 5) borda com reflexo (clara no alto, quase some embaixo, toque de limão no canto)
           Positioned.fill(child: IgnorePointer(child: CustomPaint(painter: _BordaVidro(raio, esc)))),
         ]),
       ),
@@ -81,32 +48,53 @@ class CartaoVidro extends StatelessWidget {
   }
 }
 
-class _Aurora extends CustomPainter {
+class _Vidro extends CustomPainter {
   final bool esc;
-  _Aurora(this.esc);
+  _Vidro(this.esc);
   @override
   void paint(Canvas canvas, Size s) {
-    // fundo do vidro (bem escuro no escuro, cinza clarinho no claro)
-    canvas.drawRect(Offset.zero & s, Paint()..color = esc ? const Color(0xFF17181B) : const Color(0xFFF1F3EE));
-    void orbe(Offset c, double raio, Color cor, double a) {
+    final r = Offset.zero & s;
+    final w = s.width, h = s.height;
+    // corpo do vidro: grafite um tom acima do fundo, descendo um pouco no fim
+    canvas.drawRect(
+      r,
+      Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: esc ? const [Color(0xFF1E1F23), Color(0xFF16171A)] : const [Color(0xFFFFFFFF), Color(0xFFF6F8F2)],
+        ).createShader(r),
+    );
+    void luz(Offset c, double raio, Color cor, double a) {
       canvas.drawCircle(
         c,
         raio,
         Paint()
-          ..shader = RadialGradient(colors: [cor.withValues(alpha: a), cor.withValues(alpha: a * .35), cor.withValues(alpha: 0)], stops: const [0, .45, 1])
-              .createShader(Rect.fromCircle(center: c, radius: raio)),
+          ..shader = RadialGradient(
+            colors: [cor.withValues(alpha: a), cor.withValues(alpha: a * .42), cor.withValues(alpha: a * .12), cor.withValues(alpha: 0)],
+            stops: const [0, .35, .68, 1],
+          ).createShader(Rect.fromCircle(center: c, radius: raio)),
       );
     }
 
-    final w = s.width, h = s.height;
-    orbe(Offset(w * .92, h * .02), w * .66, limaVidro, esc ? .40 : .55);
-    orbe(Offset(w * .02, h * .62), w * .62, verdeVidro, esc ? .34 : .30);
-    orbe(Offset(w * .55, h * .36), w * .36, mentaVidro, esc ? .14 : .16);
-    orbe(Offset(w * .85, h * .98), w * .44, limaVidro, esc ? .16 : .22);
+    final m = math.max(w, h);
+    // verde-limão entrando pelo canto de cima à direita; verde pelo de baixo à esquerda
+    luz(Offset(w * 1.02, -h * .04), m * .62, limaVidro, esc ? .26 : .42);
+    luz(Offset(-w * .06, h * 1.02), m * .58, verdeVidro, esc ? .20 : .22);
+    // reflexo do alto (some antes do meio do cartão)
+    canvas.drawRect(
+      r,
+      Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.topCenter,
+          end: const Alignment(0, -.35),
+          colors: [Colors.white.withValues(alpha: esc ? .06 : .5), Colors.white.withValues(alpha: 0)],
+        ).createShader(r),
+    );
   }
 
   @override
-  bool shouldRepaint(_Aurora o) => o.esc != esc;
+  bool shouldRepaint(_Vidro o) => o.esc != esc;
 }
 
 class _BordaVidro extends CustomPainter {
@@ -115,33 +103,95 @@ class _BordaVidro extends CustomPainter {
   _BordaVidro(this.raio, this.esc);
   @override
   void paint(Canvas canvas, Size s) {
-    final rr = RRect.fromRectAndRadius((Offset.zero & s).deflate(.6), Radius.circular(raio - .6));
+    final fora = RRect.fromRectAndRadius((Offset.zero & s).deflate(.5), Radius.circular(raio - .5));
+    // fio de luz: forte no alto, quase some nas laterais, um toque de limão embaixo à direita
     canvas.drawRRect(
-      rr,
+      fora,
       Paint()
         ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.2
+        ..strokeWidth = 1
         ..shader = LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
           colors: esc
-              ? [Colors.white.withValues(alpha: .42), Colors.white.withValues(alpha: .10), Colors.white.withValues(alpha: .04), limaVidro.withValues(alpha: .30)]
-              : [Colors.white, Colors.white.withValues(alpha: .7), Colors.black.withValues(alpha: .05), verdeVidro.withValues(alpha: .30)],
-          stops: const [0, .35, .7, 1],
+              ? [Colors.white.withValues(alpha: .34), Colors.white.withValues(alpha: .10), Colors.white.withValues(alpha: .05), Colors.white.withValues(alpha: .08)]
+              : [Colors.white, Colors.black.withValues(alpha: .05), Colors.black.withValues(alpha: .07), Colors.black.withValues(alpha: .09)],
+          stops: const [0, .18, .7, 1],
         ).createShader(Offset.zero & s),
     );
+    canvas.drawRRect(
+      fora,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1
+        ..shader = RadialGradient(
+          center: Alignment.topRight,
+          radius: 1.1,
+          colors: [limaVidro.withValues(alpha: esc ? .45 : .55), limaVidro.withValues(alpha: 0)],
+        ).createShader(Offset.zero & s),
+    );
+    // fio interno: a espessura do vidro
+    if (esc) {
+      canvas.drawRRect(
+        RRect.fromRectAndRadius((Offset.zero & s).deflate(1.6), Radius.circular(raio - 1.6)),
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1
+          ..color = Colors.black.withValues(alpha: .35),
+      );
+    }
   }
 
   @override
   bool shouldRepaint(_BordaVidro o) => o.esc != esc || o.raio != raio;
 }
 
-/// Pedaço de vidro dentro do cartão (para números menores e botões).
-BoxDecoration vidroInterno({double raio = 20}) => BoxDecoration(
-      borderRadius: BorderRadius.circular(raio),
-      color: S.escuro ? Colors.white.withValues(alpha: .06) : Colors.white.withValues(alpha: .55),
-      border: Border.all(color: S.escuro ? Colors.white.withValues(alpha: .11) : Colors.white.withValues(alpha: .9)),
+/// Fio de luz de uma peça de vidro qualquer (menu de baixo, pílulas): claro no
+/// alto e quase sumindo embaixo.
+class FioDeLuz extends CustomPainter {
+  final double raio;
+  final bool esc;
+  FioDeLuz({required this.raio, required this.esc});
+  @override
+  void paint(Canvas canvas, Size s) {
+    final rr = RRect.fromRectAndRadius((Offset.zero & s).deflate(.5), Radius.circular(math.min(raio, s.height / 2) - .5));
+    canvas.drawRRect(
+      rr,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1
+        ..shader = LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: esc
+              ? [Colors.white.withValues(alpha: .30), Colors.white.withValues(alpha: .08), Colors.white.withValues(alpha: .05)]
+              : [Colors.white, Colors.black.withValues(alpha: .06), Colors.black.withValues(alpha: .10)],
+          stops: const [0, .4, 1],
+        ).createShader(Offset.zero & s),
     );
+  }
+
+  @override
+  bool shouldRepaint(FioDeLuz o) => o.esc != esc || o.raio != raio;
+}
+
+/// Pedaço de vidro dentro do cartão (números menores e botões): mais escuro que
+/// o cartão, com fio claro em cima. Nítido, sem branco leitoso.
+BoxDecoration vidroInterno({double raio = 20}) => S.escuro
+    ? BoxDecoration(
+        borderRadius: BorderRadius.circular(raio),
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [Colors.black.withValues(alpha: .22), Colors.black.withValues(alpha: .32)],
+        ),
+        border: Border.all(color: Colors.white.withValues(alpha: .09)),
+      )
+    : BoxDecoration(
+        borderRadius: BorderRadius.circular(raio),
+        color: const Color(0xFFF4F5F1),
+        border: Border.all(color: Colors.black.withValues(alpha: .06)),
+      );
 
 /// Anel do limite: arco de 240°, trilho fosco, progresso em degradê de verdes
 /// com brilho, bolinha na ponta e a marca de onde o gasto deveria estar hoje.
@@ -151,7 +201,9 @@ class AnelLimite extends StatelessWidget {
   /// Onde deveria estar hoje (0–1); nulo fora do mês atual.
   final double? ideal;
   final Widget centro;
-  const AnelLimite({super.key, required this.uso, required this.ideal, required this.centro});
+  /// Fica no vão de baixo do anel (o selo da situação).
+  final Widget? rodape;
+  const AnelLimite({super.key, required this.uso, required this.ideal, required this.centro, this.rodape});
 
   @override
   Widget build(BuildContext context) {
@@ -168,8 +220,11 @@ class AnelLimite extends StatelessWidget {
             curve: Curves.easeOutCubic,
             builder: (context, v, _) => CustomPaint(
               painter: _Anel(v, ideal, S.escuro),
-              // o centro do texto fica no centro do círculo (um pouco abaixo do meio da caixa)
-              child: Align(alignment: const Alignment(0, .2), child: centro),
+              child: Stack(children: [
+                // o texto fica no centro do círculo (um pouco acima do meio da caixa)
+                Align(alignment: const Alignment(0, .06), child: centro),
+                if (rodape != null) Positioned(left: w * .2, right: w * .2, bottom: 0, child: Center(child: rodape)),
+              ]),
             ),
           ),
         ),
@@ -242,8 +297,8 @@ class _Anel extends CustomPainter {
           ..strokeWidth = traco
           ..strokeCap = StrokeCap.round
           ..shader = sh
-          ..maskFilter = MaskFilter.blur(BlurStyle.normal, esc ? 12 : 8)
-          ..color = Colors.white.withValues(alpha: esc ? .7 : .45),
+          ..maskFilter = MaskFilter.blur(BlurStyle.normal, esc ? 7 : 5)
+          ..color = Colors.white.withValues(alpha: esc ? .38 : .25),
       );
       // arco
       canvas.drawArc(
@@ -265,14 +320,14 @@ class _Anel extends CustomPainter {
         false,
         Paint()
           ..style = PaintingStyle.stroke
-          ..strokeWidth = 1.6
+          ..strokeWidth = 1.1
           ..strokeCap = StrokeCap.round
-          ..color = Colors.white.withValues(alpha: esc ? .35 : .5),
+          ..color = Colors.white.withValues(alpha: esc ? .22 : .4),
       );
       // bolinha na ponta
       final a = _ini + _varre * frac;
       final p = c + Offset(math.cos(a), math.sin(a)) * raio;
-      canvas.drawCircle(p, traco * .62, Paint()..color = (passou ? const Color(0xFFFF5A5F) : limaVidro).withValues(alpha: .35)..maskFilter = const MaskFilter.blur(BlurStyle.normal, 8));
+      canvas.drawCircle(p, traco * .55, Paint()..color = (passou ? const Color(0xFFFF5A5F) : limaVidro).withValues(alpha: .28)..maskFilter = const MaskFilter.blur(BlurStyle.normal, 5));
       canvas.drawCircle(p, traco * .34, Paint()..color = Colors.white);
     }
 

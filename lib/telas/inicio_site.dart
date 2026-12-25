@@ -387,7 +387,7 @@ class PrevisaoSite extends StatelessWidget {
     Widget coluna(String rot, double v, Color ponto, Color cor) => Expanded(
           child: Column(children: [
             Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-              Container(width: 8, height: 8, decoration: BoxDecoration(color: ponto, shape: BoxShape.circle, boxShadow: [BoxShadow(color: ponto.withValues(alpha: .6), blurRadius: 6)])),
+              Container(width: 8, height: 8, decoration: BoxDecoration(color: ponto, shape: BoxShape.circle)),
               const SizedBox(width: 6),
               Flexible(child: FittedBox(fit: BoxFit.scaleDown, child: Text(rot, maxLines: 1, style: TextStyle(fontFamily: 'Outfit', fontSize: 13, color: S.muted)))),
             ]),
@@ -422,34 +422,11 @@ class PrevisaoSite extends StatelessWidget {
 
     return CartaoVidro(
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(titulo, style: TextStyle(fontFamily: 'Outfit', fontSize: 21, fontWeight: FontWeight.w600, letterSpacing: -.3, color: S.ink, height: 1.2)),
-              const SizedBox(height: 3),
-              Text(sub, style: TextStyle(fontFamily: 'Outfit', fontSize: 13.5, color: S.muted)),
-            ]),
-          ),
-          if (selo != null) ...[
-            const SizedBox(width: 10),
-            Container(
-              constraints: BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width * .42),
-              padding: const EdgeInsets.fromLTRB(10, 6, 12, 6),
-              decoration: BoxDecoration(
-                color: corSelo.withValues(alpha: esc ? .14 : .12),
-                borderRadius: BorderRadius.circular(99),
-                border: Border.all(color: corSelo.withValues(alpha: esc ? .35 : .3)),
-              ),
-              child: Row(mainAxisSize: MainAxisSize.min, children: [
-                Container(width: 7, height: 7, decoration: BoxDecoration(color: corSelo, shape: BoxShape.circle, boxShadow: [BoxShadow(color: corSelo.withValues(alpha: .7), blurRadius: 6)])),
-                const SizedBox(width: 6),
-                Flexible(child: FittedBox(fit: BoxFit.scaleDown, child: Text(selo, maxLines: 1, style: TextStyle(fontFamily: 'Outfit', fontSize: 13, fontWeight: FontWeight.w600, color: corSelo)))),
-              ]),
-            ),
-          ],
-        ]),
+        Text(titulo, style: TextStyle(fontFamily: 'Outfit', fontSize: 21, fontWeight: FontWeight.w600, letterSpacing: -.3, color: S.ink, height: 1.2)),
+        const SizedBox(height: 3),
+        Text(sub, style: TextStyle(fontFamily: 'Outfit', fontSize: 13.5, color: S.muted)),
         if (lim > 0) ...[
-          const SizedBox(height: 8),
+          const SizedBox(height: 14),
           Semantics(
             button: true,
             label: 'Limite do mês: ${(uso * 100).round()}% usado. Toque para ver os limites.',
@@ -459,6 +436,22 @@ class PrevisaoSite extends StatelessWidget {
               child: AnelLimite(
                 uso: uso,
                 ideal: mesAtual ? fracDia : null,
+                // o selo fica no vão de baixo do anel
+                rodape: selo == null
+                    ? null
+                    : Container(
+                        padding: const EdgeInsets.fromLTRB(10, 6, 12, 6),
+                        decoration: BoxDecoration(
+                          color: corSelo.withValues(alpha: esc ? .13 : .12),
+                          borderRadius: BorderRadius.circular(99),
+                          border: Border.all(color: corSelo.withValues(alpha: esc ? .38 : .3)),
+                        ),
+                        child: Row(mainAxisSize: MainAxisSize.min, children: [
+                          Container(width: 7, height: 7, decoration: BoxDecoration(color: corSelo, shape: BoxShape.circle)),
+                          const SizedBox(width: 6),
+                          Flexible(child: FittedBox(fit: BoxFit.scaleDown, child: Text(selo, maxLines: 1, style: TextStyle(fontFamily: 'Outfit', fontSize: 13, fontWeight: FontWeight.w600, color: corSelo)))),
+                        ]),
+                      ),
                 centro: Column(mainAxisSize: MainAxisSize.min, children: [
                   NumeroAnimado(
                     uso * 100,

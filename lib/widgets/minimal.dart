@@ -392,7 +392,7 @@ class TileAtalho extends StatelessWidget {
                 decoration: BoxDecoration(
                   color: cor,
                   borderRadius: BorderRadius.circular(15),
-                  boxShadow: [BoxShadow(color: cor.withValues(alpha: esc ? .45 : .3), blurRadius: 18, offset: const Offset(0, 6), spreadRadius: -4)],
+                  boxShadow: [BoxShadow(color: cor.withValues(alpha: esc ? .28 : .22), blurRadius: 12, offset: const Offset(0, 5), spreadRadius: -4)],
                 ),
                 alignment: Alignment.center,
                 child: IconeSite(icone, tam: 22, cor: corIcone ?? (claraACor ? const Color(0xFF131416) : Colors.white), traco: 2.1),

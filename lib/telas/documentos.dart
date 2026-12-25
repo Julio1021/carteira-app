@@ -639,7 +639,7 @@ class _Topo extends StatelessWidget {
         Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Padding(
             padding: const EdgeInsets.only(top: 5),
-            child: Container(width: 8, height: 8, decoration: BoxDecoration(color: corPonto, shape: BoxShape.circle, boxShadow: [BoxShadow(color: corPonto.withValues(alpha: .7), blurRadius: 7)])),
+            child: Container(width: 8, height: 8, decoration: BoxDecoration(color: corPonto, shape: BoxShape.circle)),
           ),
           const SizedBox(width: 9),
           Expanded(child: Text(txt, style: TextStyle(fontFamily: 'Outfit', fontSize: 14, color: S.ink2, height: 1.4))),
