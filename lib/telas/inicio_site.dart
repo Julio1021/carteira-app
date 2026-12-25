@@ -374,7 +374,7 @@ class PrevisaoSite extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
           decoration: vidroInterno(raio: 20),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(rot, maxLines: 1, style: TextStyle(fontFamily: 'Outfit', fontSize: 13, color: S.muted)),
+            FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text(rot, maxLines: 1, style: TextStyle(fontFamily: 'Outfit', fontSize: 13, color: S.muted))),
             const SizedBox(height: 4),
             FittedBox(
               fit: BoxFit.scaleDown,
@@ -389,7 +389,7 @@ class PrevisaoSite extends StatelessWidget {
             Row(mainAxisAlignment: MainAxisAlignment.center, children: [
               Container(width: 8, height: 8, decoration: BoxDecoration(color: ponto, shape: BoxShape.circle, boxShadow: [BoxShadow(color: ponto.withValues(alpha: .6), blurRadius: 6)])),
               const SizedBox(width: 6),
-              Text(rot, style: TextStyle(fontFamily: 'Outfit', fontSize: 13, color: S.muted)),
+              Flexible(child: FittedBox(fit: BoxFit.scaleDown, child: Text(rot, maxLines: 1, style: TextStyle(fontFamily: 'Outfit', fontSize: 13, color: S.muted)))),
             ]),
             const SizedBox(height: 5),
             Padding(
@@ -433,6 +433,7 @@ class PrevisaoSite extends StatelessWidget {
           if (selo != null) ...[
             const SizedBox(width: 10),
             Container(
+              constraints: BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width * .42),
               padding: const EdgeInsets.fromLTRB(10, 6, 12, 6),
               decoration: BoxDecoration(
                 color: corSelo.withValues(alpha: esc ? .14 : .12),
@@ -442,7 +443,7 @@ class PrevisaoSite extends StatelessWidget {
               child: Row(mainAxisSize: MainAxisSize.min, children: [
                 Container(width: 7, height: 7, decoration: BoxDecoration(color: corSelo, shape: BoxShape.circle, boxShadow: [BoxShadow(color: corSelo.withValues(alpha: .7), blurRadius: 6)])),
                 const SizedBox(width: 6),
-                Text(selo, style: TextStyle(fontFamily: 'Outfit', fontSize: 13, fontWeight: FontWeight.w600, color: corSelo)),
+                Flexible(child: FittedBox(fit: BoxFit.scaleDown, child: Text(selo, maxLines: 1, style: TextStyle(fontFamily: 'Outfit', fontSize: 13, fontWeight: FontWeight.w600, color: corSelo)))),
               ]),
             ),
           ],
