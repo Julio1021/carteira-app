@@ -99,10 +99,10 @@ class _Aurora extends CustomPainter {
     }
 
     final w = s.width, h = s.height;
-    orbe(Offset(w * .92, h * .02), w * .62, limaVidro, esc ? .30 : .55);
-    orbe(Offset(w * .02, h * .62), w * .58, verdeVidro, esc ? .26 : .30);
-    orbe(Offset(w * .55, h * .38), w * .34, mentaVidro, esc ? .10 : .16);
-    orbe(Offset(w * .85, h * .98), w * .40, limaVidro, esc ? .12 : .22);
+    orbe(Offset(w * .92, h * .02), w * .66, limaVidro, esc ? .40 : .55);
+    orbe(Offset(w * .02, h * .62), w * .62, verdeVidro, esc ? .34 : .30);
+    orbe(Offset(w * .55, h * .36), w * .36, mentaVidro, esc ? .14 : .16);
+    orbe(Offset(w * .85, h * .98), w * .44, limaVidro, esc ? .16 : .22);
   }
 
   @override
