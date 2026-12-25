@@ -52,6 +52,8 @@ class _TelaLancarValoresState extends State<TelaLancarValores> {
   final ligarPassado = <String, String>{};
   // investidos que já receberam a sugestão automática (desmarcar não remarca)
   final _sugeridos = <String>{};
+  // já salvou ou escolheu sair sem salvar: a seta volta sem perguntar
+  bool _saindo = false;
   final rolagem = ScrollController();
   bool ajuda = false;
 
@@ -266,6 +268,7 @@ class _TelaLancarValoresState extends State<TelaLancarValores> {
     }
     // um de cada vez, em ordem de data: cada um parte do saldo que o anterior deixou
     final falhas = <String>[];
+    var ligadas = usarInvest.length;
     final antigos = [
       for (final e in ligarPassado.entries)
         if (repo.porId(e.key) case final d?) (d, e.value),
@@ -278,16 +281,62 @@ class _TelaLancarValoresState extends State<TelaLancarValores> {
       final msg = ligarAoPatrimonio(m, doc, alvo);
       m.poe(doc);
       await m.gravar();
-      if (doc['pat'] == null) falhas.add('${Investido(d).desc} (${dataCurta(Investido(d).data)}): $msg');
+      if (doc['pat'] == null) {
+        falhas.add('${Investido(d).desc} (${dataCurta(Investido(d).data)}): $msg');
+      } else {
+        ligadas++;
+      }
     }
     HapticFeedback.mediumImpact();
     if (!mounted) return;
+    final txtLig = ligadas == 0 ? '' : (ligadas == 1 ? ' e 1 movimentação do Extrato ligada' : ' e $ligadas movimentações do Extrato ligadas');
     if (falhas.isNotEmpty) {
-      avisar(context, 'Valores salvos, mas ficou de fora: ${falhas.join('; ')}');
+      avisar(context, 'Valores salvos$txtLig, mas ficou de fora: ${falhas.join('; ')}');
     } else {
-      avisar(context, 'Valores de ${dataBr(data)} salvos.');
+      avisar(context, 'Valores de ${dataBr(data)} salvos$txtLig.');
     }
-    Navigator.of(context).maybePop();
+    _sair();
+  }
+
+  /// Fecha a tela sem perguntar nada (depois de salvar ou de confirmar a saída).
+  void _sair() {
+    setState(() => _saindo = true);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) Navigator.of(context).maybePop();
+    });
+  }
+
+  /// Tem algo que se perde ao sair: ligação do Extrato ou valor digitado/mudado.
+  bool get _pendente {
+    if (_saindo) return false;
+    if (usarInvest.isNotEmpty || ligarPassado.isNotEmpty || tocado.isNotEmpty) return true;
+    return c.posicoes.any((p) => _sc(p.a.id).text.trim() != (saldoOrig[p.a.id] ?? '').trim());
+  }
+
+  Future<void> _perguntarSaida() async {
+    final n = usarInvest.length + ligarPassado.length;
+    final r = await showDialog<String>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: const Text('Sair sem salvar?'),
+        content: Text(
+          n == 0
+              ? 'Os valores digitados vão se perder.'
+              : '${n == 1 ? 'A ligação da movimentação do Extrato' : 'As $n ligações das movimentações do Extrato'} e os valores digitados vão se perder.',
+          style: const TextStyle(height: 1.4),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(c, 'sair'), child: const Text('Sair sem salvar')),
+          FilledButton(onPressed: () => Navigator.pop(c, 'salvar'), child: const Text('Salvar')),
+        ],
+      ),
+    );
+    if (!mounted) return;
+    if (r == 'salvar') {
+      await _salvar();
+    } else if (r == 'sair') {
+      _sair();
+    }
   }
 
   /// Início do período escolhido (segunda-feira da semana ou dia 1 do mês).
@@ -355,13 +404,13 @@ class _TelaLancarValoresState extends State<TelaLancarValores> {
   /// Investimento escolhido para o investido (aqui ou no dia dele).
   String? _escolhaDe(String invId) => usarInvest[invId] ?? ligarPassado[invId];
 
-  /// Marca (ou desmarca, se tocar no mesmo) o investimento de um investido.
+  /// Marca o investimento de um investido. Tocar no que já está marcado não
+  /// desmarca (é fácil tocar só para confirmar); para trocar, toca em outro.
   void _escolher(Repo repo, Investido i, String ativoId) {
-    final antes = _escolhaDe(i.id);
+    if (_escolhaDe(i.id) == ativoId) return;
     final noLanc = usarInvest[i.id];
     if (noLanc != null) _usarInvestido(i, noLanc); // tirar o que estava
     ligarPassado.remove(i.id);
-    if (antes == ativoId) return;
     if (_vaiProDia(repo, i, ativoId)) {
       ligarPassado[i.id] = ativoId;
     } else {
@@ -542,7 +591,12 @@ class _TelaLancarValoresState extends State<TelaLancarValores> {
       ],
     );
 
-    return Scaffold(
+    return PopScope(
+      canPop: !_pendente,
+      onPopInvokedWithResult: (saiu, _) {
+        if (!saiu) _perguntarSaida();
+      },
+      child: Scaffold(
       backgroundColor: S.fundoTela,
       appBar: AppBar(
         backgroundColor: S.fundoTela,
@@ -556,6 +610,7 @@ class _TelaLancarValoresState extends State<TelaLancarValores> {
         // salvar sempre à vista (sobe junto com o teclado)
         _BarraSalvar(n: n, rendeu: rendeu, pc: antes + peso > 0 ? rendeu / (antes + peso) : null, periodo: periodo, data: data, preenchidos: preenchidos, aoSalvar: _salvar),
       ]),
+      ),
     );
   }
 
@@ -1265,8 +1320,8 @@ class _InvestSoltos extends StatelessWidget {
         const SizedBox(height: 6),
         Text(
           temSugestao
-              ? 'Já marquei o que o nome indica. Confira e salve, ou toque em outro investimento.'
-              : 'Toque no investimento certo. O valor entra como dinheiro que você colocou ou tirou, e não como rendimento.',
+              ? 'Já marquei o que o nome indica. Confira e toque em Salvar para ligar. Para trocar, toque em outro investimento.'
+              : 'Toque no investimento certo e depois em Salvar. O valor entra como dinheiro que você colocou ou tirou, e não como rendimento.',
           style: TextStyle(fontSize: 13.5, color: S.ink2, height: 1.4),
         ),
         for (final i in itens) ...[

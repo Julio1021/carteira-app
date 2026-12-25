@@ -45,10 +45,20 @@ void main() {
     addTearDown(t.view.reset);
     final repo = Repo.memoria(_dados());
 
-    // 1ª vez: tudo vem sugerido para o BANCO INTER; só salvar
+    // 1ª vez: tudo vem sugerido para o BANCO INTER
     await _abrir(t, repo);
     expect(find.text('Do Extrato: para qual investimento foi?'), findsOneWidget);
-    await t.tap(find.text('Salvar'));
+    final marcados = find.byIcon(Icons.check_rounded).evaluate().length;
+    expect(marcados, greaterThanOrEqualTo(4));
+    // tocar no que já está marcado não desmarca
+    await t.tap(find.text('BANCO INTER').first);
+    await t.pumpAndSettle();
+    expect(find.byIcon(Icons.check_rounded).evaluate().length, marcados);
+    // a seta pergunta antes de sair; "Salvar" na pergunta salva
+    t.state<NavigatorState>(find.byType(Navigator)).maybePop();
+    await t.pumpAndSettle();
+    expect(find.text('Sair sem salvar?'), findsOneWidget);
+    await t.tap(find.descendant(of: find.byType(AlertDialog), matching: find.text('Salvar')));
     await t.pumpAndSettle();
     expect(_soltos(repo), '', reason: 'depois de salvar a 1ª vez ainda ficaram soltas');
     for (final id in ['i21r', 'i21a']) {
@@ -58,9 +68,12 @@ void main() {
       expect(repo.porId(id)!['pat'], isNotNull, reason: '$id deveria ir para o dia dele');
     }
 
-    // 2ª vez: não aparece de novo
+    // 2ª vez: não aparece de novo, e sair sem mexer em nada não pergunta
     await _abrir(t, repo);
     expect(find.text('Do Extrato: para qual investimento foi?'), findsNothing, reason: 'voltou a aparecer: ${_soltos(repo)}');
+    t.state<NavigatorState>(find.byType(Navigator)).maybePop();
+    await t.pumpAndSettle();
+    expect(find.text('Sair sem salvar?'), findsNothing);
 
     // salvar de novo (outro lançamento) também não pode soltar nada
     await t.tap(find.text('Salvar'));
