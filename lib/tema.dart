@@ -91,32 +91,19 @@ PaletaNuvem? paletaNuvem(String id) {
 }
 
 /// Aparência escolhida em Ajustes: 'auto' (segue o celular), 'claro', 'escuro', 'linho' (Linho & Safira) ou 'esmeralda' (Noite & Esmeralda).
-final aparencia = ValueNotifier<String>('boreal');
+final aparencia = ValueNotifier<String>('minimal');
 
 Future<void> carregarAparencia() async {
   try {
     final sp = await SharedPreferences.getInstance();
-    // o visual Leve passa a ser o padrão; quem já usava o app vê ele uma vez
-    // o visual do site (Linho & Safira) passa a ser o padrão; quem já usava vê ele uma vez
-    if (!(sp.getBool('siteApresentado') ?? false)) {
-      await sp.setBool('siteApresentado', true);
-      await sp.setBool('leveApresentado', true);
-      await sp.setBool('nuvemApresentado', true);
-      await sp.setString('aparencia', 'vidro');
+    // o visual Minimal (escuro) passa a ser o padrão; quem já usava o app vê ele uma vez.
+    // Os temas antigos saíram: só ficam o Minimal escuro e o claro.
+    if (!(sp.getBool('minimalApresentado') ?? false)) {
+      await sp.setBool('minimalApresentado', true);
+      await sp.setString('aparencia', 'minimal');
     }
-    // o visual de vidro (Vidro & Aurora) passa a ser o padrão; quem já usava o app vê ele uma vez
-    if (!(sp.getBool('vidroApresentado') ?? false)) {
-      await sp.setBool('vidroApresentado', true);
-      await sp.setString('aparencia', 'vidro');
-    }
-    // o visual Noite Boreal passa a ser o padrão; quem já usava o app vê ele uma vez
-    // (os outros temas continuam em Ajustes)
-    if (!(sp.getBool('borealApresentado') ?? false)) {
-      await sp.setBool('borealApresentado', true);
-      await sp.setString('aparencia', 'boreal');
-    }
-    var a = sp.getString('aparencia') ?? 'boreal';
-    if (temaSite(a) == null) a = 'boreal'; // só os temas do site
+    var a = sp.getString('aparencia') ?? 'minimal';
+    if (temaSite(a) == null) a = 'minimal';
     aparencia.value = a;
   } catch (_) {}
 }
@@ -222,13 +209,17 @@ class G {
   /// Sombra: preta no escuro, azulada e bem mais leve no claro.
   static Color sombra(int alfa) => _nv != null ? Color((((alfa * .22).round()) << 24) | ((_nv!.c['tintaBase']!) & 0xFFFFFF)) : claro ? Color((((alfa * (_l ? .26 : .32)).round()) << 24) | (_l ? 0x161C2D : 0x1E223C)) : Color(alfa << 24);
 
-  static LinearGradient get gradCartao => claro
+  static LinearGradient get gradCartao => site != null
+      ? LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [site!['card'], site!['card-2']])
+      : claro
       ? const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFFFFFFF), Color(0xFFFDFDFF)])
       : (noite
           ? const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0x17A7F3D0), Color(0x0AA7F3D0)])
           : const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0x12FFFFFF), Color(0x09FFFFFF)]));
   /// Cartões de destaque das telas (resumos). No claro ficam brancos com um toque de cor.
-  static LinearGradient get gradHero => claro
+  static LinearGradient get gradHero => site != null
+      ? LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [site!['card'], site!['card-2']])
+      : claro
       ? ((site?.vidro ?? false)
           ? const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xD9FFFFFF), Color(0xA6FFFFFF)])
           : _nv != null
@@ -265,7 +256,9 @@ class GH {
   static TemaSite? get site => G.site;
   static bool get colorido => site != null || safira || esmeralda || ametista || nuvem != null;
   /// Cartão principal do site: degradê do botão principal (cta) até ele escurecido.
-  static LinearGradient get _gradSite => site!.vidro
+  static LinearGradient get _gradSite => !site!.vidro
+      ? LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [site!['hero'], site!['hero2']])
+      : site!.vidro
       ? LinearGradient(begin: const Alignment(-1, -1), end: const Alignment(1, 1), colors: [site!['hero'], site!['hero-mid'], site!['hero2']], stops: const [0, .55, 1])
       : LinearGradient(
           begin: const Alignment(-.5, -1),
@@ -295,13 +288,13 @@ class GH {
       : nuvem != null
       ? LinearGradient(begin: const Alignment(-1, -1), end: const Alignment(1, 1), colors: nuvem!.hero, stops: const [0, .5, 1])
       : safira ? gradSafira : (esmeralda ? gradEsmeralda : (ametista ? gradAmetista : GE.gradHero));
-  static Color get texto => colorido ? const Color(0xFFFFFFFF) : GE.texto;
+  static Color get texto => site != null ? site!['hero-ink'] : colorido ? const Color(0xFFFFFFFF) : GE.texto;
   static Color get texto2 => site != null ? site!['hero-ink2'] : nuvem != null ? nuvem!.heroTexto2 : safira ? const Color(0xFFE4EBFF) : (esmeralda ? const Color(0xFFDDF7EE) : (ametista ? const Color(0xFFEDE4FF) : GE.texto2));
   static Color get apagado => site != null ? site!['hero-ink2'].withValues(alpha: .8) : nuvem != null ? nuvem!.heroTexto2.withValues(alpha: .78) : safira ? const Color(0xC7E4EBFF) : (esmeralda ? const Color(0xC7DDF7EE) : (ametista ? const Color(0xC7EDE4FF) : GE.apagado));
-  static Color get alerta => colorido ? const Color(0xFFFFD58A) : GE.alerta;
-  static Color get lavanda => site != null ? site!['cta'] : nuvem != null ? nuvem!.hero[1] : safira ? const Color(0xFF2448C8) : (esmeralda ? const Color(0xFF0B6B58) : (ametista ? const Color(0xFF5B2FC9) : GE.lavanda));
+  static Color get alerta => site != null ? site!['second'] : colorido ? const Color(0xFFFFD58A) : GE.alerta;
+  static Color get lavanda => site != null ? site!['accent'] : nuvem != null ? nuvem!.hero[1] : safira ? const Color(0xFF2448C8) : (esmeralda ? const Color(0xFF0B6B58) : (ametista ? const Color(0xFF5B2FC9) : GE.lavanda));
   static Color get chipInvest => colorido ? const Color(0xFFFFFFFF) : const Color(0x33B9BFF6);
-  static Color get sombra => site != null ? site!['cta'].withValues(alpha: .5) : nuvem != null ? nuvem!.hero[1].withValues(alpha: .45) : safira ? const Color(0x8C1F3FB5) : (esmeralda ? const Color(0x800C8068) : (ametista ? const Color(0x8C5B2FC9) : G.sombra(0xCC)));
+  static Color get sombra => site != null ? Colors.black.withValues(alpha: site!.escuro ? .4 : .08) : nuvem != null ? nuvem!.hero[1].withValues(alpha: .45) : safira ? const Color(0x8C1F3FB5) : (esmeralda ? const Color(0x800C8068) : (ametista ? const Color(0x8C5B2FC9) : G.sombra(0xCC)));
   /// Blocos Entrou/Saiu: vidro branco translúcido nos cartões coloridos.
   static bool get vidro => colorido;
   static const vidroFundo = Color(0x21FFFFFF);
@@ -346,8 +339,9 @@ ThemeData temaGrafite() {
       onError: Colors.white,
     ).copyWith(brightness: G.claro ? Brightness.light : Brightness.dark),
     // no vidro as telas são transparentes: a aurora é pintada por trás de cada uma
-    scaffoldBackgroundColor: (G.site?.vidro ?? false) ? Colors.transparent : G.fundo,
-    fontFamily: 'Manrope',
+    // as telas são transparentes: o fundo (com um brilho bem leve no alto) é pintado por trás de cada uma
+    scaffoldBackgroundColor: G.site != null ? Colors.transparent : G.fundo,
+    fontFamily: 'Outfit',
   );
   final t0 = base.textTheme.apply(bodyColor: G.texto, displayColor: G.texto);
   // números com a mesma largura (colunas de valores alinhadas, como num extrato)
@@ -363,87 +357,131 @@ ThemeData temaGrafite() {
     bodyLarge: f(t0.bodyLarge), bodyMedium: f(t0.bodyMedium), bodySmall: f(t0.bodySmall),
     labelLarge: f(t0.labelLarge), labelMedium: f(t0.labelMedium), labelSmall: f(t0.labelSmall),
   );
+  final escuro = !G.claro;
+  final tile = G.site?.c['tile'] ?? G.campo;
+  final bordaTile = G.site?.c['tile-borda'] ?? G.borda;
+  final pilula = RoundedRectangleBorder(borderRadius: BorderRadius.circular(99));
   return base.copyWith(
     textTheme: t,
     appBarTheme: AppBarTheme(
       backgroundColor: Colors.transparent,
       surfaceTintColor: Colors.transparent,
       elevation: 0,
-      centerTitle: true,
+      scrolledUnderElevation: 0,
+      centerTitle: false,
       foregroundColor: G.texto,
-      titleTextStyle: TextStyle(fontFamily: 'Bricolage', fontSize: 18, fontWeight: FontWeight.w700, letterSpacing: -.2, color: G.texto, fontFeatures: const [FontFeature.tabularFigures()]),
+      titleTextStyle: TextStyle(fontFamily: 'Outfit', fontSize: 22, fontWeight: FontWeight.w700, letterSpacing: -.3, color: G.texto, fontFeatures: const [FontFeature.tabularFigures()]),
     ),
     dividerTheme: DividerThemeData(color: G.borda, thickness: 1, space: 1),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
       fillColor: G.campo,
-      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
-      border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide(color: G.borda)),
-      enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide(color: (G.site?.vidro ?? false) ? (G.claro ? const Color(0x332A2C6B) : const Color(0x24FFFFFF)) : G.borda)),
-      focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide(color: G.lavanda, width: 1.4)),
-      labelStyle: TextStyle(fontFamily: 'Manrope', color: G.apagado),
-      hintStyle: TextStyle(color: G.claro ? const Color(0xFF9A9DB0) : ((G.site?.vidro ?? false) ? const Color(0xFF767CA8) : const Color(0xFF6E728A))),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 17),
+      border: OutlineInputBorder(borderRadius: BorderRadius.circular(18), borderSide: BorderSide(color: bordaTile)),
+      enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(18), borderSide: BorderSide(color: bordaTile)),
+      focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(18), borderSide: BorderSide(color: G.texto.withValues(alpha: .55), width: 1.3)),
+      errorBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(18), borderSide: BorderSide(color: G.neg)),
+      focusedErrorBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(18), borderSide: BorderSide(color: G.neg, width: 1.3)),
+      labelStyle: TextStyle(fontFamily: 'Outfit', color: G.apagado),
+      floatingLabelStyle: TextStyle(fontFamily: 'Outfit', color: G.texto2),
+      hintStyle: TextStyle(fontFamily: 'Outfit', color: G.apagado.withValues(alpha: .85)),
     ),
+    // botão principal: pílula branca com texto escuro (no claro, preta com texto branco)
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
         backgroundColor: G.branco,
         foregroundColor: G.tinta,
-        minimumSize: const Size(48, 50),
-        textStyle: const TextStyle(fontFamily: 'Manrope', fontWeight: FontWeight.w700, fontSize: 14),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+        minimumSize: const Size(48, 54),
+        textStyle: const TextStyle(fontFamily: 'Outfit', fontWeight: FontWeight.w600, fontSize: 16),
+        shape: pilula,
       ),
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
       style: OutlinedButton.styleFrom(
         foregroundColor: G.texto,
-        backgroundColor: G.claro && (G.linho || G.ametista || G.nuvem != null) ? Colors.white : G.v(0x0F),
-        side: BorderSide(color: G.borda),
-        minimumSize: const Size(40, 44),
-        textStyle: const TextStyle(fontFamily: 'Manrope', fontWeight: FontWeight.w600),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(13)),
+        backgroundColor: tile,
+        side: BorderSide(color: bordaTile),
+        minimumSize: const Size(40, 50),
+        textStyle: const TextStyle(fontFamily: 'Outfit', fontWeight: FontWeight.w600, fontSize: 15),
+        shape: pilula,
       ),
     ),
     textButtonTheme: TextButtonThemeData(
-      style: TextButton.styleFrom(foregroundColor: G.lavanda, textStyle: const TextStyle(fontFamily: 'Manrope', fontWeight: FontWeight.w600)),
+      style: TextButton.styleFrom(foregroundColor: escuro ? G.texto : G.texto, textStyle: const TextStyle(fontFamily: 'Outfit', fontWeight: FontWeight.w600, fontSize: 15)),
     ),
+    iconButtonTheme: IconButtonThemeData(style: IconButton.styleFrom(foregroundColor: G.texto)),
     chipTheme: ChipThemeData(
-      backgroundColor: G.v(0x0D),
+      backgroundColor: tile,
       selectedColor: G.branco,
-      side: BorderSide(color: G.borda),
-      labelStyle: TextStyle(fontFamily: 'Manrope', fontWeight: FontWeight.w600, color: G.texto2),
-      secondaryLabelStyle: TextStyle(fontFamily: 'Manrope', fontWeight: FontWeight.w600, color: G.tinta),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(99)),
+      side: BorderSide(color: bordaTile),
+      labelStyle: TextStyle(fontFamily: 'Outfit', fontWeight: FontWeight.w500, fontSize: 15, color: G.texto),
+      secondaryLabelStyle: TextStyle(fontFamily: 'Outfit', fontWeight: FontWeight.w600, fontSize: 15, color: G.tinta),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
+      shape: pilula,
       showCheckmark: false,
     ),
     bottomSheetTheme: BottomSheetThemeData(
       backgroundColor: G.fundo2,
       surfaceTintColor: Colors.transparent,
       showDragHandle: true,
-      dragHandleColor: G.v(0x33),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(26))),
+      dragHandleColor: G.v(0x40),
+      dragHandleSize: const Size(40, 5),
+      modalBarrierColor: Colors.black.withValues(alpha: escuro ? .6 : .35),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(32))),
     ),
     dialogTheme: DialogThemeData(
       backgroundColor: G.fundo2,
       surfaceTintColor: Colors.transparent,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28), side: BorderSide(color: bordaTile)),
+      titleTextStyle: TextStyle(fontFamily: 'Outfit', fontSize: 21, fontWeight: FontWeight.w700, color: G.texto),
+      contentTextStyle: TextStyle(fontFamily: 'Outfit', fontSize: 15.5, color: G.texto2, height: 1.45),
+    ),
+    popupMenuTheme: PopupMenuThemeData(
+      color: G.fundo2,
+      surfaceTintColor: Colors.transparent,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18), side: BorderSide(color: bordaTile)),
+      textStyle: TextStyle(fontFamily: 'Outfit', fontSize: 15.5, color: G.texto),
     ),
     snackBarTheme: SnackBarThemeData(
       backgroundColor: G.branco,
-      contentTextStyle: TextStyle(fontFamily: 'Manrope', color: G.tinta, fontWeight: FontWeight.w600),
+      contentTextStyle: TextStyle(fontFamily: 'Outfit', color: G.tinta, fontWeight: FontWeight.w600, fontSize: 15),
       behavior: SnackBarBehavior.floating,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+      shape: pilula,
     ),
-    switchTheme: (G.site?.vidro ?? false)
-        // vidro: chave clara, com o botão branco e o trilho em índigo quando ligada
-        ? SwitchThemeData(
-            thumbColor: const WidgetStatePropertyAll(Colors.white),
-            trackColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? G.lavanda : (G.claro ? const Color(0x332A2C6B) : const Color(0x2EFFFFFF))),
-            trackOutlineColor: const WidgetStatePropertyAll(Colors.transparent),
-          )
-        : SwitchThemeData(
-            thumbColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? G.tinta : G.apagado),
-            trackColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? G.lavanda : G.v(0x22)),
-          ),
-    datePickerTheme: DatePickerThemeData(backgroundColor: G.fundo2, surfaceTintColor: Colors.transparent),
+    // chave: trilho verde-limão quando ligada (botão escuro), cinza quando desligada
+    switchTheme: SwitchThemeData(
+      thumbColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? (escuro ? const Color(0xFF131416) : Colors.white) : (escuro ? const Color(0xFF8B8C92) : Colors.white)),
+      trackColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? (escuro ? const Color(0xFFC2F23C) : const Color(0xFF121316)) : (escuro ? const Color(0xFF2A2B2E) : const Color(0xFFDCDCE0))),
+      trackOutlineColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? Colors.transparent : bordaTile),
+    ),
+    segmentedButtonTheme: SegmentedButtonThemeData(
+      style: SegmentedButton.styleFrom(
+        backgroundColor: tile,
+        foregroundColor: G.texto2,
+        selectedBackgroundColor: G.branco,
+        selectedForegroundColor: G.tinta,
+        side: BorderSide(color: bordaTile),
+        textStyle: const TextStyle(fontFamily: 'Outfit', fontWeight: FontWeight.w600, fontSize: 14.5),
+        shape: pilula,
+      ),
+    ),
+    listTileTheme: ListTileThemeData(
+      titleTextStyle: TextStyle(fontFamily: 'Outfit', fontSize: 16.5, fontWeight: FontWeight.w500, color: G.texto),
+      subtitleTextStyle: TextStyle(fontFamily: 'Outfit', fontSize: 14, color: G.apagado),
+      iconColor: G.texto2,
+    ),
+    checkboxTheme: CheckboxThemeData(
+      fillColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? G.branco : Colors.transparent),
+      checkColor: WidgetStatePropertyAll(G.tinta),
+      side: BorderSide(color: G.apagado, width: 1.6),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
+    ),
+    progressIndicatorTheme: ProgressIndicatorThemeData(color: G.texto, linearTrackColor: tile, circularTrackColor: Colors.transparent),
+    datePickerTheme: DatePickerThemeData(
+      backgroundColor: G.fundo2,
+      surfaceTintColor: Colors.transparent,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
+      todayBorder: BorderSide(color: G.texto),
+    ),
   );
 }

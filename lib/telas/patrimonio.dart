@@ -13,8 +13,8 @@ import '../tema.dart';
 import '../util/fmt.dart';
 import '../widgets/comum.dart';
 import 'inicio_site.dart';
-import '../widgets/cedula.dart';
 import '../widgets/site.dart';
+import '../widgets/minimal.dart';
 import '../widgets/movimento.dart';
 import '../widgets/largo.dart';
 import '../widgets/painel.dart';
@@ -61,7 +61,7 @@ class _TelaPatrimonioState extends State<TelaPatrimonio> {
     final topo = Padding(
       padding: largo ? const EdgeInsets.fromLTRB(28, 16, 20, 4) : const EdgeInsets.fromLTRB(18, 10, 6, 4),
       child: Row(children: [
-        Expanded(child: Text('Investimentos', maxLines: 1, style: TextStyle(fontFamily: S.fonteNum, fontSize: 24, fontWeight: FontWeight.w700, letterSpacing: -.4, color: S.ink))),
+        Expanded(child: Text('Investimentos', maxLines: 1, style: TextStyle(fontFamily: S.fonteNum, fontSize: 22, fontWeight: FontWeight.w600, letterSpacing: -.3, color: S.ink))),
         if (!c.vazia) _MenuInvest(temInvestidos: repo.investidos.isNotEmpty),
       ]),
     );
@@ -87,18 +87,19 @@ class _MenuInvest extends StatelessWidget {
             const SizedBox(width: 14),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-                Text(t, style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700, color: S.ink)),
-                Text(sub, style: TextStyle(fontSize: 12, color: S.muted, height: 1.3)),
+                Text(t, style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w600, color: S.ink)),
+                Text(sub, style: TextStyle(fontSize: 13, color: S.muted, height: 1.3)),
               ]),
             ),
           ]),
         );
     return PopupMenuButton<int>(
       tooltip: 'Mais opções',
-      icon: Icon(Icons.more_vert_rounded, color: S.ink2),
-      color: S.c('card'),
+      icon: Icon(Icons.more_horiz_rounded, color: S.ink),
+      style: IconButton.styleFrom(backgroundColor: S.tile, side: BorderSide(color: S.bordaTile), fixedSize: const Size(46, 46), shape: const CircleBorder()),
+      color: S.solido,
       surfaceTintColor: Colors.transparent,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20), side: BorderSide(color: S.bordaTile)),
       constraints: const BoxConstraints(minWidth: 270, maxWidth: 320),
       position: PopupMenuPosition.under,
       onSelected: (v) => switch (v) {
@@ -156,56 +157,43 @@ class _Principal extends StatelessWidget {
     final cAplic = coresComparacao(1).first;
     final pctTotal = c.investido > 0 ? c.rendeu / c.investido : null;
 
-    return ListView(padding: const EdgeInsets.fromLTRB(18, 8, 18, 110), children: [
-      // ---- quanto vale hoje
-      Text('Valor dos seus investimentos', style: TextStyle(fontSize: 13.5, color: S.ink2, fontWeight: FontWeight.w600)),
-      const SizedBox(height: 2),
-      FittedBox(
-        fit: BoxFit.scaleDown,
-        alignment: Alignment.centerLeft,
-        child: Text(brl(c.total), style: TextStyle(fontFamily: S.fonteNum, fontSize: 36, fontWeight: FontWeight.w800, letterSpacing: -.8, color: S.ink, height: 1.25)),
-      ),
-      const SizedBox(height: 4),
-      Text.rich(
-        TextSpan(children: [
-          TextSpan(text: c.rendeu >= 0 ? 'Rendeu ' : 'Perdeu '),
-          TextSpan(text: '${brl(c.rendeu, sinal: true)}${pctTotal != null ? ' (${pct(pctTotal, sinal: true)})' : ''}', style: TextStyle(fontWeight: FontWeight.w800, color: c.rendeu >= 0 ? S.pos : S.neg)),
-          TextSpan(text: ' sobre os ${brl(c.investido)} que você aplicou.'),
-        ]),
-        style: TextStyle(fontSize: 14, color: S.ink2, height: 1.45),
-      ),
-      const SizedBox(height: 4),
-      Text(
-        dias > 7 ? 'Último lançamento $quando, há $dias dias.' : 'Último lançamento $quando.',
-        style: TextStyle(fontSize: 12.5, color: dias > 7 ? S.second : S.muted, fontWeight: dias > 7 ? FontWeight.w700 : FontWeight.w500),
-      ),
-      const SizedBox(height: 16),
-      // ---- lançar
-      Material(
-        color: S.accent,
-        borderRadius: BorderRadius.circular(14),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(14),
-          onTap: () {
+    return ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 110), children: [
+      // ---- quanto vale hoje (cartão grafite, número grande) e o botão de lançar
+      Container(
+        decoration: S.caixa(),
+        padding: const EdgeInsets.fromLTRB(20, 20, 20, 20),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Text('Valor dos seus investimentos', style: TextStyle(fontSize: 17, color: S.muted)),
+          const SizedBox(height: 4),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(brl(c.total), style: TextStyle(fontFamily: S.fonteNum, fontSize: 48, fontWeight: FontWeight.w600, letterSpacing: -1.4, color: S.ink, height: 1.1)),
+          ),
+          const SizedBox(height: 8),
+          Text.rich(
+            TextSpan(children: [
+              TextSpan(text: c.rendeu >= 0 ? 'Rendeu ' : 'Perdeu '),
+              TextSpan(text: '${brl(c.rendeu, sinal: true)}${pctTotal != null ? ' (${pct(pctTotal, sinal: true)})' : ''}', style: TextStyle(fontWeight: FontWeight.w600, color: c.rendeu >= 0 ? S.pos : S.neg)),
+              TextSpan(text: ' sobre os ${brl(c.investido)} que você aplicou.'),
+            ]),
+            style: TextStyle(fontSize: 16, color: S.muted, height: 1.4),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            dias > 7 ? 'Último lançamento $quando, há $dias dias.' : 'Último lançamento $quando.',
+            style: TextStyle(fontSize: 15, color: dias > 7 ? S.second : S.muted, fontWeight: dias > 7 ? FontWeight.w600 : FontWeight.w400),
+          ),
+          const SizedBox(height: 18),
+          BotaoPilula('Lançar valores', icone: Ico.mais, onTap: () {
             HapticFeedback.selectionClick();
             abrirLancarValores(context);
-          },
-          child: const Padding(
-            padding: EdgeInsets.symmetric(vertical: 15),
-            child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-              Icon(Icons.add_rounded, color: Colors.white, size: 21),
-              SizedBox(width: 8),
-              Text('Lançar valores', style: TextStyle(color: Colors.white, fontSize: 15.5, fontWeight: FontWeight.w700)),
-            ]),
-          ),
-        ),
+          }),
+        ]),
       ),
       const SizedBox(height: 22),
       // ---- lista
-      Padding(
-        padding: const EdgeInsets.only(left: 2, bottom: 8),
-        child: Text('Seus investimentos', style: TextStyle(fontFamily: S.fonteNum, fontSize: 17, fontWeight: FontWeight.w700, color: S.ink)),
-      ),
+      const RotuloSecao('Seus investimentos'),
       CartaoSite(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
         child: Column(children: [
@@ -229,10 +217,7 @@ class _Principal extends StatelessWidget {
       // ---- evolução
       if (amostra.length >= 2) ...[
         const SizedBox(height: 22),
-        Padding(
-          padding: const EdgeInsets.only(left: 2, bottom: 8),
-          child: Text('Evolução', style: TextStyle(fontFamily: S.fonteNum, fontSize: 17, fontWeight: FontWeight.w700, color: S.ink)),
-        ),
+        const RotuloSecao('Evolução'),
         CartaoSite(
           padding: const EdgeInsets.fromLTRB(14, 14, 14, 12),
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -1585,15 +1570,14 @@ class _HeroPat extends StatelessWidget {
   const _HeroPat({required this.c, required this.emConta, required this.patrimonio, required this.pctInv, required this.irLancar});
   @override
   Widget build(BuildContext context) {
-    const br = Colors.white;
-    final cta = S.cta;
+    final br = S.ink;
     final ult = c.ultimo!;
     final emDia = ult.data == hojeIso();
     final conteudo = Padding(
           padding: const EdgeInsets.fromLTRB(12, 12, 12, 14),
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             Row(children: [
-              const Text('Investido', style: TextStyle(color: br, fontWeight: FontWeight.w600)),
+              Text('Investido', style: TextStyle(color: br, fontWeight: FontWeight.w600)),
               ValueListenableBuilder<bool>(
                 valueListenable: privacidade,
                 builder: (_, o, __) => GestureDetector(
@@ -1604,11 +1588,11 @@ class _HeroPat extends StatelessWidget {
               const Spacer(),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                decoration: BoxDecoration(color: const Color(0x29FFFFFF), borderRadius: BorderRadius.circular(99)),
+                decoration: BoxDecoration(color: S.tile, border: Border.all(color: S.bordaTile), borderRadius: BorderRadius.circular(99)),
                 child: Row(mainAxisSize: MainAxisSize.min, children: [
                   IconeSite(emDia ? Ico.certo : Ico.calendario, tam: 12, cor: br),
                   const SizedBox(width: 5),
-                  Text(emDia ? 'Atualizado hoje' : 'Atualizado em ${dataCurta(ult.data)}', style: const TextStyle(color: br, fontSize: 12.5, fontWeight: FontWeight.w700)),
+                  Text(emDia ? 'Atualizado hoje' : 'Atualizado em ${dataCurta(ult.data)}', style: TextStyle(color: br, fontSize: 12.5, fontWeight: FontWeight.w700)),
                 ]),
               ),
             ]),
@@ -1616,16 +1600,16 @@ class _HeroPat extends StatelessWidget {
             FittedBox(
               fit: BoxFit.scaleDown,
               alignment: Alignment.centerLeft,
-              child: Text(brl(c.total), style: const TextStyle(fontFamily: S.fonteNum, color: br, fontSize: 32, fontWeight: FontWeight.w800, letterSpacing: -.64, height: 1.5)),
+              child: Text(brl(c.total), style: TextStyle(fontFamily: S.fonteNum, color: br, fontSize: 32, fontWeight: FontWeight.w800, letterSpacing: -.64, height: 1.5)),
             ),
             // quanto rendeu desde o começo (o mais importante) e no último lançamento
             Text.rich(
               TextSpan(children: [
-                const TextSpan(text: 'Rendeu '),
+                TextSpan(text: 'Rendeu '),
                 TextSpan(text: '${brl(c.rendeu, sinal: true)}${c.investido > 0 ? ' (${pct(c.rendeu / c.investido, sinal: true)})' : ''}', style: const TextStyle(fontWeight: FontWeight.w800)),
                 TextSpan(text: ' sobre os ${brl(c.investido)} que você aplicou'),
               ]),
-              style: const TextStyle(color: br, fontSize: 13.5, height: 1.45),
+              style: TextStyle(color: br, fontSize: 13.5, height: 1.45),
             ),
             const SizedBox(height: 4),
             Text(
@@ -1636,7 +1620,7 @@ class _HeroPat extends StatelessWidget {
               const SizedBox(height: 16),
               Row(children: [
                 Expanded(child: Text('Patrimônio total', style: TextStyle(color: br.withValues(alpha: .85), fontSize: 12.5, fontWeight: FontWeight.w600))),
-                Text(brl(patrimonio), style: const TextStyle(color: br, fontSize: 14.5, fontWeight: FontWeight.w800)),
+                Text(brl(patrimonio), style: TextStyle(color: br, fontSize: 14.5, fontWeight: FontWeight.w800)),
               ]),
               const SizedBox(height: 8),
               ClipRRect(
@@ -1644,36 +1628,24 @@ class _HeroPat extends StatelessWidget {
                 child: SizedBox(
                   height: 6,
                   child: Stack(children: [
-                    const Positioned.fill(child: ColoredBox(color: Color(0x38FFFFFF))),
-                    Align(alignment: Alignment.centerLeft, child: FractionallySizedBox(widthFactor: pctInv.clamp(0, 1).toDouble(), heightFactor: 1, child: const ColoredBox(color: br))),
+                    Positioned.fill(child: ColoredBox(color: S.tile)),
+                    Align(alignment: Alignment.centerLeft, child: FractionallySizedBox(widthFactor: pctInv.clamp(0, 1).toDouble(), heightFactor: 1, child: ColoredBox(color: S.limao))),
                   ]),
                 ),
               ),
               const SizedBox(height: 6),
               Row(children: [
-                Expanded(child: Text('${pct(pctInv)} investido', style: const TextStyle(color: br, fontSize: 12))),
-                Text('${brl(emConta)} em conta (${pct(1 - pctInv)})', style: const TextStyle(color: br, fontSize: 12)),
+                Expanded(child: Text('${pct(pctInv)} investido', style: TextStyle(color: br, fontSize: 12))),
+                Text('${brl(emConta)} em conta (${pct(1 - pctInv)})', style: TextStyle(color: br, fontSize: 12)),
               ]),
             ],
           ]),
         );
-    if (S.vidro && S.escuro) {
-      return CedulaViva(raio: 24, cores: [S.c('hero'), S.c('hero-mid'), S.c('hero2')], corSombra: S.c('hero-mid'), child: conteudo);
-    }
     return Container(
       clipBehavior: Clip.antiAlias,
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(22),
-        gradient: S.vidro
-            ? LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [S.c('hero'), S.c('hero-mid'), S.c('hero2')], stops: const [0, .58, 1])
-            : LinearGradient(begin: const Alignment(-.55, -1), end: const Alignment(.55, 1), colors: [cta, Color.lerp(cta, Colors.black, .35)!]),
-        boxShadow: [BoxShadow(color: (S.vidro ? S.c('hero-mid') : cta).withValues(alpha: .5), blurRadius: 36, offset: const Offset(0, 18), spreadRadius: -18)],
-      ),
-      child: Stack(children: [
-        Positioned.fill(child: DecoratedBox(decoration: BoxDecoration(gradient: RadialGradient(center: const Alignment(1, -1), radius: 1.1, colors: [S.accent.withValues(alpha: .7), S.accent.withValues(alpha: 0)], stops: const [0, .6])))),
-        Positioned(right: -70, bottom: -110, child: Container(width: 260, height: 260, decoration: BoxDecoration(shape: BoxShape.circle, color: Colors.white.withValues(alpha: .05)))),
-        conteudo,
-      ]),
+      decoration: S.caixa(),
+      padding: const EdgeInsets.all(6),
+      child: conteudo,
     );
   }
 }

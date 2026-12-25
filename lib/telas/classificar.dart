@@ -231,7 +231,7 @@ class _FolhaClassificarState extends State<FolhaClassificar> {
             ChoiceChip(
               selected: p.chave == n.chave,
               label: Text(n.rotulo),
-              labelStyle: TextStyle(fontFamily: 'Manrope', fontWeight: FontWeight.w600, color: p.chave == n.chave ? G.tinta : G.texto2),
+              labelStyle: TextStyle(fontFamily: 'Outfit', fontWeight: FontWeight.w600, color: p.chave == n.chave ? G.tinta : G.texto2),
               onSelected: (_) => setState(() {
                 p.chave = n.chave;
                 if (p.auto || p.c.text.isEmpty) {

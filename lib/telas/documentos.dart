@@ -407,7 +407,7 @@ class _CampoBusca extends StatelessWidget {
           hintText: 'Buscar documento',
           prefixIcon: Padding(padding: const EdgeInsets.all(13), child: IconeSite(Ico.buscar, tam: 18, cor: S.muted)),
           suffixIcon: c.text.isEmpty ? null : IconButton(tooltip: 'Limpar', onPressed: c.clear, icon: Icon(Icons.close_rounded, color: S.muted, size: 20)),
-          fillColor: S.vidro ? S.caixinha : S.surface,
+          fillColor: S.caixinha,
           enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide(color: S.bordaCaixinha)),
         ),
       );
@@ -613,12 +613,12 @@ class _BotaoGrande extends StatelessWidget {
   const _BotaoGrande({required this.texto, this.icone, this.onTap, this.carregando = false});
   @override
   Widget build(BuildContext context) => SizedBox(
-        height: 52,
+        height: 56,
         child: Material(
           color: onTap == null && !carregando ? S.line : S.cta,
-          borderRadius: BorderRadius.circular(14),
+          shape: const StadiumBorder(),
           child: InkWell(
-            borderRadius: BorderRadius.circular(14),
+            customBorder: const StadiumBorder(),
             onTap: onTap,
             child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
               if (carregando)
@@ -626,7 +626,7 @@ class _BotaoGrande extends StatelessWidget {
               else if (icone != null)
                 IconeSite(icone!, tam: 19, cor: S.ctaInk),
               if (carregando || icone != null) const SizedBox(width: 10),
-              Text(texto, style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700, color: S.ctaInk)),
+              Text(texto, style: TextStyle(fontSize: 16.5, fontWeight: FontWeight.w600, color: S.ctaInk)),
             ]),
           ),
         ),

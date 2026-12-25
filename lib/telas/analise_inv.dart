@@ -197,7 +197,7 @@ class _SeletorPer extends StatelessWidget {
                   borderRadius: BorderRadius.circular(99),
                   boxShadow: v == valor ? [BoxShadow(color: Colors.black.withValues(alpha: .08), blurRadius: 6, offset: const Offset(0, 2))] : null,
                 ),
-                child: Text(t, textAlign: TextAlign.center, style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: v == valor ? S.ink : S.muted)),
+                child: Text(t, textAlign: TextAlign.center, style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: v == valor ? S.pilulaInk : S.muted)),
               ),
             ),
           ),
@@ -435,13 +435,13 @@ class _GraficoComparacao extends StatelessWidget {
                     s == ord.first
                         ? LineTooltipItem(
                             '${s.x.round() == 0 ? 'Início' : _mesAno(meses[s.x.round() - 1])}\n',
-                            TextStyle(color: S.solido, fontWeight: FontWeight.w700, fontSize: 12, fontFamily: 'Manrope'),
+                            TextStyle(color: S.solido, fontWeight: FontWeight.w700, fontSize: 12, fontFamily: 'Outfit'),
                             textAlign: TextAlign.left,
                             children: [
                               for (final t in ord)
                                 TextSpan(
                                   text: '${ordem[t.barIndex].nome}: ${_pct1(t.y / 100)}${t == ord.last ? '' : '\n'}',
-                                  style: TextStyle(color: S.solido.withValues(alpha: .92), fontWeight: FontWeight.w500, fontSize: 12, fontFamily: 'Manrope'),
+                                  style: TextStyle(color: S.solido.withValues(alpha: .92), fontWeight: FontWeight.w500, fontSize: 12, fontFamily: 'Outfit'),
                                 ),
                             ],
                           )
@@ -756,7 +756,7 @@ class _CardDiversificacaoState extends State<_CardDiversificacao> {
                     duration: const Duration(milliseconds: 180),
                     padding: const EdgeInsets.symmetric(vertical: 8),
                     decoration: BoxDecoration(color: widget.porClasse == v ? S.pilula : Colors.transparent, borderRadius: BorderRadius.circular(99)),
-                    child: Text(txt, textAlign: TextAlign.center, style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5, color: widget.porClasse == v ? S.ink : S.muted)),
+                    child: Text(txt, textAlign: TextAlign.center, style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5, color: widget.porClasse == v ? S.pilulaInk : S.muted)),
                   ),
                 ),
               ),

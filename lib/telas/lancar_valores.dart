@@ -1231,7 +1231,7 @@ class _SeletorPeriodo extends StatelessWidget {
                     borderRadius: BorderRadius.circular(99),
                     boxShadow: i == valor ? [BoxShadow(color: Colors.black.withValues(alpha: .08), blurRadius: 6, offset: const Offset(0, 2))] : null,
                   ),
-                  child: Text(nomes[i], textAlign: TextAlign.center, style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: i == valor ? S.ink : S.muted)),
+                  child: Text(nomes[i], textAlign: TextAlign.center, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: i == valor ? S.pilulaInk : S.muted)),
                 ),
               ),
             ),

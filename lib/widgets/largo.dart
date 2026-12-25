@@ -101,7 +101,7 @@ class MenuLateral extends StatelessWidget {
               foregroundColor: G.tinta,
               padding: const EdgeInsets.symmetric(vertical: 15),
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-              textStyle: const TextStyle(fontFamily: 'Manrope', fontWeight: FontWeight.w700, fontSize: 14),
+              textStyle: const TextStyle(fontFamily: 'Outfit', fontWeight: FontWeight.w700, fontSize: 14),
             ),
             icon: const Icon(Icons.add_rounded),
             label: const Text('Novo lançamento'),

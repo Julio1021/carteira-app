@@ -584,7 +584,7 @@ class _FormRendaState extends State<FormRenda> {
               selected: nomeC.text == p.nome,
               avatar: Icon(p.icone, size: 16, color: nomeC.text == p.nome ? G.tinta : G.lavanda),
               label: Text(p.nome),
-              labelStyle: TextStyle(fontFamily: 'Manrope', fontWeight: FontWeight.w600, color: nomeC.text == p.nome ? G.tinta : G.texto2),
+              labelStyle: TextStyle(fontFamily: 'Outfit', fontWeight: FontWeight.w600, color: nomeC.text == p.nome ? G.tinta : G.texto2),
               onSelected: (_) => _usarPreset(p),
             ),
         ]),

@@ -9,6 +9,7 @@ import '../dados/invest_pat.dart';
 import '../tema.dart';
 import '../util/fmt.dart';
 import '../widgets/comum.dart';
+import '../widgets/minimal.dart';
 import '../widgets/formulario.dart';
 import '../widgets/largo.dart';
 import '../widgets/movimento.dart';
@@ -368,25 +369,15 @@ class _FormLancState extends State<FormLanc> {
         padding: const EdgeInsets.fromLTRB(18, 0, 18, 18),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Row(children: [
-            Expanded(child: Text(editando ? 'Editar lançamento' : (invest ? 'Investido' : (entrada ? 'Nova entrada' : 'Novo gasto')), style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700))),
+            Expanded(child: Text(editando ? 'Editar lançamento' : (invest ? 'Investido' : (entrada ? 'Nova entrada' : 'Novo gasto')), style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w700, letterSpacing: -.4))),
             if (editando) IconButton(tooltip: 'Excluir', onPressed: _excluir, icon: Icon(Icons.delete_outline_rounded, color: G.neg)),
           ]),
           const SizedBox(height: 12),
-          SegmentedButton<String>(
-            segments: const [
-              ButtonSegment(value: 'gasto', label: Text('Gasto')),
-              ButtonSegment(value: 'entrada', label: Text('Entrada')),
-              ButtonSegment(value: 'invest', label: Text('Investido')),
-            ],
-            selected: {tipo},
-            showSelectedIcon: false,
-            style: SegmentedButton.styleFrom(
-              selectedBackgroundColor: G.branco,
-              selectedForegroundColor: G.tinta,
-              foregroundColor: G.texto2,
-              side: BorderSide(color: G.borda),
-            ),
-            onSelectionChanged: (s) => setState(() => tipo = s.first),
+          SegmentoMinimal<String>(
+            compacto: true,
+            opcoes: const [('gasto', 'Gasto'), ('entrada', 'Entrada'), ('invest', 'Investido')],
+            valor: tipo,
+            onMudar: (v) => setState(() => tipo = v),
           ),
           const SizedBox(height: 16),
           TextField(
@@ -394,7 +385,7 @@ class _FormLancState extends State<FormLanc> {
             focusNode: valorF,
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
             inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]'))],
-            style: TextStyle(fontSize: 34, fontWeight: FontWeight.w700, color: invest ? G.lavanda : (entrada ? G.pos : G.texto), letterSpacing: -1),
+            style: TextStyle(fontSize: 38, fontWeight: FontWeight.w600, color: invest ? G.lavanda : (entrada ? G.pos : G.texto), letterSpacing: -1.2),
             decoration: InputDecoration(prefixText: 'R\$ ', prefixStyle: TextStyle(fontSize: 22, color: G.apagado, fontWeight: FontWeight.w700), hintText: '0,00', errorText: erro),
             onChanged: (_) {
               if (erro != null) setState(() => erro = null);
@@ -428,7 +419,7 @@ class _FormLancState extends State<FormLanc> {
                 ChoiceChip(
                   selected: resgate == r,
                   label: Text(t),
-                  labelStyle: TextStyle(fontFamily: 'Manrope', fontWeight: FontWeight.w600, color: resgate == r ? G.tinta : G.texto2),
+                  labelStyle: TextStyle(fontFamily: 'Outfit', fontWeight: FontWeight.w600, color: resgate == r ? G.tinta : G.texto2),
                   onSelected: (_) => setState(() => resgate = r),
                 ),
             ]),
@@ -441,7 +432,7 @@ class _FormLancState extends State<FormLanc> {
                   ChoiceChip(
                     selected: ativo == a.id,
                     label: Text(a.nome),
-                    labelStyle: TextStyle(fontFamily: 'Manrope', fontWeight: FontWeight.w600, color: ativo == a.id ? G.tinta : G.texto2),
+                    labelStyle: TextStyle(fontFamily: 'Outfit', fontWeight: FontWeight.w600, color: ativo == a.id ? G.tinta : G.texto2),
                     onSelected: (v) => setState(() => ativo = v ? a.id : null),
                   ),
               ]),
@@ -478,7 +469,7 @@ class _FormLancState extends State<FormLanc> {
                 selected: c.id == catAtual,
                 avatar: Icon(c.icone, size: 16, color: c.id == catAtual ? G.tinta : c.cor),
                 label: Text(c.nome),
-                labelStyle: TextStyle(fontFamily: 'Manrope', fontWeight: FontWeight.w600, color: c.id == catAtual ? G.tinta : G.texto2),
+                labelStyle: TextStyle(fontFamily: 'Outfit', fontWeight: FontWeight.w600, color: c.id == catAtual ? G.tinta : G.texto2),
                 onSelected: (_) => setState(() {
                   if (entrada) {
                     catE = c.id;
@@ -499,7 +490,7 @@ class _FormLancState extends State<FormLanc> {
                 ChoiceChip(
                   selected: p == pag,
                   label: Text(p),
-                  labelStyle: TextStyle(fontFamily: 'Manrope', fontWeight: FontWeight.w600, color: p == pag ? G.tinta : G.texto2),
+                  labelStyle: TextStyle(fontFamily: 'Outfit', fontWeight: FontWeight.w600, color: p == pag ? G.tinta : G.texto2),
                   onSelected: (_) => setState(() => pag = p),
                 ),
             ]),
@@ -508,17 +499,17 @@ class _FormLancState extends State<FormLanc> {
           Text('Data', style: TextStyle(fontWeight: FontWeight.w600, color: G.texto2)),
           const SizedBox(height: 10),
           Wrap(spacing: 8, runSpacing: 8, children: [
-            ChoiceChip(selected: data == h, label: const Text('Hoje'), labelStyle: TextStyle(fontFamily: 'Manrope', fontWeight: FontWeight.w600, color: data == h ? G.tinta : G.texto2), onSelected: (_) => setState(() => data = h)),
+            ChoiceChip(selected: data == h, label: const Text('Hoje'), labelStyle: TextStyle(fontFamily: 'Outfit', fontWeight: FontWeight.w600, color: data == h ? G.tinta : G.texto2), onSelected: (_) => setState(() => data = h)),
             ChoiceChip(
                 selected: data == addDias(h, -1),
                 label: const Text('Ontem'),
-                labelStyle: TextStyle(fontFamily: 'Manrope', fontWeight: FontWeight.w600, color: data == addDias(h, -1) ? G.tinta : G.texto2),
+                labelStyle: TextStyle(fontFamily: 'Outfit', fontWeight: FontWeight.w600, color: data == addDias(h, -1) ? G.tinta : G.texto2),
                 onSelected: (_) => setState(() => data = addDias(h, -1))),
             ChoiceChip(
               selected: data != h && data != addDias(h, -1),
               avatar: Icon(Icons.calendar_month_rounded, size: 16, color: data != h && data != addDias(h, -1) ? G.tinta : G.texto2),
               label: Text(data != h && data != addDias(h, -1) ? dataBr(data) : 'Outra data'),
-              labelStyle: TextStyle(fontFamily: 'Manrope', fontWeight: FontWeight.w600, color: data != h && data != addDias(h, -1) ? G.tinta : G.texto2),
+              labelStyle: TextStyle(fontFamily: 'Outfit', fontWeight: FontWeight.w600, color: data != h && data != addDias(h, -1) ? G.tinta : G.texto2),
               onSelected: (_) => _escolherData(),
             ),
           ]),

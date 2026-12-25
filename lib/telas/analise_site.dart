@@ -281,7 +281,7 @@ class _Blocos extends StatelessWidget {
                 child: r.width < 34 || r.height < 26
                     ? null
                     : DefaultTextStyle(
-                        style: const TextStyle(color: Colors.white, fontFamily: 'Manrope'),
+                        style: const TextStyle(color: Colors.white, fontFamily: 'Outfit'),
                         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                           if (r.height > 70) Text(catGasto(e.key).nome, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
                           Text(_pct(e.value / total), maxLines: 1, overflow: TextOverflow.clip, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800)),

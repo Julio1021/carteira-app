@@ -9,7 +9,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../dados/patrimonio.dart';
 import '../tema.dart';
 import '../widgets/site.dart';
-import '../widgets/vidro.dart';
+import '../widgets/minimal.dart';
 import '../util/fmt.dart';
 import '../widgets/comum.dart';
 
@@ -117,7 +117,7 @@ class _AberturaState extends State<Abertura> with SingleTickerProviderStateMixin
               child: Opacity(
                 opacity: 1 - fase(.82, 1),
                 // no vidro, a própria aurora por trás da carteira
-                child: S.vidro ? const FundoVidro(child: SizedBox.expand()) : ColoredBox(color: G.fundo),
+                child: const FundoMinimal(child: SizedBox.expand()),
               ),
             ),
             Positioned.fromRect(

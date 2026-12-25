@@ -37,35 +37,17 @@ flutter:
   assets:
     - assets/icone.png
   fonts:
-    - family: Manrope
+    # Outfit (Google Fonts, licença OFL em assets/fonts/Outfit-OFL.txt)
+    - family: Outfit
       fonts:
-        - asset: assets/fonts/Manrope-400.ttf
-        - asset: assets/fonts/Manrope-500.ttf
+        - asset: assets/fonts/Outfit-400.ttf
+        - asset: assets/fonts/Outfit-500.ttf
           weight: 500
-        - asset: assets/fonts/Manrope-600.ttf
+        - asset: assets/fonts/Outfit-600.ttf
           weight: 600
-        - asset: assets/fonts/Manrope-700.ttf
+        - asset: assets/fonts/Outfit-700.ttf
           weight: 700
-        - asset: assets/fonts/Manrope-800.ttf
-          weight: 800
-    - family: Bricolage
-      fonts:
-        - asset: assets/fonts/Bricolage-500.ttf
-          weight: 500
-        - asset: assets/fonts/Bricolage-700.ttf
-          weight: 700
-        - asset: assets/fonts/Bricolage-800.ttf
-          weight: 800
-    - family: Jakarta
-      fonts:
-        - asset: assets/fonts/Jakarta-400.ttf
-        - asset: assets/fonts/Jakarta-500.ttf
-          weight: 500
-        - asset: assets/fonts/Jakarta-600.ttf
-          weight: 600
-        - asset: assets/fonts/Jakarta-700.ttf
-          weight: 700
-        - asset: assets/fonts/Jakarta-800.ttf
+        - asset: assets/fonts/Outfit-800.ttf
           weight: 800
 
 flutter_launcher_icons:
@@ -78,5 +60,5 @@ flutter_launcher_icons:
   web:
     generate: true
     image_path: "assets/icone.png"
-    background_color: "#101119"
-    theme_color: "#101119"
+    background_color: "#131416"
+    theme_color: "#131416"

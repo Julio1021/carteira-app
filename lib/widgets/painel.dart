@@ -89,8 +89,8 @@ class Segmentos extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.all(3),
-      decoration: BoxDecoration(color: G.abasFundo, borderRadius: BorderRadius.circular(14)),
+      padding: const EdgeInsets.all(5),
+      decoration: BoxDecoration(color: G.abasFundo, borderRadius: BorderRadius.circular(99), border: Border.all(color: G.borda)),
       child: Row(children: [
         for (var i = 0; i < nomes.length; i++)
           Expanded(
@@ -105,10 +105,10 @@ class Segmentos extends StatelessWidget {
               child: AnimatedContainer(
                 duration: const Duration(milliseconds: 220),
                 curve: Curves.easeOutCubic,
-                padding: const EdgeInsets.symmetric(vertical: 9),
-                decoration: BoxDecoration(color: sel == i ? G.branco : Colors.transparent, borderRadius: BorderRadius.circular(11)),
+                padding: const EdgeInsets.symmetric(vertical: 12),
+                decoration: BoxDecoration(color: sel == i ? G.branco : Colors.transparent, borderRadius: BorderRadius.circular(99)),
                 child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                  Flexible(child: Text(nomes[i], maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontWeight: FontWeight.w700, fontSize: 12.5, color: sel == i ? G.tinta : G.texto2))),
+                  Flexible(child: Text(nomes[i], maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontWeight: sel == i ? FontWeight.w600 : FontWeight.w500, fontSize: 14.5, color: sel == i ? G.tinta : G.texto2))),
                   if (marcas != null && i < marcas!.length && marcas![i] != null) ...[
                     const SizedBox(width: 5),
                     Container(

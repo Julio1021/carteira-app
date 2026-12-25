@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'site.dart';
-import 'vidro.dart';
+import 'minimal.dart';
 
 import '../dados/categorias.dart';
 import '../dados/repo.dart';
@@ -17,36 +17,28 @@ class RepoScope extends InheritedNotifier<Repo> {
   static Repo ler(BuildContext c) => (c.getElementForInheritedWidgetOfExactType<RepoScope>()!.widget as RepoScope).notifier!;
 }
 
-/// Cartão com efeito de vidro.
+/// Cartão do visual Minimal (grafite, cantos bem redondos, borda fininha).
 class Cartao extends StatelessWidget {
   final Widget child;
   final EdgeInsetsGeometry padding;
   final Gradient? gradiente;
   final double raio;
   final VoidCallback? onTap;
-  const Cartao({super.key, required this.child, this.padding = const EdgeInsets.all(16), this.gradiente, this.raio = 20, this.onTap});
+  const Cartao({super.key, required this.child, this.padding = const EdgeInsets.all(18), this.gradiente, this.raio = 20, this.onTap});
 
   @override
   Widget build(BuildContext context) {
-    // igual ao .card do site: superfície, borda clara, cantos de 18 e sombra leve
-    final r = BorderRadius.circular(raio == 20 ? 18 : raio);
-    final vidro = S.vidro && gradiente == null;
-    Widget caixa = DecoratedBox(
-      decoration: vidro
+    // raio 20 é o padrão antigo: vira o canto do visual Minimal
+    final r = BorderRadius.circular(raio == 20 ? S.raio : raio);
+    final caixa = DecoratedBox(
+      decoration: gradiente == null
           ? S.caixa(raio: r.topLeft.x)
-          : BoxDecoration(
-              color: gradiente == null ? S.c('card') : null,
-              gradient: gradiente,
-              borderRadius: r,
-              border: Border.all(color: S.bordaCartao),
-              boxShadow: gradiente == null && !S.escuro ? S.sombraCartao : null,
-            ),
+          : BoxDecoration(gradient: gradiente, borderRadius: r, border: Border.all(color: S.bordaCartao)),
       child: Material(
         type: MaterialType.transparency,
         child: InkWell(borderRadius: r, onTap: onTap, child: Padding(padding: padding, child: _DentroDeCartao(child: child))),
       ),
     );
-    if (vidro) caixa = SombraFora(raio: r.topLeft.x, child: caixa);
     return onTap == null ? caixa : Toque(escala: .99, child: caixa);
   }
 }
@@ -65,15 +57,15 @@ class CabecalhoCartao extends StatelessWidget {
       child: Row(children: [
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(titulo, style: TextStyle(fontFamily: S.fonteNum, fontSize: 16.5, fontWeight: FontWeight.w700, letterSpacing: -.08, color: S.ink)),
-            if (sub != null) Padding(padding: const EdgeInsets.only(top: 2), child: Text(sub!, style: TextStyle(color: S.muted, fontSize: 12.5, height: 1.4))),
+            Text(titulo, style: TextStyle(fontFamily: S.fonteNum, fontSize: 19, fontWeight: FontWeight.w600, letterSpacing: -.2, color: S.ink)),
+            if (sub != null) Padding(padding: const EdgeInsets.only(top: 3), child: Text(sub!, style: TextStyle(color: S.muted, fontSize: 14, height: 1.4))),
           ]),
         ),
         if (acao != null)
           TextButton(
             onPressed: onAcao,
-            style: TextButton.styleFrom(foregroundColor: G.lavanda, minimumSize: const Size(10, 30), padding: const EdgeInsets.symmetric(horizontal: 6), visualDensity: VisualDensity.compact),
-            child: Text(acao!, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+            style: TextButton.styleFrom(foregroundColor: S.ink2, minimumSize: const Size(10, 30), padding: const EdgeInsets.symmetric(horizontal: 6), visualDensity: VisualDensity.compact),
+            child: Text(acao!, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
           ),
       ]),
     );
@@ -131,17 +123,17 @@ class LinhaLanc extends StatelessWidget {
           const SizedBox(width: 13),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(l.desc, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14)),
+              Text(l.desc, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w500, fontSize: 16)),
               const SizedBox(height: 2),
-              Text(sub, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(color: G.apagado, fontSize: 12.5)),
+              Text(sub, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(color: G.apagado, fontSize: 13.5)),
             ]),
           ),
           const SizedBox(width: 10),
           Text(
             inv != null ? '${inv.resgate ? '←' : '→'} ${brl(l.valor)}' : (l.ehEntrada ? brl(l.valor, sinal: true) : brl(-l.valor)),
             style: TextStyle(
-              fontWeight: FontWeight.w700,
-              fontSize: 14,
+              fontWeight: FontWeight.w600,
+              fontSize: 16,
               color: inv != null ? G.lavanda : (entreContas ? G.apagado : (l.ehEntrada ? G.pos : G.texto)),
               fontFeatures: const [FontFeature.tabularFigures()],
             ),
@@ -168,43 +160,22 @@ class CaixaLista extends StatelessWidget {
       ],
     ]);
     if (plana) return col;
-    final caixa = Container(
-      decoration: S.caixa(),
+    return Container(
+      decoration: S.caixa(raio: 24),
       clipBehavior: Clip.antiAlias,
       child: col,
     );
-    return S.vidro ? SombraFora(raio: 18, child: caixa) : caixa;
   }
 }
 
-/// Seletor de mês: ‹ Novembro 2026 ›
+/// Seletor de mês: ‹ Novembro 2026 › (botões redondos e o mês grande).
 class SeletorMes extends StatelessWidget {
   final String ym;
   final ValueChanged<String> onMudar;
   final bool escuro;
   const SeletorMes({super.key, required this.ym, required this.onMudar, this.escuro = false});
   @override
-  Widget build(BuildContext context) {
-    Widget seta(IconData i, int n, String rotulo) => IconButton(
-          tooltip: rotulo,
-          onPressed: () => onMudar(ymAdd(ym, n)),
-          style: IconButton.styleFrom(backgroundColor: escuro ? const Color(0x14FFFFFF) : G.v(0x14), side: BorderSide(color: escuro ? GE.borda : G.borda)),
-          icon: Icon(i, size: 20),
-        );
-    return Row(children: [
-      seta(Icons.chevron_left_rounded, -1, 'Mês anterior'),
-      Expanded(
-        child: GestureDetector(
-          onTap: ym == ymDe(hojeIso()) ? null : () => onMudar(ymDe(hojeIso())),
-          child: Column(children: [
-            Text(mesLongo(ym), textAlign: TextAlign.center, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
-            if (ym != ymDe(hojeIso())) Text('toque para voltar ao mês atual', style: TextStyle(fontSize: 11, color: escuro ? GE.apagado : G.apagado)),
-          ]),
-        ),
-      ),
-      seta(Icons.chevron_right_rounded, 1, 'Próximo mês'),
-    ]);
-  }
+  Widget build(BuildContext context) => TrocaMesMinimal(ym: ym, onMes: onMudar, compacto: true);
 }
 
 /// Barra de progresso fininha.

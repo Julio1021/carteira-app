@@ -13,6 +13,7 @@ import 'analise.dart';
 import 'lancar.dart';
 import 'inicio_site.dart';
 import '../widgets/site.dart';
+import '../widgets/minimal.dart';
 
 class TelaExtrato extends StatefulWidget {
   final String ym;
@@ -238,32 +239,9 @@ class _TelaExtratoState extends State<TelaExtrato> {
     final totalFiltro = filtro == 'investido' ? lista.fold<double>(0, (a, l) => a + l.i!.liquido) : lista.fold<double>(0, (a, l) => a + l.efeito);
     final catsDoMes = r.porCategoria.keys.toList()..sort((a, b) => (r.porCategoria[b] ?? 0).compareTo(r.porCategoria[a] ?? 0));
 
-    Widget aba(bool v, String t) => Expanded(
-          child: InkWell(
-            onTap: () => setState(() => analise = v),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 12),
-              child: Text(t, textAlign: TextAlign.center, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: analise == v ? S.ink : S.ink2)),
-            ),
-          ),
-        );
     Widget pilula(String t, bool on, VoidCallback onTap, {Color? ponto, bool origem = false}) => Padding(
-          padding: const EdgeInsets.only(right: 6),
-          child: Material(
-            color: on ? S.accentSoft : S.surface,
-            shape: StadiumBorder(side: BorderSide(color: on ? (origem ? S.accent : S.accent.withValues(alpha: .35)) : S.line)),
-            child: InkWell(
-              customBorder: const StadiumBorder(),
-              onTap: onTap,
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
-                child: Row(mainAxisSize: MainAxisSize.min, children: [
-                  if (ponto != null) ...[Container(width: 9, height: 9, decoration: BoxDecoration(color: ponto, shape: BoxShape.circle)), const SizedBox(width: 6)],
-                  Text(t, style: TextStyle(fontSize: 13, fontWeight: origem ? FontWeight.w600 : FontWeight.w700, color: on ? (origem ? S.ink : S.accent) : S.ink2)),
-                ]),
-              ),
-            ),
-          ),
+          padding: const EdgeInsets.only(right: 8),
+          child: ChipMinimal(texto: t, on: on, onTap: onTap, ponto: ponto),
         );
     // contas e cartões, como no site (Todas · Banco Inter · Nubank)
     final origens = <(String, String, Color?)>[
@@ -284,23 +262,11 @@ class _TelaExtratoState extends State<TelaExtrato> {
                 filtro = 'saidas';
               })),
           const SizedBox(height: 18),
-          const SizedBox(height: 18),
-          // abas com o tracinho embaixo da escolhida
-          Container(
-            color: S.vidro ? Colors.transparent : S.bg.withValues(alpha: .82),
-            padding: const EdgeInsets.symmetric(horizontal: 4),
-            child: Column(children: [
-              Row(children: [aba(false, 'Lançamentos'), const SizedBox(width: 2), aba(true, 'Análise')]),
-              AnimatedAlign(
-                duration: const Duration(milliseconds: 220),
-                curve: Curves.easeOutCubic,
-                alignment: analise ? Alignment.centerRight : Alignment.centerLeft,
-                child: FractionallySizedBox(
-                  widthFactor: .5,
-                  child: Container(height: 3, decoration: BoxDecoration(color: S.accent, borderRadius: const BorderRadius.vertical(top: Radius.circular(3)))),
-                ),
-              ),
-            ]),
+          // Lançamentos | Análise: seletor em pílula
+          SegmentoMinimal<bool>(
+            opcoes: const [(false, 'Lançamentos'), (true, 'Análise')],
+            valor: analise,
+            onMudar: (v) => setState(() => analise = v),
           ),
           const SizedBox(height: 18),
           if (analise)
@@ -335,9 +301,9 @@ class _TelaExtratoState extends State<TelaExtrato> {
             Row(children: [
               Expanded(
                 child: Container(
-                  height: 46,
-                  padding: const EdgeInsets.symmetric(horizontal: 12),
-                  decoration: BoxDecoration(color: S.caixinha, borderRadius: BorderRadius.circular(12), border: Border.all(color: S.bordaCaixinha)),
+                  height: 54,
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  decoration: BoxDecoration(color: S.caixinha, borderRadius: BorderRadius.circular(18), border: Border.all(color: S.bordaCaixinha)),
                   child: Row(children: [
                     IconeSite(Ico.buscar, tam: 18, cor: S.muted),
                     const SizedBox(width: 8),
@@ -365,12 +331,12 @@ class _TelaExtratoState extends State<TelaExtrato> {
               const SizedBox(width: 8),
               Material(
                 color: nFiltros > 0 ? S.accentSoft : S.caixinha,
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12), side: BorderSide(color: nFiltros > 0 ? S.accent : S.bordaCaixinha)),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18), side: BorderSide(color: nFiltros > 0 ? S.accent : S.bordaCaixinha)),
                 child: InkWell(
-                  borderRadius: BorderRadius.circular(12),
+                  borderRadius: BorderRadius.circular(18),
                   onTap: () => _filtros(context, catsDoMes, origens),
                   child: SizedBox(
-                    height: 46,
+                    height: 54,
                     child: Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 14),
                       child: Row(children: [

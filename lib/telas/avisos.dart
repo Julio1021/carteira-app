@@ -7,6 +7,7 @@ import '../util/fmt.dart';
 import '../widgets/comum.dart';
 import '../widgets/formulario.dart';
 import '../widgets/site.dart';
+import '../widgets/minimal.dart';
 import '../widgets/vidro.dart';
 import 'busca.dart';
 import 'conferir.dart';
@@ -20,34 +21,12 @@ class BotaoAvisos extends StatelessWidget {
   Widget build(BuildContext context) {
     final repo = RepoScope.of(context);
     final ps = pendencias(repo).where((p) => p.tipo != 'aviso').toList();
-    final grave = ps.any((p) => p.sev >= 3);
-    return Stack(clipBehavior: Clip.none, children: [
-      IconButton(
-        tooltip: 'Para conferir',
-        onPressed: () => abrirConferir(context, verCategoria: verCategoria),
-        style: IconButton.styleFrom(
-          foregroundColor: G.texto2,
-          shape: const CircleBorder(),
-          fixedSize: const Size(42, 42),
-          minimumSize: const Size(42, 42),
-          padding: EdgeInsets.zero,
-          elevation: 0,
-          shadowColor: Colors.transparent,
-        ),
-        icon: Icon(ps.isEmpty ? Icons.notifications_none_rounded : Icons.notifications_active_outlined, color: grave ? G.negTexto : G.texto),
-      ),
-      if (ps.isNotEmpty)
-        Positioned(
-          right: -2,
-          top: -2,
-          child: Container(
-            constraints: const BoxConstraints(minWidth: 20),
-            padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
-            decoration: BoxDecoration(color: grave ? G.neg : G.lavanda, borderRadius: BorderRadius.circular(99), border: Border.all(color: G.fundo, width: 2)),
-            child: Text('${ps.length}', textAlign: TextAlign.center, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: Colors.white)),
-          ),
-        ),
-    ]);
+    return BotaoRedondo(
+      icone: IcoM.sino,
+      tooltip: ps.isEmpty ? 'Para conferir' : 'Para conferir: ${ps.length}',
+      badge: ps.length,
+      onTap: () => abrirConferir(context, verCategoria: verCategoria),
+    );
   }
 }
 

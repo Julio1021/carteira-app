@@ -232,7 +232,7 @@ class _TanquePainter extends CustomPainter {
         canvas.drawLine(Offset(x, y), Offset(math.min(x + 4, size.width + 6), y), tinta);
       }
       final tp = TextPainter(
-        text: TextSpan(text: 'hoje', style: TextStyle(fontFamily: 'Manrope', fontSize: 10, fontWeight: FontWeight.w800, color: texto)),
+        text: TextSpan(text: 'hoje', style: TextStyle(fontFamily: 'Outfit', fontSize: 10, fontWeight: FontWeight.w800, color: texto)),
         textDirection: TextDirection.ltr,
       )..layout();
       tp.paint(canvas, Offset(size.width + 8, y - tp.height / 2));
@@ -499,7 +499,7 @@ class _VelPainter extends CustomPainter {
     }
     // "devagar" e "rápido" nas pontas
     void rot(String t, double x) {
-      final tp = TextPainter(text: TextSpan(text: t, style: TextStyle(fontFamily: 'Manrope', fontSize: 11.5, color: texto, fontWeight: FontWeight.w600)), textDirection: TextDirection.ltr)..layout();
+      final tp = TextPainter(text: TextSpan(text: t, style: TextStyle(fontFamily: 'Outfit', fontSize: 11.5, color: texto, fontWeight: FontWeight.w600)), textDirection: TextDirection.ltr)..layout();
       tp.paint(canvas, Offset(x - tp.width / 2, cy + 6));
     }
 
@@ -669,7 +669,7 @@ class _TuboPainter extends CustomPainter {
       canvas.drawLine(Offset(x, y1 + 4), Offset(x, y1 + (q == .5 || q == 0 || q == 1 ? 10 : 7)), Paint()
         ..color = texto
         ..strokeWidth = 1.5);
-      final tp = TextPainter(text: TextSpan(text: _mil(limite * q), style: TextStyle(fontFamily: 'Manrope', fontSize: 10.5, color: texto)), textDirection: TextDirection.ltr)..layout();
+      final tp = TextPainter(text: TextSpan(text: _mil(limite * q), style: TextStyle(fontFamily: 'Outfit', fontSize: 10.5, color: texto)), textDirection: TextDirection.ltr)..layout();
       tp.paint(canvas, Offset((x - tp.width / 2).clamp(0, w - tp.width), y1 + 13));
     }
     // marca de hoje
@@ -686,12 +686,12 @@ class _TuboPainter extends CustomPainter {
         ..lineTo(xh + 5, y0 - 9)
         ..lineTo(xh, y0 - 2)
         ..close(), Paint()..color = tinta);
-      final tp = TextPainter(text: TextSpan(text: rotuloHoje, style: TextStyle(fontFamily: 'Manrope', fontSize: 11, fontWeight: FontWeight.w800, color: tinta)), textDirection: TextDirection.ltr)..layout();
+      final tp = TextPainter(text: TextSpan(text: rotuloHoje, style: TextStyle(fontFamily: 'Outfit', fontSize: 11, fontWeight: FontWeight.w800, color: tinta)), textDirection: TextDirection.ltr)..layout();
       tp.paint(canvas, Offset((xh - tp.width / 2).clamp(0, w - tp.width), y0 - 22));
     }
     // selo com a % que acompanha a ponta da água
     final pct = '${(uso * 100).round()}%';
-    final tp = TextPainter(text: TextSpan(text: pct, style: TextStyle(fontFamily: 'Bricolage', fontSize: 15, fontWeight: FontWeight.w800, color: escuro)), textDirection: TextDirection.ltr)..layout();
+    final tp = TextPainter(text: TextSpan(text: pct, style: TextStyle(fontFamily: 'Outfit', fontSize: 15, fontWeight: FontWeight.w800, color: escuro)), textDirection: TextDirection.ltr)..layout();
     final sw = tp.width + 16;
     var sx = (xe - sw - 10).clamp(x0 + 6, x1 - sw - 6).toDouble();
     if (xe - x0 < sw + 22) sx = (xe + 8).clamp(x0 + 6, x1 - sw - 6).toDouble();

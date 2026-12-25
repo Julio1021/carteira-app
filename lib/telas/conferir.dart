@@ -229,22 +229,22 @@ class ConferirSite extends StatelessWidget {
       padding: const EdgeInsets.only(top: 12),
       child: CartaoSite(
         onTap: () => abrirConferir(context, verCategoria: verCategoria),
-        padding: const EdgeInsets.all(14),
+        padding: const EdgeInsets.all(18),
         child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Balanca(
             ligado: transf,
             child: Container(
-              width: 42,
-              height: 42,
-              decoration: BoxDecoration(color: cor, borderRadius: BorderRadius.circular(13)),
+              width: 50,
+              height: 50,
+              decoration: BoxDecoration(color: cor, borderRadius: BorderRadius.circular(15), boxShadow: [BoxShadow(color: cor.withValues(alpha: .4), blurRadius: 16, offset: const Offset(0, 6), spreadRadius: -4)]),
               alignment: Alignment.center,
-              child: Text('${ps.length}', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: Colors.white)),
+              child: Text('${ps.length}', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700, color: urgente ? Colors.white : S.c('accent-ink'))),
             ),
           ),
           const SizedBox(width: 12),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(ps.length == 1 ? '1 coisa para conferir' : '${ps.length} coisas para conferir', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: S.ink, height: 1.3)),
+              Text(ps.length == 1 ? '1 coisa para conferir' : '${ps.length} coisas para conferir', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600, color: S.ink, height: 1.3)),
               const SizedBox(height: 4),
               for (final p in ps.take(3))
                 Padding(
@@ -252,10 +252,10 @@ class ConferirSite extends StatelessWidget {
                   child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Padding(padding: const EdgeInsets.only(top: 6), child: Container(width: 5, height: 5, decoration: BoxDecoration(color: S.muted, shape: BoxShape.circle))),
                     const SizedBox(width: 7),
-                    Expanded(child: Text(p.titulo, style: TextStyle(fontSize: 12.5, color: S.ink2, height: 1.4))),
+                    Expanded(child: Text(p.titulo, style: TextStyle(fontSize: 14.5, color: S.muted, height: 1.4))),
                   ]),
                 ),
-              if (ps.length > 3) Padding(padding: const EdgeInsets.only(top: 2), child: Text('e mais ${ps.length - 3}', style: TextStyle(fontSize: 12.5, color: S.muted))),
+              if (ps.length > 3) Padding(padding: const EdgeInsets.only(top: 2), child: Text('e mais ${ps.length - 3}', style: TextStyle(fontSize: 14, color: S.muted))),
             ]),
           ),
           const SizedBox(width: 6),

@@ -92,7 +92,10 @@ jobs:
           tirar v9-ativo "&tela=ativo" 1900
           tirar v10-cartoes "&tela=cartoes" 2600
           tirar v11-ajustes "&tela=ajustes" 2600
-          for tm in linho claro esmeralda escuro oceano; do tirar "t-$tm" "&tema=$tm" 2000; done
+          tirar t-claro-inicio "&tema=minimal-claro" 2000
+          tirar t-claro-lanc "&tema=minimal-claro&aba=1" 1700
+          tirar t-claro-invest "&tema=minimal-claro&aba=3" 1700
+          tirar v12-menu "&tela=menu-site" 1700
           tirar w1-inicio "" 1000 1440 1
           tirar w2-lanc "&aba=1" 1000 1440 1
       - name: Guardar APK

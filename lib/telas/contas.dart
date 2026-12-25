@@ -233,7 +233,7 @@ class LinhaConta extends StatelessWidget {
                 const SizedBox(width: 8),
                 TextButton(
                   onPressed: () => repo.salvar(docRejeitar(i, i.sug!.id)),
-                  style: TextButton.styleFrom(foregroundColor: S.ink, textStyle: const TextStyle(fontFamily: 'Manrope', fontSize: 12, fontWeight: FontWeight.w700)),
+                  style: TextButton.styleFrom(foregroundColor: S.ink, textStyle: const TextStyle(fontFamily: 'Outfit', fontSize: 12, fontWeight: FontWeight.w700)),
                   child: const Text('Não'),
                 ),
               ]),

@@ -7,12 +7,12 @@ import 'package:flutter/services.dart';
 
 import '../dados/drive.dart';
 import '../tema.dart';
-import '../tema_site.dart';
 import '../tela_cheia.dart';
 import 'abertura.dart';
 import '../widgets/movimento.dart';
 import '../widgets/comum.dart';
 import '../widgets/site.dart';
+import '../widgets/minimal.dart';
 import '../widgets/formulario.dart';
 import 'importar.dart';
 import 'inicio_nuvem.dart';
@@ -156,160 +156,19 @@ class _Aparencia extends StatelessWidget {
     return ValueListenableBuilder<String>(
       valueListenable: aparencia,
       builder: (context, modo, _) {
-        final atual = temaSite(modo);
-        final texto = atual == null ? '' : '${atual.nome} · ${atual.tipo}.${atual.vidro ? ' Feito para o app, com efeito de vidro.' : ' Os mesmos temas do site.'}';
-        final temas = <_MiniTema>[
-          for (final t in temasSite)
-            _MiniTema(t.id, t.nome,
-                fundo: t['bg'],
-                cartao: t['surface'],
-                hero: gradienteHero(t),
-                destaque: t['accent'],
-                linha: t['line'],
-                nav: t['surface']),
-        ];
+        final claro = modo == 'minimal-claro';
         return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            clipBehavior: Clip.none,
-            child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              for (var i = 0; i < temas.length; i++) ...[
-                if (i > 0) const SizedBox(width: 10),
-                _CartaoTema(temas[i], ligado: modo == temas[i].id),
-              ],
-            ]),
+          SegmentoMinimal<String>(
+            opcoes: const [('minimal', 'Escuro'), ('minimal-claro', 'Claro')],
+            valor: claro ? 'minimal-claro' : 'minimal',
+            onMudar: (v) => definirAparencia(v),
           ),
           Padding(
-            padding: const EdgeInsets.fromLTRB(4, 10, 4, 0),
-            child: Text(texto, style: TextStyle(color: G.apagado, fontSize: 12.5)),
+            padding: const EdgeInsets.fromLTRB(6, 10, 6, 0),
+            child: Text(claro ? 'Claro: fundo cinza bem clarinho e cartões brancos.' : 'Escuro: quase preto, cartões grafite e detalhes em verde-limão.', style: TextStyle(color: G.apagado, fontSize: 14)),
           ),
         ]);
       },
-    );
-  }
-}
-
-class _MiniTema {
-  final String id, nome;
-  final Color fundo, cartao, destaque, linha;
-  final Color? fundoB, cartaoB; // segunda metade (Automático)
-  final Gradient hero;
-  final bool novo;
-  final Color? nav; // menu escuro flutuante (Nuvem)
-  const _MiniTema(this.id, this.nome, {required this.fundo, required this.cartao, required this.hero, required this.destaque, required this.linha, this.fundoB, this.cartaoB, this.novo = false, this.nav});
-}
-
-/// Miniatura de uma tela do app com as cores do tema.
-class _CartaoTema extends StatelessWidget {
-  final _MiniTema t;
-  final bool ligado;
-  const _CartaoTema(this.t, {required this.ligado});
-  @override
-  Widget build(BuildContext context) {
-    Widget tela(Color fundo, Color cartao) => Container(
-          color: fundo,
-          padding: const EdgeInsets.fromLTRB(7, 8, 7, 0),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            Container(
-              height: 40,
-              decoration: BoxDecoration(gradient: t.hero, borderRadius: BorderRadius.circular(8)),
-              padding: const EdgeInsets.all(6),
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Container(width: 22, height: 4, decoration: BoxDecoration(color: const Color(0x99FFFFFF), borderRadius: BorderRadius.circular(2))),
-                const SizedBox(height: 5),
-                Container(width: 46, height: 8, decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(3))),
-              ]),
-            ),
-            const SizedBox(height: 6),
-            for (var k = 0; k < 2; k++)
-              Container(
-                height: 17,
-                margin: const EdgeInsets.only(bottom: 5),
-                padding: const EdgeInsets.symmetric(horizontal: 5),
-                decoration: BoxDecoration(color: cartao, borderRadius: BorderRadius.circular(6)),
-                child: Row(children: [
-                  Container(width: 8, height: 8, decoration: BoxDecoration(color: k == 0 ? t.destaque : t.linha, borderRadius: BorderRadius.circular(3))),
-                  const SizedBox(width: 5),
-                  Expanded(child: Align(alignment: Alignment.centerLeft, child: Container(width: k == 0 ? 30 : 22, height: 4, decoration: BoxDecoration(color: t.linha, borderRadius: BorderRadius.circular(2))))),
-                ]),
-              ),
-            const Spacer(),
-            Align(
-              alignment: Alignment.bottomCenter,
-              child: t.nav != null
-                  ? Container(
-                      width: 52,
-                      height: 14,
-                      margin: const EdgeInsets.only(bottom: 6),
-                      decoration: BoxDecoration(color: t.nav, borderRadius: BorderRadius.circular(99)),
-                      alignment: Alignment.center,
-                      child: Container(width: 14, height: 8, decoration: BoxDecoration(color: t.destaque, borderRadius: BorderRadius.circular(4))),
-                    )
-                  : Container(
-                      width: 22,
-                      height: 13,
-                      margin: const EdgeInsets.only(bottom: 6),
-                      decoration: BoxDecoration(color: t.destaque, borderRadius: BorderRadius.circular(5)),
-                    ),
-            ),
-          ]),
-        );
-    return Toque(
-      escala: .95,
-      child: GestureDetector(
-        onTap: () {
-          HapticFeedback.selectionClick();
-          definirAparencia(t.id);
-        },
-        child: SizedBox(
-          width: 102,
-          child: Column(children: [
-            Stack(clipBehavior: Clip.none, children: [
-              AnimatedContainer(
-                duration: const Duration(milliseconds: 200),
-                height: 132,
-                padding: const EdgeInsets.all(3),
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(17),
-                  border: Border.all(color: ligado ? G.lavanda : G.borda, width: ligado ? 2 : 1),
-                ),
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(13),
-                  child: t.fundoB == null
-                      ? tela(t.fundo, t.cartao)
-                      : Stack(fit: StackFit.expand, children: [
-                          tela(t.fundoB!, t.cartaoB ?? t.cartao),
-                          ClipPath(clipper: _Diagonal(), child: tela(t.fundo, t.cartao)),
-                        ]),
-                ),
-              ),
-              if (ligado)
-                Positioned(
-                  right: -4,
-                  top: -4,
-                  child: Container(
-                    width: 22,
-                    height: 22,
-                    decoration: BoxDecoration(color: G.lavanda, shape: BoxShape.circle, border: Border.all(color: G.fundo, width: 2)),
-                    child: Icon(Icons.check_rounded, size: 14, color: G.tinta),
-                  ),
-                ),
-              if (t.novo && !ligado)
-                Positioned(
-                  right: -4,
-                  top: -6,
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                    decoration: BoxDecoration(color: t.destaque, borderRadius: BorderRadius.circular(99)),
-                    child: const Text('novo', style: TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w700)),
-                  ),
-                ),
-            ]),
-            const SizedBox(height: 7),
-            Text(t.nome, textAlign: TextAlign.center, maxLines: 2, style: TextStyle(fontWeight: FontWeight.w700, fontSize: 12.5, height: 1.15, color: ligado ? G.lavanda : G.texto2)),
-          ]),
-        ),
-      ),
     );
   }
 }

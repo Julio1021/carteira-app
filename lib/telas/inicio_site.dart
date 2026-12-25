@@ -21,8 +21,7 @@ import '../util/fmt.dart';
 import '../widgets/comum.dart';
 import '../widgets/animado.dart';
 import '../widgets/site.dart';
-import '../widgets/cedula.dart';
-import '../widgets/vidro.dart';
+import '../widgets/minimal.dart';
 import 'classificar.dart';
 import 'conferir.dart';
 import 'documentos.dart';
@@ -137,10 +136,10 @@ class InicioSite extends StatelessWidget {
   }
 
   Widget _atalhos(BuildContext context) => AtalhosSite(itens: [
-        (Ico.mais, 'Gasto', () => abrirFormLanc(context)),
-        (Ico.cima, 'Entrada', () => abrirFormLanc(context, entrada: true)),
-        (Ico.cartao, 'Cartão', irCartao),
-        (icoDocumentos, 'Documentos', () => abrirDocumentos(context)),
+        (Ico.mais, 'Gasto', 'Lançar agora', S.limao, () => abrirFormLanc(context)),
+        (Ico.cima, 'Entrada', 'Dinheiro que entrou', const Color(0xFF22B573), () => abrirFormLanc(context, entrada: true)),
+        (Ico.cartao, 'Cartão', 'Faturas e limites', const Color(0xFF8A2BE2), irCartao),
+        (icoDocumentos, 'Documentos', 'CNH, RG e outros', const Color(0xFFF57C00), () => abrirDocumentos(context)),
       ]);
 
   /// Celular: só o essencial. Quanto tem e quanto vai sobrar, o que pede
@@ -177,7 +176,6 @@ class HeroSite extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final repo = RepoScope.of(context);
-    final cta = S.cta;
     final emConta = r.emConta;
     final contas = repo.contas;
     String? atu;
@@ -188,245 +186,116 @@ class HeroSite extends StatelessWidget {
       velho = dias >= 2;
       atu = dias <= 0 ? 'atualizado hoje' : (dias == 1 ? 'atualizado ontem' : 'atualizado há $dias dias');
     }
-    Widget seta(String d, int n) => _Toque(
-          onTap: () {
-            HapticFeedback.selectionClick();
-            onMes(ymAdd(ym, n));
-          },
-          child: Container(
-            width: 40,
-            height: 40,
-            decoration: const BoxDecoration(color: Color(0x29FFFFFF), shape: BoxShape.circle),
-            alignment: Alignment.center,
-            child: IconeSite(d, tam: 18, cor: _branco),
-          ),
-        );
-    Widget kpi(bool entrada) => Expanded(
-          child: _Toque(
-            onTap: entrada ? irEntradas : irSaidas,
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
-              decoration: BoxDecoration(color: const Color(0x21FFFFFF), border: Border.all(color: const Color(0x38FFFFFF)), borderRadius: BorderRadius.circular(16)),
-              child: Row(children: [
-                Container(
-                  width: 28,
-                  height: 28,
-                  decoration: const BoxDecoration(color: _branco, shape: BoxShape.circle),
-                  alignment: Alignment.center,
-                  child: IconeSite(entrada ? Ico.entrou : Ico.saiu, tam: 15, cor: entrada ? const Color(0xFF11764A) : const Color(0xFFC23B2A)),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text(entrada ? 'Entrou' : 'Saiu', style: const TextStyle(color: _branco, fontSize: 11.5, fontWeight: FontWeight.w600, height: 1.5)),
-                    FittedBox(
-                      fit: BoxFit.scaleDown,
-                      alignment: Alignment.centerLeft,
-                      child: NumeroAnimado(entrada ? r.entrou : r.saiu, formato: brl, style: const TextStyle(color: _branco, fontSize: 14.5, fontWeight: FontWeight.w700, height: 1.5)),
-                    ),
-                  ]),
-                ),
-              ]),
-            ),
-          ),
-        );
-    final conteudo = TrocaMesArrastando(
-          ym: ym,
-          aoTrocar: (d) => onMes(ymAdd(ym, d)),
-          child: Container(
-          decoration: const BoxDecoration(border: Border(top: BorderSide(color: Color(0x2EFFFFFF)))),
-          padding: const EdgeInsets.fromLTRB(12, 12, 12, 14),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            Row(children: [
-              seta(Ico.esq, -1),
-              Expanded(
-                child: Center(
-                  child: _Toque(
-                    onTap: ym == ymDe(hojeIso()) ? null : () => onMes(ymDe(hojeIso())),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                      child: Row(mainAxisSize: MainAxisSize.min, children: [
-                        Text(mesLongo(ym), style: const TextStyle(color: _branco, fontSize: 16, fontWeight: FontWeight.w700)),
-                        const SizedBox(width: 5),
-                        const IconeSite(Ico.baixo, tam: 15, cor: _branco),
-                      ]),
-                    ),
-                  ),
-                ),
-              ),
-              seta(Ico.dir, 1),
-            ]),
-            if (!mini) ...[
-              const SizedBox(height: 14),
-              Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                Text(emConta != null ? 'Em conta' : 'Sobra do mês', style: const TextStyle(color: _branco, fontSize: 13, fontWeight: FontWeight.w600)),
-                const SizedBox(width: 4),
-                ValueListenableBuilder<bool>(
-                  valueListenable: privacidade,
-                  builder: (_, o, __) => _Toque(
-                    onTap: () => definirPrivacidade(!o),
-                    child: Padding(padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2), child: IconeSite(o ? Ico.olhoFechado : Ico.olho, tam: 15, cor: _branco.withValues(alpha: .85))),
-                  ),
-                ),
-              ]),
-              const SizedBox(height: 4),
-              Center(
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: NumeroAnimado(emConta ?? r.sobra, formato: brl, style: const TextStyle(fontFamily: S.fonteNum, color: _branco, fontSize: 34, fontWeight: FontWeight.w700, letterSpacing: -.68, height: 1.1)),
-                ),
-              ),
-              const SizedBox(height: 3),
-              if (atu != null)
-                Center(
-                  child: _Toque(
-                    onTap: () => ajustarSaldoConta(context),
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
-                      decoration: BoxDecoration(color: velho ? const Color(0x47FFC478) : const Color(0x29FFFFFF), borderRadius: BorderRadius.circular(99)),
-                      child: Row(mainAxisSize: MainAxisSize.min, children: [
-                        Flexible(child: Text('$atu · ajustar', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: _branco, fontSize: 12, fontWeight: FontWeight.w600, height: 1.5))),
-                        const SizedBox(width: 4),
-                        const IconeSite(Ico.baixo, tam: 12, cor: _branco),
-                      ]),
-                    ),
-                  ),
-                )
-              else
-                Center(
-                  child: _Toque(
-                    onTap: () => ajustarSaldoConta(context),
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
-                      decoration: BoxDecoration(color: const Color(0x29FFFFFF), borderRadius: BorderRadius.circular(99)),
-                      child: const Text('informar saldo em conta', style: TextStyle(color: _branco, fontSize: 12, fontWeight: FontWeight.w600, height: 1.5)),
-                    ),
-                  ),
-                ),
-              if (emConta != null && ym == ymDe(hojeIso())) ...[
-                const SizedBox(height: 8),
-                Row(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.baseline, textBaseline: TextBaseline.alphabetic, children: [
-                  const Flexible(child: Text('Previsão para o fim do mês:', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: _branco, fontSize: 13))),
-                  const SizedBox(width: 5),
-                  NumeroAnimado(emConta + prev.aReceber - prev.faltaPagar, formato: brl, style: const TextStyle(color: _branco, fontSize: 15, fontWeight: FontWeight.w800)),
-                ]),
-              ],
-              const SizedBox(height: 14),
-            ] else
-              const SizedBox(height: 10),
-            Row(children: [kpi(true), const SizedBox(width: 8), kpi(false)]),
-          ]),
-        ),
-        );
-    if (S.vidro && S.escuro) {
-      // Noite Boreal: a "cédula viva" (guilhoché e brilho que segue o dedo)
-      return CedulaViva(cores: [S.c('hero'), S.c('hero-mid'), S.c('hero2')], corSombra: S.c('hero-mid'), child: conteudo);
-    }
-    final vidro = S.vidro;
-    return Container(
-      clipBehavior: Clip.antiAlias,
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(vidro ? 26 : 22),
-        gradient: vidro
-            ? LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [S.c('hero'), S.c('hero-mid'), S.c('hero2')], stops: const [0, .58, 1])
-            : LinearGradient(begin: const Alignment(-.55, -1), end: const Alignment(.55, 1), colors: [cta, Color.lerp(cta, Colors.black, .35)!]),
-        boxShadow: [
-          BoxShadow(color: (vidro ? S.c('hero-mid') : cta).withValues(alpha: vidro ? .5 : .55), blurRadius: vidro ? 40 : 36, offset: const Offset(0, 18), spreadRadius: -18),
-        ],
+    final grande = TextStyle(fontFamily: S.fonteNum, color: S.ink, fontSize: mini ? 44 : 52, fontWeight: FontWeight.w600, letterSpacing: -1.6, height: 1.08, fontFeatures: const [FontFeature.tabularFigures()]);
+    final apoio = TextStyle(fontSize: 16, color: S.muted, height: 1.4);
+    final olho = ValueListenableBuilder<bool>(
+      valueListenable: privacidade,
+      builder: (_, o, __) => _Toque(
+        onTap: () => definirPrivacidade(!o),
+        child: Padding(padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4), child: IconeSite(o ? Ico.olhoFechado : Ico.olho, tam: 18, cor: S.muted)),
       ),
-      foregroundDecoration: vidro
-          ? BoxDecoration(borderRadius: BorderRadius.circular(26), border: Border.all(color: Colors.white.withValues(alpha: .28)))
-          : null,
-      child: Stack(children: [
-        // brilho no canto de cima, à direita (no vidro, um reflexo branco suave)
-        Positioned.fill(
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              gradient: vidro
-                  ? RadialGradient(center: const Alignment(-.9, -1.1), radius: 1.25, colors: [Colors.white.withValues(alpha: .30), Colors.white.withValues(alpha: 0)], stops: const [0, .7])
-                  : RadialGradient(center: const Alignment(1, -1), radius: 1.1, colors: [S.accent.withValues(alpha: .7), S.accent.withValues(alpha: 0)], stops: const [0, .6]),
+    );
+    final cartao = Container(
+      decoration: S.caixa(),
+      padding: const EdgeInsets.fromLTRB(20, 20, 20, 20),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Row(children: [
+          Text(mini ? 'Sobra neste mês' : (emConta != null ? 'Em conta' : 'Sobra do mês'), style: TextStyle(fontSize: 17, color: S.muted)),
+          if (!mini) olho,
+        ]),
+        const SizedBox(height: 4),
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: Alignment.centerLeft,
+          child: NumeroAnimado(mini ? r.sobra : (emConta ?? r.sobra), formato: brl, style: grande),
+        ),
+        const SizedBox(height: 8),
+        if (mini)
+          Text('Entrou ${brl(r.entrou)} − saiu ${brl(r.saiu)}', maxLines: 2, style: apoio)
+        else ...[
+          _Toque(
+            onTap: () => ajustarSaldoConta(context),
+            child: Row(children: [
+              Flexible(
+                child: Text(
+                  atu != null ? '$atu · ajustar' : 'informar saldo em conta',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: apoio.copyWith(color: velho ? S.second : S.muted),
+                ),
+              ),
+              const SizedBox(width: 4),
+              IconeSite(Ico.dir, tam: 14, cor: velho ? S.second : S.muted),
+            ]),
+          ),
+          if (emConta != null && ym == ymDe(hojeIso())) ...[
+            const SizedBox(height: 2),
+            Text.rich(
+              TextSpan(children: [
+                const TextSpan(text: 'Fim do mês: '),
+                WidgetSpan(
+                  alignment: PlaceholderAlignment.baseline,
+                  baseline: TextBaseline.alphabetic,
+                  child: NumeroAnimado(emConta + prev.aReceber - prev.faltaPagar, formato: brl, style: apoio.copyWith(color: S.ink, fontWeight: FontWeight.w600)),
+                ),
+              ]),
+              style: apoio,
+            ),
+          ],
+        ],
+        const SizedBox(height: 18),
+        Row(children: [
+          Expanded(
+            child: BlocoValor(
+              rotulo: 'Entrou',
+              ponto: S.pos,
+              onTap: irEntradas,
+              valor: NumeroAnimado(r.entrou, formato: brl, style: const TextStyle()),
             ),
           ),
-        ),
-        if (vidro)
-          Positioned(
-            right: -40,
-            top: -60,
-            child: Container(
-              width: 200,
-              height: 200,
-              decoration: BoxDecoration(shape: BoxShape.circle, gradient: RadialGradient(colors: [const Color(0xFF7DD3FC).withValues(alpha: .45), const Color(0xFF7DD3FC).withValues(alpha: 0)])),
+          const SizedBox(width: 10),
+          Expanded(
+            child: BlocoValor(
+              rotulo: 'Saiu',
+              ponto: S.neg,
+              onTap: irSaidas,
+              valor: NumeroAnimado(r.saiu, formato: brl, style: const TextStyle()),
             ),
           ),
-        // círculo decorativo grande no canto de baixo, como no site
-        Positioned(
-          right: -70,
-          bottom: -110,
-          child: Container(width: 260, height: 260, decoration: BoxDecoration(shape: BoxShape.circle, color: Colors.white.withValues(alpha: .05))),
-        ),
-        conteudo,
+        ]),
       ]),
     );
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      TrocaMesMinimal(ym: ym, onMes: onMes),
+      const SizedBox(height: 18),
+      // arrastar o cartão para os lados também troca o mês
+      TrocaMesArrastando(ym: ym, aoTrocar: (d) => onMes(ymAdd(ym, d)), child: cartao),
+    ]);
   }
 }
 
-/// Fileira de atalhos redondos (.hx-atl); o primeiro é o principal (cheio).
+/// Atalhos em blocos (2 por linha): ícone num quadrado colorido, nome e uma linha de apoio.
 class AtalhosSite extends StatelessWidget {
-  final List<(String, String, VoidCallback)> itens;
+  final List<(String icone, String titulo, String sub, Color cor, VoidCallback onTap)> itens;
   const AtalhosSite({super.key, required this.itens});
   @override
-  Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.fromLTRB(2, 2, 2, 0),
-        child: Row(children: [
-          for (var k = 0; k < itens.length; k++)
-            Expanded(
-              child: _Toque(
-                onTap: () {
-                  HapticFeedback.selectionClick();
-                  itens[k].$3();
-                },
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 2),
-                  child: Column(children: [
-                    if (S.vidro)
-                      // vidro: o principal em degradê da aurora, os outros de vidro
-                      SombraFora(
-                        raio: 26,
-                        forca: k == 0 ? 0 : 1,
-                        child: Container(
-                          width: 52,
-                          height: 52,
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            gradient: k == 0 ? LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [S.c('hero'), S.c('hero-mid')]) : gradienteVidro(),
-                            border: Border.all(color: k == 0 ? Colors.white.withValues(alpha: .45) : bordaVidro),
-                            boxShadow: k == 0 ? [BoxShadow(color: S.c('hero').withValues(alpha: .45), blurRadius: 16, offset: const Offset(0, 6), spreadRadius: -6)] : null,
-                          ),
-                          alignment: Alignment.center,
-                          child: IconeSite(itens[k].$1, tam: 21, cor: k == 0 ? Colors.white : S.accent),
-                        ),
-                      )
-                    else
-                      Container(
-                        width: 50,
-                        height: 50,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          color: k == 0 ? S.cta : S.surface,
-                          border: Border.all(color: k == 0 ? S.cta : S.line),
-                          boxShadow: const [BoxShadow(color: Color(0x66000000), blurRadius: 12, offset: Offset(0, 4), spreadRadius: -8)],
-                        ),
-                        alignment: Alignment.center,
-                        child: IconeSite(itens[k].$1, tam: 21, cor: k == 0 ? S.ctaInk : S.accent),
-                      ),
-                    const SizedBox(height: 6),
-                    Text(itens[k].$2, maxLines: 1, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: S.ink, height: 1.5)),
-                  ]),
-                ),
-              ),
-            ),
-        ]),
-      );
+  Widget build(BuildContext context) {
+    final linhas = <Widget>[];
+    for (var i = 0; i < itens.length; i += 2) {
+      if (i > 0) linhas.add(const SizedBox(height: 10));
+      Widget bloco(int k) {
+        final it = itens[k];
+        return TileAtalho(icone: it.$1, titulo: it.$2, sub: it.$3, cor: it.$4, onTap: it.$5);
+      }
+
+      linhas.add(Row(children: [
+        Expanded(child: bloco(i)),
+        const SizedBox(width: 10),
+        Expanded(child: i + 1 < itens.length ? bloco(i + 1) : const SizedBox()),
+      ]));
+    }
+    return Column(children: linhas);
+  }
 }
 
 /// "Previsão do mês": barra do limite com o dia de hoje marcado e o resumo do mês.
@@ -456,8 +325,8 @@ class PrevisaoSite extends StatelessWidget {
         );
     return CartaoSite(
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Text('Previsão do mês', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: S.ink, height: 1.5)),
-        const SizedBox(height: 12),
+        Text('Previsão do mês', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w600, letterSpacing: -.2, color: S.ink, height: 1.35)),
+        const SizedBox(height: 14),
         if (lim > 0) ...[
           Builder(builder: (_) {
             final ideal = lim * fracDia;
@@ -878,48 +747,47 @@ class _ComemoracaoSiteState extends State<ComemoracaoSite> {
       });
     }
     final m = ms.first;
-    final ouro = const Color(0xFFD9A21B);
+    // como o cartão "Seus bônus": grafite com um brilho verde-limão no canto
     return Padding(
       padding: const EdgeInsets.only(top: 14),
       child: Container(
-        padding: const EdgeInsets.fromLTRB(14, 12, 6, 12),
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(16),
-          gradient: S.vidro && S.escuro
-              ? LinearGradient(colors: [
-                  Color.alphaBlend(ouro.withValues(alpha: .26), S.solido),
-                  Color.alphaBlend(S.pos.withValues(alpha: .14), S.solido),
-                ])
-              : S.vidro
-              // vidro: o dourado sobre um vidro claro (sem misturar com a aurora de trás)
-              ? LinearGradient(colors: [
-                  Color.alphaBlend(ouro.withValues(alpha: .22), Colors.white.withValues(alpha: .8)),
-                  Color.alphaBlend(S.pos.withValues(alpha: .12), Colors.white.withValues(alpha: .72)),
-                ])
-              : LinearGradient(colors: [ouro.withValues(alpha: .22), S.pos.withValues(alpha: .14)]),
-          border: Border.all(color: ouro.withValues(alpha: .45)),
-        ),
+        clipBehavior: Clip.antiAlias,
+        decoration: S.caixa(),
+        child: Stack(children: [
+          Positioned(
+            right: -60,
+            top: -90,
+            child: Container(
+              width: 240,
+              height: 240,
+              decoration: BoxDecoration(shape: BoxShape.circle, gradient: RadialGradient(colors: [S.limao.withValues(alpha: S.escuro ? .22 : .3), S.limao.withValues(alpha: 0)])),
+            ),
+          ),
+          Padding(
+        padding: const EdgeInsets.fromLTRB(18, 16, 6, 16),
         child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Container(
-            width: 36,
-            height: 36,
-            decoration: BoxDecoration(color: ouro, shape: BoxShape.circle),
+            width: 50,
+            height: 50,
+            decoration: BoxDecoration(color: S.limao, borderRadius: BorderRadius.circular(15)),
             alignment: Alignment.center,
-            child: const Icon(Icons.emoji_events_rounded, color: Colors.white, size: 20),
+            child: const Icon(Icons.emoji_events_outlined, color: Color(0xFF131416), size: 24),
           ),
-          const SizedBox(width: 12),
+          const SizedBox(width: 14),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(m.$2, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: S.ink)),
-              const SizedBox(height: 2),
-              Text(m.$3, style: TextStyle(fontSize: 12.5, color: S.ink2, height: 1.4)),
+              Text(m.$2, style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600, color: S.ink, height: 1.3)),
+              const SizedBox(height: 3),
+              Text(m.$3, style: TextStyle(fontSize: 14.5, color: S.muted, height: 1.4)),
             ]),
           ),
           IconButton(
             tooltip: 'Fechar',
             visualDensity: VisualDensity.compact,
             onPressed: () => repo.guardarLista('comemorou.fechado', {...repo.lista('comemorou.fechado'), m.$1}.toList()),
-            icon: Icon(Icons.close_rounded, size: 20, color: S.ink2),
+            icon: Icon(Icons.close_rounded, size: 20, color: S.muted),
+          ),
+        ]),
           ),
         ]),
       ),
