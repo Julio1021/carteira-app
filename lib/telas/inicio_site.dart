@@ -22,6 +22,7 @@ import '../widgets/comum.dart';
 import '../widgets/animado.dart';
 import '../widgets/site.dart';
 import '../widgets/minimal.dart';
+import '../widgets/vidro_minimal.dart';
 import 'classificar.dart';
 import 'conferir.dart';
 import 'documentos.dart';
@@ -298,7 +299,8 @@ class AtalhosSite extends StatelessWidget {
   }
 }
 
-/// "Previsão do mês": barra do limite com o dia de hoje marcado e o resumo do mês.
+/// "Previsão do mês" em vidro: anel do limite com a marca do ideal de hoje,
+/// quanto ainda pode gastar, a previsão de fechamento e entradas/saídas/sobra.
 class PrevisaoSite extends StatelessWidget {
   final ResumoMes r;
   final ({double aReceber, double faltaPagar}) prev;
@@ -307,92 +309,218 @@ class PrevisaoSite extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final esc = S.escuro;
     final lim = r.limiteTotal, g = r.gastoComLimite;
     final hoje = hojeIso();
-    final mesAtual = ymDe(hoje) == r.ym;
-    final fracDia = mesAtual ? int.parse(hoje.substring(8, 10)) / diasNoMes(r.ym) : (r.ym.compareTo(ymDe(hoje)) < 0 ? 1.0 : 0.0);
+    final ymHoje = ymDe(hoje);
+    final mesAtual = ymHoje == r.ym, passado = r.ym.compareTo(ymHoje) < 0;
+    final fracDia = mesAtual ? int.parse(hoje.substring(8, 10)) / diasNoMes(r.ym) : (passado ? 1.0 : 0.0);
     final uso = lim > 0 ? g / lim : 0.0;
+    final ritmo = fracDia > 0 ? uso / fracDia : uso;
     final proj = lim > 0 ? projecaoMes(g, r.ym) : null;
+    final restam = diasRestantes(r.ym);
+    final folga = lim - g;
+    final ideal = lim * fracDia;
+    final mes = mesesLongos[int.parse(r.ym.substring(5, 7)) - 1];
     final entradas = r.entrou + (mesAtual ? prev.aReceber : 0), saidas = r.saiu + r.agendado + (mesAtual ? prev.faltaPagar : 0);
-    Widget linha(String d, String rot, double v, Color c, Color fundo) => Padding(
-          padding: const EdgeInsets.only(bottom: 7),
-          child: Row(children: [
-            Container(width: 26, height: 26, decoration: BoxDecoration(color: fundo, shape: BoxShape.circle), alignment: Alignment.center, child: IconeSite(d, tam: 16, cor: c)),
-            const SizedBox(width: 6),
-            Expanded(child: Text(rot, style: TextStyle(fontSize: 12.5, color: S.ink))),
-            Text(brl(v), style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: c)),
+
+    // cores (no claro, versões mais escuras para dar leitura no vidro clarinho)
+    final lima = esc ? limaVidro : const Color(0xFF3F6212);
+    final menta = esc ? mentaVidro : const Color(0xFF15803D);
+    final ambar = esc ? const Color(0xFFF5B544) : const Color(0xFFB45309);
+    final vermelho = esc ? const Color(0xFFFF6B6B) : const Color(0xFFDC2626);
+
+    final (titulo, sub) = mesAtual
+        ? ('Previsão do mês', '$mes · ${restam <= 1 ? 'último dia' : 'faltam $restam dias'}')
+        : (passado ? ('Como foi ${mes.toLowerCase()}', 'Mês fechado') : ('Previsão de ${mes.toLowerCase()}', 'Começa em 1º de ${mes.toLowerCase()}'));
+
+    final (selo, corSelo) = lim <= 0
+        ? (null, lima)
+        : uso > 1
+            ? ('Passou do limite', vermelho)
+            : passado
+                ? ('Dentro do limite', lima)
+                : !mesAtual
+                    ? ('Ainda não começou', S.muted)
+                    : ritmo <= .9
+                        ? ('Tranquilo', lima)
+                        : ritmo <= 1.15
+                            ? ('No limite do ritmo', ambar)
+                            : ('Rápido demais', vermelho);
+
+    final msg = lim <= 0
+        ? ''
+        : passado
+            ? (folga >= 0 ? 'Fechou $mes com ${brl(folga)} de folga no limite.' : 'Fechou $mes ${brl(-folga)} acima do limite.')
+            : !mesAtual
+                ? 'O mês ainda não começou.'
+                : proj != null
+                    ? 'No ritmo atual, o mês fecha em ${brl(proj)}${proj > lim ? ', ${brl(proj - lim)} acima do limite.' : ', dentro do limite.'}'
+                    : 'O ideal até hoje é ter gasto no máximo ${brl(ideal)}.';
+
+    // os dois números de apoio embaixo do anel
+    final (r1, v1, c1) = passado
+        ? ('Gastou', brl(g), S.ink)
+        : !mesAtual
+            ? ('Limite', brl(lim), S.ink)
+            : (folga >= 0 ? ('Ainda pode gastar', brl(folga), lima) : ('Passou', brl(-folga), vermelho));
+    final (r2, v2) = passado
+        ? (folga >= 0 ? ('Sobrou do limite', brl(folga)) : ('Passou', brl(-folga)))
+        : !mesAtual
+            ? ('Já lançado', brl(g))
+            : (folga > 0 && restam > 0 ? ('Por dia, até o fim', brl(folga / restam)) : ('Faltam', restam == 1 ? '1 dia' : '$restam dias'));
+
+    Widget mini(String rot, String val, Color cor) => Container(
+          padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+          decoration: vidroInterno(raio: 20),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(rot, maxLines: 1, style: TextStyle(fontFamily: 'Outfit', fontSize: 13, color: S.muted)),
+            const SizedBox(height: 4),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Text(val, maxLines: 1, style: TextStyle(fontFamily: 'Outfit', fontSize: 20, fontWeight: FontWeight.w600, letterSpacing: -.3, color: cor)),
+            ),
           ]),
         );
-    return CartaoSite(
-      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Text('Previsão do mês', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w600, letterSpacing: -.2, color: S.ink, height: 1.35)),
-        const SizedBox(height: 14),
-        if (lim > 0) ...[
-          Builder(builder: (_) {
-            final ideal = lim * fracDia;
-            final ritmo = fracDia > 0 ? uso / fracDia : uso;
-            final msg = uso > 1
-                ? 'Você passou ${brl(g - lim)} do limite do mês.'
-                : (proj == null
-                    ? 'Mês fechado: gastou ${brl(g)} de ${brl(lim)}.'
-                    : (ritmo <= .9
-                        ? 'Tranquilo: ${brl(ideal - g)} abaixo do ritmo. No ritmo atual, fecha o mês em ${brl(proj)}.'
-                        : (ritmo <= 1.15
-                            ? 'Atenção: perto do ritmo ideal. No ritmo atual, fecha o mês em ${brl(proj)}.'
-                            : 'Rápido demais: ${brl(g - ideal)} acima do ritmo. No ritmo atual, fecha o mês em ${brl(proj)}.')));
-            return GestureDetector(
-              onTap: irLimites,
-              behavior: HitTestBehavior.opaque,
-              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
-                  Expanded(
-                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text(r.temLimiteGeral ? 'Gasto do limite do mês' : 'Gasto do limite das categorias', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: S.muted)),
-                      const SizedBox(height: 2),
-                      Wrap(crossAxisAlignment: WrapCrossAlignment.end, spacing: 6, children: [
-                        NumeroAnimado(g, formato: brl, style: TextStyle(fontFamily: S.fonteNum, fontSize: 21, fontWeight: FontWeight.w800, color: S.ink)),
-                        Padding(padding: const EdgeInsets.only(bottom: 3), child: Text('de ${brl(lim)}', style: TextStyle(fontSize: 12.5, color: S.muted))),
-                      ]),
-                    ]),
-                  ),
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                    decoration: BoxDecoration(color: S.surface2, borderRadius: BorderRadius.circular(99)),
-                    child: Text('${(uso * 100).round()}% usado', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: S.ink2)),
-                  ),
-                ]),
-                const SizedBox(height: 10),
-                VelocimetroRitmo(
-                  ritmo: ritmo,
-                  titulo: '${(ritmo * 100).round()}% do ritmo',
-                  sub: mesAtual ? '${brl(g)} gastos · o ideal até hoje é ${brl(ideal)}' : '${brl(g)} de ${brl(lim)}',
-                ),
-                const SizedBox(height: 6),
-                Text(msg, textAlign: TextAlign.center, style: TextStyle(fontSize: 12.5, color: S.ink2, height: 1.45)),
-              ]),
-            );
-          }),
-          const SizedBox(height: 14),
-        ],
-        linha(Ico.cima, 'Entradas', entradas, S.pos, S.posSoft),
-        linha(Ico.desce, 'Saídas', saidas, S.neg, S.negSoft),
-        linha(Ico.pizza, 'Sobra', entradas - saidas, S.accent, S.accentSoft),
-        Material(
-          color: S.surface,
-          shape: StadiumBorder(side: BorderSide(color: S.line)),
+
+    Widget coluna(String rot, double v, Color ponto, Color cor) => Expanded(
+          child: Column(children: [
+            Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+              Container(width: 8, height: 8, decoration: BoxDecoration(color: ponto, shape: BoxShape.circle, boxShadow: [BoxShadow(color: ponto.withValues(alpha: .6), blurRadius: 6)])),
+              const SizedBox(width: 6),
+              Text(rot, style: TextStyle(fontFamily: 'Outfit', fontSize: 13, color: S.muted)),
+            ]),
+            const SizedBox(height: 5),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 4),
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(brl(v), maxLines: 1, style: TextStyle(fontFamily: 'Outfit', fontSize: 16.5, fontWeight: FontWeight.w600, color: cor)),
+              ),
+            ),
+          ]),
+        );
+    Widget fio() => Container(width: 1, height: 34, color: esc ? Colors.white.withValues(alpha: .10) : Colors.black.withValues(alpha: .07));
+
+    Widget botao(IconData ic, String txt, VoidCallback onTap) => Material(
+          type: MaterialType.transparency,
           child: InkWell(
-            customBorder: const StadiumBorder(),
-            onTap: irExtrato,
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(10, 9, 10, 9),
-              child: Row(children: [
-                const SizedBox(width: 16),
-                Expanded(child: Text('Ver extrato completo', textAlign: TextAlign.center, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: S.ink))),
-                IconeSite(Ico.dir, tam: 14, cor: S.ink),
+            borderRadius: BorderRadius.circular(99),
+            onTap: onTap,
+            child: Ink(
+              height: 50,
+              decoration: vidroInterno(raio: 99),
+              child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                Icon(ic, size: 19, color: S.ink),
+                const SizedBox(width: 8),
+                Flexible(child: FittedBox(fit: BoxFit.scaleDown, child: Text(txt, maxLines: 1, style: TextStyle(fontFamily: 'Outfit', fontSize: 15, fontWeight: FontWeight.w600, color: S.ink)))),
               ]),
             ),
           ),
+        );
+
+    return CartaoVidro(
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(titulo, style: TextStyle(fontFamily: 'Outfit', fontSize: 21, fontWeight: FontWeight.w600, letterSpacing: -.3, color: S.ink, height: 1.2)),
+              const SizedBox(height: 3),
+              Text(sub, style: TextStyle(fontFamily: 'Outfit', fontSize: 13.5, color: S.muted)),
+            ]),
+          ),
+          if (selo != null) ...[
+            const SizedBox(width: 10),
+            Container(
+              padding: const EdgeInsets.fromLTRB(10, 6, 12, 6),
+              decoration: BoxDecoration(
+                color: corSelo.withValues(alpha: esc ? .14 : .12),
+                borderRadius: BorderRadius.circular(99),
+                border: Border.all(color: corSelo.withValues(alpha: esc ? .35 : .3)),
+              ),
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                Container(width: 7, height: 7, decoration: BoxDecoration(color: corSelo, shape: BoxShape.circle, boxShadow: [BoxShadow(color: corSelo.withValues(alpha: .7), blurRadius: 6)])),
+                const SizedBox(width: 6),
+                Text(selo, style: TextStyle(fontFamily: 'Outfit', fontSize: 13, fontWeight: FontWeight.w600, color: corSelo)),
+              ]),
+            ),
+          ],
+        ]),
+        if (lim > 0) ...[
+          const SizedBox(height: 8),
+          Semantics(
+            button: true,
+            label: 'Limite do mês: ${(uso * 100).round()}% usado. Toque para ver os limites.',
+            child: GestureDetector(
+              onTap: irLimites,
+              behavior: HitTestBehavior.opaque,
+              child: AnelLimite(
+                uso: uso,
+                ideal: mesAtual ? fracDia : null,
+                centro: Column(mainAxisSize: MainAxisSize.min, children: [
+                  NumeroAnimado(
+                    uso * 100,
+                    formato: (v) => '${v.round()}%',
+                    style: TextStyle(fontFamily: 'Outfit', fontSize: 52, fontWeight: FontWeight.w700, letterSpacing: -2, color: S.ink, height: 1),
+                  ),
+                  const SizedBox(height: 4),
+                  Text('do limite usado', style: TextStyle(fontFamily: 'Outfit', fontSize: 14, color: S.muted)),
+                  const SizedBox(height: 10),
+                  Text(brl(g), style: TextStyle(fontFamily: 'Outfit', fontSize: 16, fontWeight: FontWeight.w600, color: S.ink)),
+                  Text('de ${brl(lim)}', style: TextStyle(fontFamily: 'Outfit', fontSize: 13, color: S.muted)),
+                ]),
+              ),
+            ),
+          ),
+          if (mesAtual)
+            Padding(
+              padding: const EdgeInsets.only(top: 2, bottom: 2),
+              child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                Container(width: 3, height: 13, decoration: BoxDecoration(color: S.ink, borderRadius: BorderRadius.circular(2))),
+                const SizedBox(width: 8),
+                Flexible(child: Text('A marca é o ideal até hoje: ${brl(ideal)}', style: TextStyle(fontFamily: 'Outfit', fontSize: 13, color: S.muted))),
+              ]),
+            ),
+          const SizedBox(height: 14),
+          IntrinsicHeight(
+            child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              Expanded(child: mini(r1, v1, c1)),
+              const SizedBox(width: 10),
+              Expanded(child: mini(r2, v2, S.ink)),
+            ]),
+          ),
+          const SizedBox(height: 14),
+          Text(msg, textAlign: TextAlign.center, style: TextStyle(fontFamily: 'Outfit', fontSize: 14, color: S.ink2, height: 1.45)),
+        ] else ...[
+          const SizedBox(height: 14),
+          Container(
+            padding: const EdgeInsets.all(16),
+            decoration: vidroInterno(raio: 20),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              Text('Defina um limite para o mês e acompanhe aqui o ritmo dos seus gastos.', style: TextStyle(fontFamily: 'Outfit', fontSize: 14.5, color: S.ink, height: 1.4)),
+              const SizedBox(height: 12),
+              BotaoPilula('Definir limite', onTap: irLimites),
+            ]),
+          ),
+        ],
+        const SizedBox(height: 16),
+        Container(
+          padding: const EdgeInsets.symmetric(vertical: 14),
+          decoration: vidroInterno(raio: 22),
+          child: Row(children: [
+            coluna('Entradas', entradas, menta, menta),
+            fio(),
+            coluna('Saídas', saidas, vermelho, S.ink),
+            fio(),
+            coluna('Sobra', entradas - saidas, lima, entradas - saidas >= 0 ? lima : vermelho),
+          ]),
         ),
+        const SizedBox(height: 12),
+        Row(children: [
+          if (lim > 0) ...[Expanded(child: botao(Icons.speed_rounded, 'Ver limites', irLimites)), const SizedBox(width: 10)],
+          Expanded(child: botao(Icons.receipt_long_rounded, 'Ver extrato', irExtrato)),
+        ]),
       ]),
     );
   }

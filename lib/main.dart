@@ -623,7 +623,7 @@ class _MenuBaixo extends StatelessWidget {
               child: AnimatedContainer(
                 duration: semAnimacao(context) ? Duration.zero : const Duration(milliseconds: 240),
                 curve: Curves.easeOutCubic,
-                margin: const EdgeInsets.symmetric(horizontal: 2),
+                margin: const EdgeInsets.symmetric(horizontal: 1),
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(99),
                   gradient: on
@@ -638,12 +638,17 @@ class _MenuBaixo extends StatelessWidget {
                 child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
                   IconeSite(d, tam: 23, cor: on ? S.ink : S.muted, traco: on ? 2.1 : 1.8),
                   const SizedBox(height: 4),
-                  Text(
-                    t,
-                    maxLines: 1,
-                    overflow: TextOverflow.fade,
-                    softWrap: false,
-                    style: TextStyle(fontFamily: 'Outfit', fontSize: 12.5, fontWeight: on ? FontWeight.w600 : FontWeight.w500, color: on ? S.ink : S.muted),
+                  // o nome nunca é cortado ("Patrimônio" inteiro): encolhe um pouco se precisar
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 3),
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        t,
+                        maxLines: 1,
+                        style: TextStyle(fontFamily: 'Outfit', fontSize: 12.5, fontWeight: on ? FontWeight.w600 : FontWeight.w500, color: on ? S.ink : S.muted),
+                      ),
+                    ),
                   ),
                 ]),
               ),
@@ -658,7 +663,7 @@ class _MenuBaixo extends StatelessWidget {
           filter: ui.ImageFilter.blur(sigmaX: 16, sigmaY: 16),
           child: Container(
             height: 74,
-            padding: const EdgeInsets.all(6),
+            padding: const EdgeInsets.all(5),
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(99),
               color: esc ? const Color(0xD91D1E21) : const Color(0xEBFFFFFF),
