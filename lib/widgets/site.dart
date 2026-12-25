@@ -31,8 +31,6 @@ class S {
   static Color get ctaInk => c('cta-ink');
   static Color get second => c('second');
   static bool get escuro => t.escuro;
-  /// Temas antigos de vidro (não existem mais; ficou para as peças que ainda perguntam).
-  static bool get vidro => t.vidro;
   /// Fundo das telas (Scaffold/AppBar): transparente, o fundo é pintado por trás de cada tela.
   static Color get fundoTela => Colors.transparent;
   /// Superfície opaca (folhas, janelas, menus e "recortes" em volta de pontos).

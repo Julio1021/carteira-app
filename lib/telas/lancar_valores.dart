@@ -10,7 +10,6 @@ import '../widgets/comum.dart';
 import '../widgets/formulario.dart';
 import '../widgets/largo.dart';
 import '../widgets/site.dart';
-import '../widgets/vidro.dart';
 import 'patrimonio.dart' show FormAtivo;
 
 /// Abre a tela de lançar os valores dos investimentos.
@@ -636,7 +635,7 @@ class _BarraData extends StatelessWidget {
         );
 
     return Container(
-      decoration: BoxDecoration(color: S.vidro ? veu(.38) : S.bg, border: Border(bottom: BorderSide(color: S.vidro ? bordaVidro : S.line))),
+      decoration: BoxDecoration(color: S.bg, border: Border(bottom: BorderSide(color: S.line))),
       padding: const EdgeInsets.fromLTRB(14, 2, 14, 10),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Row(children: [
@@ -700,14 +699,11 @@ class _BarraSalvar extends StatelessWidget {
   Widget build(BuildContext context) {
     final cor = rendeu.abs() < .005 ? S.ink2 : (rendeu > 0 ? S.pos : S.neg);
     return Container(
-      decoration: S.vidro
-          // vidro: faixa clara com o fio branco em cima (sem sombra, que apareceria através)
-          ? BoxDecoration(color: S.escuro ? S.solido.withValues(alpha: .92) : Colors.white.withValues(alpha: .62), border: Border(top: BorderSide(color: S.escuro ? bordaVidro : Colors.white)))
-          : BoxDecoration(
-              color: S.c('card'),
-              border: Border(top: BorderSide(color: S.line)),
-              boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: .06), blurRadius: 12, offset: const Offset(0, -4))],
-            ),
+      decoration: BoxDecoration(
+        color: S.solido,
+        border: Border(top: BorderSide(color: S.line)),
+        boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: S.escuro ? .35 : .06), blurRadius: 16, offset: const Offset(0, -4))],
+      ),
       child: SafeArea(
         top: false,
         child: Padding(

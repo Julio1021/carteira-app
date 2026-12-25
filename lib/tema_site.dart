@@ -8,9 +8,7 @@ class TemaSite {
   final bool escuro;
   final Map<String, Color> c;
   final List<Color> series;
-  /// Visual de vidro: fundo com aurora colorida, cartões translúcidos e barras desfocadas.
-  final bool vidro;
-  const TemaSite(this.id, this.nome, this.tipo, this.escuro, this.c, this.series, {this.vidro = false});
+  const TemaSite(this.id, this.nome, this.tipo, this.escuro, this.c, this.series);
   Color operator [](String k) => c[k]!;
 }
 

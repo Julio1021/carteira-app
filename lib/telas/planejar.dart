@@ -78,17 +78,12 @@ class TelaPlanejar extends StatelessWidget {
         context: context,
         isScrollControlled: true,
         useSafeArea: true,
-        envolver: false,
         fundo: S.bg,
-        forma: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(22))),
         builder: (c) => DraggableScrollableSheet(
           expand: false,
           initialChildSize: .75,
           maxChildSize: .95,
-          builder: (c, sc) {
-            final lista = ListView(controller: sc, padding: EdgeInsets.fromLTRB(12, S.vidro ? 0 : 14, 12, 30), children: const [CartaoRecebimentos()]);
-            return S.vidro ? FolhaVidro(cheia: true, aurora: true, child: lista) : lista;
-          },
+          builder: (c, sc) => ListView(controller: sc, padding: const EdgeInsets.fromLTRB(12, 0, 12, 30), children: const [CartaoRecebimentos()]),
         ),
       );
 

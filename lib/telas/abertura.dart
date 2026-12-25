@@ -116,7 +116,6 @@ class _AberturaState extends State<Abertura> with SingleTickerProviderStateMixin
             Positioned.fill(
               child: Opacity(
                 opacity: 1 - fase(.82, 1),
-                // no vidro, a própria aurora por trás da carteira
                 child: const FundoMinimal(child: SizedBox.expand()),
               ),
             ),

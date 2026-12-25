@@ -22,7 +22,6 @@ Future<void> abrirMenuSite(BuildContext context, String ym) => mostrarFolha(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
-      envolver: false,
       fundo: S.bg,
       builder: (c) => DraggableScrollableSheet(
         expand: false,

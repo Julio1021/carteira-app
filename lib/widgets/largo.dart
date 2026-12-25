@@ -33,8 +33,7 @@ class Estreito extends StatelessWidget {
     final w = MediaQuery.sizeOf(context).width;
     if (w < larguraMinimaLarga) return child;
     return ColoredBox(
-      // no vidro a aurora já está por trás
-      color: (G.site?.vidro ?? false) ? Colors.transparent : G.fundo,
+      color: G.fundo,
       child: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 820),

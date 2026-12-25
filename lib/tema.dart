@@ -159,7 +159,7 @@ class G {
   static Color? _p(String k) {
     final st = site;
     if (st != null) {
-      // no vidro, "fundo2" (folhas, janelas, menus) é a versão opaca da superfície
+      // "fundo2" (folhas, janelas, menus) é a superfície opaca do tema
       if (k == 'fundo2' && st.c['solid'] != null) return st.c['solid'];
       final sk = _doSite[k];
       if (sk != null) return st.c[sk];
@@ -186,8 +186,6 @@ class G {
   static Color get neg => _p('neg') ?? _c(0xFFE0445E, GE.neg, 0xFFC23B2A);
   static Color get alerta => _p('alerta') ?? _c(0xFFB7791F, GE.alerta, 0xFFB07A1F, 0xFFF6C667, 0xFFB7791F);
   static Color get borda => _p('borda') ?? _c(0x1C12131C, GE.borda, 0xFFE6E0D5, 0x1FA7F3D0, 0xFFE7E0F3);
-  static Color get vidro => v(0x10);
-  static Color get vidro2 => v(0x18);
   static Color get posEscuro => GE.posEscuro;
   static Color get negEscuro => GE.negEscuro;
   /// Vermelho para texto (mais suave no escuro).
@@ -220,18 +218,14 @@ class G {
   static LinearGradient get gradHero => site != null
       ? LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [site!['card'], site!['card-2']])
       : claro
-      ? ((site?.vidro ?? false)
-          ? const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xD9FFFFFF), Color(0xA6FFFFFF)])
-          : _nv != null
+      ? (_nv != null
           ? const LinearGradient(begin: Alignment(-1, -1), end: Alignment(1, 1), colors: [Color(0xFFFFFFFF), Color(0xFFFFFFFF)])
           : _a
           ? const LinearGradient(begin: Alignment(-1, -1), end: Alignment(1, 1), colors: [Color(0xFFFFFFFF), Color(0xFFF5EFFD)])
           : _l
           ? const LinearGradient(begin: Alignment(-1, -1), end: Alignment(1, 1), colors: [Color(0xFFFFFFFF), Color(0xFFF8F5EF)])
           : const LinearGradient(begin: Alignment(-1, -1), end: Alignment(1, 1), colors: [Color(0xFFFFFFFF), Color(0xFFEEF0FB)]))
-      : ((site?.vidro ?? false)
-          ? const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0x26FFFFFF), Color(0x0DFFFFFF)])
-          : noite ? const LinearGradient(begin: Alignment(-1, -1), end: Alignment(1, 1), colors: [Color(0xFF14403A), Color(0xFF0F2B2B), Color(0xFF0B1D20)], stops: [0, .52, 1]) : GE.gradHero);
+      : (noite ? const LinearGradient(begin: Alignment(-1, -1), end: Alignment(1, 1), colors: [Color(0xFF14403A), Color(0xFF0F2B2B), Color(0xFF0B1D20)], stops: [0, .52, 1]) : GE.gradHero);
   static LinearGradient get gradLavanda => GE.gradLavanda;
 
   static const coresSerieEscuro = [Color(0xFFB9BFF6), Color(0xFF4FD98C), Color(0xFFFF8A7A), Color(0xFF6EC1FF), Color(0xFFF5C26B), Color(0xFFF28DC0), Color(0xFF5ED6C8), Color(0xFF9AA0BC)];
@@ -243,64 +237,6 @@ class G {
   static const coresSerieNoite = [Color(0xFF4FE3C1), Color(0xFFF6C667), Color(0xFF6EA8FF), Color(0xFFFF8A7A), Color(0xFFB79CFF), Color(0xFF8EE36B), Color(0xFFF28DC0), Color(0xFF8AA39C)];
   static const coresSerieAmetista = [Color(0xFF6B3FD4), Color(0xFFE0832B), Color(0xFF12885A), Color(0xFFD43C7E), Color(0xFF2C8FD9), Color(0xFF1A9FA0), Color(0xFFC8553D), Color(0xFF857D99)];
   static List<Color> get coresSerie => site != null ? site!.series : _nv != null ? _nv!.series : claro ? (_a ? coresSerieAmetista : (_l ? coresSerieLinho : coresSerieClaro)) : (_n ? coresSerieNoite : coresSerieEscuro);
-}
-
-/// Cores do cartão principal (Início e Patrimônio): grafite no Escuro e no
-/// Pérola; azul safira em degradê no Linho & Safira, como no site.
-class GH {
-  static bool get safira => G.claro && G.linho;
-  static bool get esmeralda => !G.claro && G.noite;
-  /// Cartão principal colorido (texto branco e blocos de vidro).
-  static bool get ametista => G.claro && G.ametista;
-  static PaletaNuvem? get nuvem => G.claro ? G.nuvem : null;
-  static TemaSite? get site => G.site;
-  static bool get colorido => site != null || safira || esmeralda || ametista || nuvem != null;
-  /// Cartão principal do site: degradê do botão principal (cta) até ele escurecido.
-  static LinearGradient get _gradSite => !site!.vidro
-      ? LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [site!['hero'], site!['hero2']])
-      : site!.vidro
-      ? LinearGradient(begin: const Alignment(-1, -1), end: const Alignment(1, 1), colors: [site!['hero'], site!['hero-mid'], site!['hero2']], stops: const [0, .55, 1])
-      : LinearGradient(
-          begin: const Alignment(-.5, -1),
-          end: const Alignment(.5, 1),
-          colors: [site!['cta'], Color.lerp(site!['cta'], Colors.black, .35)!],
-        );
-  static const gradSafira = LinearGradient(
-    begin: Alignment(-1, -1),
-    end: Alignment(1, 1),
-    colors: [Color(0xFF1F3FB5), Color(0xFF2A52D6), Color(0xFF3B6BE8)],
-    stops: [0, .55, 1],
-  );
-  static const gradEsmeralda = LinearGradient(
-    begin: Alignment(-1, -1),
-    end: Alignment(1, 1),
-    colors: [Color(0xFF075E4F), Color(0xFF0C8068), Color(0xFF17AE8A)],
-    stops: [0, .5, 1],
-  );
-  static const gradAmetista = LinearGradient(
-    begin: Alignment(-1, -1),
-    end: Alignment(1, 1),
-    colors: [Color(0xFF4B25B8), Color(0xFF7A3FDB), Color(0xFFB04FD6)],
-    stops: [0, .52, 1],
-  );
-  static LinearGradient get gradHero => site != null
-      ? _gradSite
-      : nuvem != null
-      ? LinearGradient(begin: const Alignment(-1, -1), end: const Alignment(1, 1), colors: nuvem!.hero, stops: const [0, .5, 1])
-      : safira ? gradSafira : (esmeralda ? gradEsmeralda : (ametista ? gradAmetista : GE.gradHero));
-  static Color get texto => site != null ? site!['hero-ink'] : colorido ? const Color(0xFFFFFFFF) : GE.texto;
-  static Color get texto2 => site != null ? site!['hero-ink2'] : nuvem != null ? nuvem!.heroTexto2 : safira ? const Color(0xFFE4EBFF) : (esmeralda ? const Color(0xFFDDF7EE) : (ametista ? const Color(0xFFEDE4FF) : GE.texto2));
-  static Color get apagado => site != null ? site!['hero-ink2'].withValues(alpha: .8) : nuvem != null ? nuvem!.heroTexto2.withValues(alpha: .78) : safira ? const Color(0xC7E4EBFF) : (esmeralda ? const Color(0xC7DDF7EE) : (ametista ? const Color(0xC7EDE4FF) : GE.apagado));
-  static Color get alerta => site != null ? site!['second'] : colorido ? const Color(0xFFFFD58A) : GE.alerta;
-  static Color get lavanda => site != null ? site!['accent'] : nuvem != null ? nuvem!.hero[1] : safira ? const Color(0xFF2448C8) : (esmeralda ? const Color(0xFF0B6B58) : (ametista ? const Color(0xFF5B2FC9) : GE.lavanda));
-  static Color get chipInvest => colorido ? const Color(0xFFFFFFFF) : const Color(0x33B9BFF6);
-  static Color get sombra => site != null ? Colors.black.withValues(alpha: site!.escuro ? .4 : .08) : nuvem != null ? nuvem!.hero[1].withValues(alpha: .45) : safira ? const Color(0x8C1F3FB5) : (esmeralda ? const Color(0x800C8068) : (ametista ? const Color(0x8C5B2FC9) : G.sombra(0xCC)));
-  /// Blocos Entrou/Saiu: vidro branco translúcido nos cartões coloridos.
-  static bool get vidro => colorido;
-  static const vidroFundo = Color(0x21FFFFFF);
-  static const vidroBorda = Color(0x38FFFFFF);
-  static Color get posIcone => site != null ? site!['pos'] : nuvem != null ? const Color(0xFF14935C) : safira ? const Color(0xFF11764A) : (esmeralda ? const Color(0xFF0B6B58) : (ametista ? const Color(0xFF11764A) : GE.posEscuro));
-  static Color get negIcone => site != null ? site!['neg'] : nuvem != null ? const Color(0xFFD6453D) : safira ? const Color(0xFFC23B2A) : (esmeralda ? const Color(0xFFC8243F) : (ametista ? const Color(0xFFC23B2A) : GE.negEscuro));
 }
 
 /// Monta o tema do app para o modo pedido sem mudar o modo atual.
@@ -338,7 +274,6 @@ ThemeData temaGrafite() {
       error: G.neg,
       onError: Colors.white,
     ).copyWith(brightness: G.claro ? Brightness.light : Brightness.dark),
-    // no vidro as telas são transparentes: a aurora é pintada por trás de cada uma
     // as telas são transparentes: o fundo (com um brilho bem leve no alto) é pintado por trás de cada uma
     scaffoldBackgroundColor: G.site != null ? Colors.transparent : G.fundo,
     fontFamily: 'Outfit',
