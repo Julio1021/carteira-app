@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import '../dados/invest_pat.dart';
 import '../dados/modelos.dart';
 import '../dados/patrimonio.dart';
+import '../dados/rapido.dart' show semAcento;
 import '../dados/repo.dart';
 import '../util/fmt.dart';
 import '../widgets/comum.dart';
@@ -46,6 +47,11 @@ class _TelaLancarValoresState extends State<TelaLancarValores> {
   int periodo = 0; // 0 = desde o último lançamento, 1 = semana, 2 = mês
   // investidos do Extrato que vão virar aporte neste lançamento (id do investido → ativo)
   final usarInvest = <String, String>{};
+  // investidos do Extrato mais antigos que o último lançamento do ativo: vão para
+  // o próprio dia deles quando salvar (id do investido → ativo)
+  final ligarPassado = <String, String>{};
+  // investidos que já receberam a sugestão automática (desmarcar não remarca)
+  final _sugeridos = <String>{};
   final rolagem = ScrollController();
   bool ajuda = false;
 
@@ -54,6 +60,7 @@ class _TelaLancarValoresState extends State<TelaLancarValores> {
     super.initState();
     c = calcularCarteira(RepoScope.ler(context));
     _preencher(todos: true);
+    _sugerirNovos(RepoScope.ler(context));
   }
 
   @override
@@ -141,11 +148,14 @@ class _TelaLancarValoresState extends State<TelaLancarValores> {
     final repo = RepoScope.ler(context);
     setState(() {
       data = v;
-      // aplicações do Extrato depois da nova data não cabem mais neste lançamento
+      // as escolhas do Extrato são refeitas para a nova data: o que vem depois dela
+      // sai, e o resto vai para este lançamento ou para o dia dele, conforme couber
+      final escolhas = {...ligarPassado, ...usarInvest};
       for (final e in [...usarInvest.entries]) {
         final inv = repo.porId(e.key);
-        if (inv != null && Investido(inv).data.compareTo(data) > 0) _usarInvestido(Investido(inv), e.value);
+        if (inv != null) _usarInvestido(Investido(inv), e.value);
       }
+      ligarPassado.clear();
       // movimentações do Extrato que pertencem ao lançamento da data anterior ficam lá
       for (final id in tocado) {
         final antigos = invCarregados[id] ?? const <String>{};
@@ -157,6 +167,11 @@ class _TelaLancarValoresState extends State<TelaLancarValores> {
         invCarregados[id] = {};
       }
       _preencher();
+      escolhas.forEach((invId, ativoId) {
+        final inv = repo.porId(invId);
+        if (inv != null && Investido(inv).data.compareTo(data) <= 0) _escolher(repo, Investido(inv), ativoId);
+      });
+      _sugerirNovos(repo);
     });
     HapticFeedback.selectionClick();
   }
@@ -249,9 +264,29 @@ class _TelaLancarValoresState extends State<TelaLancarValores> {
       });
       await repo.salvarVarios(ligar);
     }
+    // um de cada vez, em ordem de data: cada um parte do saldo que o anterior deixou
+    final falhas = <String>[];
+    final antigos = [
+      for (final e in ligarPassado.entries)
+        if (repo.porId(e.key) case final d?) (d, e.value),
+    ]..sort((a, b) => Investido(a.$1).data.compareTo(Investido(b.$1).data));
+    for (final (d, ativoId) in antigos) {
+      final filhos = [for (final a in c.ativos) if (a.pai == ativoId) a.id];
+      final alvo = filhos.isEmpty ? ativoId : filhos.first;
+      final m = Mudancas(repo);
+      final doc = Map<String, dynamic>.from(d)..['ativo'] = alvo;
+      final msg = ligarAoPatrimonio(m, doc, alvo);
+      m.poe(doc);
+      await m.gravar();
+      if (doc['pat'] == null) falhas.add('${Investido(d).desc} (${dataCurta(Investido(d).data)}): $msg');
+    }
     HapticFeedback.mediumImpact();
     if (!mounted) return;
-    avisar(context, 'Valores de ${dataBr(data)} salvos.');
+    if (falhas.isNotEmpty) {
+      avisar(context, 'Valores salvos, mas ficou de fora: ${falhas.join('; ')}');
+    } else {
+      avisar(context, 'Valores de ${dataBr(data)} salvos.');
+    }
     Navigator.of(context).maybePop();
   }
 
@@ -309,11 +344,79 @@ class _TelaLancarValoresState extends State<TelaLancarValores> {
 
   List<({Lancamento l, Ativo a, double rend, double pc})> _suspeitos() => rendimentosSuspeitos(c);
 
-  /// Ativos (do topo) em que o investido ainda cabe como aporte: depois do último lançamento deles.
-  List<PosAtivo> _alvosDe(Repo repo, Investido i) => [
-        for (final p in c.posicoes)
-          if ((_dataAnterior(repo, p) ?? '0000').compareTo(i.data) < 0) p,
-      ];
+  /// O investido é mais antigo que o último lançamento do ativo? Então não entra
+  /// no lançamento desta tela: vai para o próprio dia dele (corrige aquela época).
+  bool _vaiProDia(Repo repo, Investido i, String ativoId) {
+    final p = c.posicoes.where((x) => x.a.id == ativoId).firstOrNull;
+    if (p == null) return false;
+    return (_dataAnterior(repo, p) ?? '0000').compareTo(i.data) >= 0;
+  }
+
+  /// Investimento escolhido para o investido (aqui ou no dia dele).
+  String? _escolhaDe(String invId) => usarInvest[invId] ?? ligarPassado[invId];
+
+  /// Marca (ou desmarca, se tocar no mesmo) o investimento de um investido.
+  void _escolher(Repo repo, Investido i, String ativoId) {
+    final antes = _escolhaDe(i.id);
+    final noLanc = usarInvest[i.id];
+    if (noLanc != null) _usarInvestido(i, noLanc); // tirar o que estava
+    ligarPassado.remove(i.id);
+    if (antes == ativoId) return;
+    if (_vaiProDia(repo, i, ativoId)) {
+      ligarPassado[i.id] = ativoId;
+    } else {
+      _usarInvestido(i, ativoId);
+    }
+  }
+
+  /// Investidos do Extrato (até a data da tela) que ainda não foram para o Patrimônio.
+  List<Investido> _soltos(Repo repo) => investidosSemAtivo(repo).where((i) => i.data.compareTo(data) <= 0).toList();
+
+  static String _so(String s) => semAcento(s).replaceAll(RegExp(r'[^a-z0-9]'), '');
+  static const _comuns = {'banco', 'bank', 'conta', 'cdb', 'lci', 'lca', 'liq', 'pos', 'pre', 'invest', 'investimento', 'investimentos', 'aplicacao', 'resgate'};
+
+  /// Sugestão de investimento: o mesmo de antes para essa descrição, ou o que o
+  /// nome indica ("...Banco Inter S A" → BANCO INTER). Nulo se não der para saber.
+  ({String id, String motivo})? _sugestao(Repo repo, Investido i) {
+    final ids = {for (final p in c.posicoes) p.a.id};
+    String topo(String id) {
+      final pai = c.ativos.where((x) => x.id == id).firstOrNull?.pai;
+      return (pai != null && ids.contains(pai)) ? pai : id;
+    }
+
+    // 1) já ligou um com a mesma descrição antes
+    final chave = _so(i.desc);
+    for (final o in repo.investidos) {
+      if (o.id == i.id || o.d['pat'] == null) continue;
+      final at = o.d['ativo'];
+      if (at is! String || _so(o.desc) != chave) continue;
+      final t = topo(at);
+      if (ids.contains(t)) return (id: t, motivo: 'como da última vez');
+    }
+    // 2) o nome do investimento aparece na descrição
+    final desc = _so(i.desc);
+    final palavras = semAcento(i.desc).split(RegExp(r'[^a-z0-9]+')).toSet();
+    final inteiro = [for (final p in c.posicoes) if (_so(p.a.nome).length >= 4 && desc.contains(_so(p.a.nome))) p];
+    if (inteiro.isNotEmpty) {
+      inteiro.sort((a, b) => _so(b.a.nome).length.compareTo(_so(a.a.nome).length));
+      return (id: inteiro.first.a.id, motivo: 'pelo nome');
+    }
+    final porPalavra = [
+      for (final p in c.posicoes)
+        if (semAcento(p.a.nome).split(RegExp(r'[^a-z0-9]+')).any((w) => w.length >= 3 && !_comuns.contains(w) && palavras.contains(w))) p,
+    ];
+    if (porPalavra.length == 1) return (id: porPalavra.first.a.id, motivo: 'pelo nome');
+    return null;
+  }
+
+  /// Marca a sugestão nos investidos que aparecem pela primeira vez na tela.
+  void _sugerirNovos(Repo repo) {
+    for (final i in _soltos(repo)) {
+      if (!_sugeridos.add(i.id) || _escolhaDe(i.id) != null) continue;
+      final s = _sugestao(repo, i);
+      if (s != null) _escolher(repo, i, s.id);
+    }
+  }
 
   void _usarInvestido(Investido i, String ativoId) {
     final ant = usarInvest[i.id];
@@ -366,7 +469,8 @@ class _TelaLancarValoresState extends State<TelaLancarValores> {
         ),
       );
     }
-    final soltos = investidosSemAtivo(repo).where((i) => i.data.compareTo(data) <= 0).where((i) => _alvosDe(repo, i).isNotEmpty).take(6).toList();
+    final todosSoltos = _soltos(repo);
+    final soltos = todosSoltos.take(8).toList();
     final suspeitos = _suspeitos();
     final preenchidos = ps.where((p) => _sc(p.a.id).text.trim().isNotEmpty).length;
 
@@ -396,9 +500,16 @@ class _TelaLancarValoresState extends State<TelaLancarValores> {
         if (soltos.isNotEmpty) ...[
           _InvestSoltos(
             itens: soltos,
-            alvos: (i) => _alvosDe(repo, i),
-            escolhido: usarInvest,
-            aoEscolher: (i, p) => setState(() => _usarInvestido(i, p.a.id)),
+            resto: todosSoltos.length - soltos.length,
+            ativos: c.posicoes,
+            data: data,
+            escolha: _escolhaDe,
+            sugestao: (i) => _sugestao(repo, i),
+            vaiProDia: (i, id) => _vaiProDia(repo, i, id),
+            aoEscolher: (i, p) {
+              HapticFeedback.selectionClick();
+              setState(() => _escolher(repo, i, p.a.id));
+            },
           ),
           const SizedBox(height: 10),
         ],
@@ -654,7 +765,15 @@ class _BarraData extends StatelessWidget {
                     Expanded(
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                         Text('Valores do dia', style: TextStyle(fontSize: 11.5, color: S.muted, fontWeight: FontWeight.w600)),
-                        Text('$rotulo, ${dataBr(data)}', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: S.ink)),
+                        FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerLeft,
+                          child: Text(
+                            '$rotulo · ${data.substring(0, 4) == hojeIso().substring(0, 4) ? dataCurta(data) : dataBr(data)}',
+                            maxLines: 1,
+                            style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: S.ink),
+                          ),
+                        ),
                       ]),
                     ),
                     Icon(Icons.expand_more_rounded, color: S.muted),
@@ -718,7 +837,7 @@ class _BarraSalvar extends StatelessWidget {
                         fit: BoxFit.scaleDown,
                         alignment: Alignment.centerLeft,
                         child: Text(
-                          '${rendeu.abs() < .005 ? 'Não rendeu' : (rendeu > 0 ? 'Rendeu' : 'Perdeu')} ${brl(rendeu, sinal: true)}${pc != null ? '  ${pct(pc!, sinal: true)}' : ''}',
+                          rendeu.abs() < .005 ? 'Não rendeu nada' : '${rendeu > 0 ? 'Rendeu' : 'Perdeu'} ${brl(rendeu, sinal: true)}${pc != null ? '  ${pct(pc!, sinal: true)}' : ''}',
                           style: TextStyle(fontFamily: S.fonteNum, fontSize: 17, fontWeight: FontWeight.w800, color: cor),
                         ),
                       ),
@@ -1031,7 +1150,7 @@ class _LinhaRendState extends State<_LinhaRend> {
                   child: FittedBox(
                     fit: BoxFit.scaleDown,
                     alignment: Alignment.centerLeft,
-                    child: Text('${igual ? 'Não rendeu' : (w.rend > 0 ? 'Rendeu' : 'Perdeu')} ${brl(w.rend, sinal: true)}', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: cor)),
+                    child: Text(igual ? 'Não rendeu nada' : '${w.rend > 0 ? 'Rendeu' : 'Perdeu'} ${brl(w.rend, sinal: true)}', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: cor)),
                   ),
                 ),
                 const SizedBox(width: 6),
@@ -1096,57 +1215,112 @@ class _Aviso extends StatelessWidget {
 }
 
 /// Aplicações/resgates registrados no Extrato que ainda não foram para o Patrimônio.
+/// Cada um mostra todos os investimentos; o que o nome indica já vem marcado.
 class _InvestSoltos extends StatelessWidget {
   final List<Investido> itens;
-  final List<PosAtivo> Function(Investido) alvos;
-  final Map<String, String> escolhido;
+  final int resto;
+  final List<PosAtivo> ativos;
+  final String data;
+  final String? Function(String invId) escolha;
+  final ({String id, String motivo})? Function(Investido) sugestao;
+  final bool Function(Investido, String ativoId) vaiProDia;
   final void Function(Investido, PosAtivo) aoEscolher;
-  const _InvestSoltos({required this.itens, required this.alvos, required this.escolhido, required this.aoEscolher});
+  const _InvestSoltos({
+    required this.itens,
+    required this.resto,
+    required this.ativos,
+    required this.data,
+    required this.escolha,
+    required this.sugestao,
+    required this.vaiProDia,
+    required this.aoEscolher,
+  });
+
+  /// Frase curta dizendo o que vai acontecer com o valor.
+  (String, IconData, Color) _destino(Investido i) {
+    final id = escolha(i.id);
+    if (id == null) return ('Toque no investimento para onde foi esse dinheiro.', Icons.touch_app_outlined, S.muted);
+    final nome = ativos.where((p) => p.a.id == id).firstOrNull?.a.nome ?? '';
+    final sug = sugestao(i);
+    final prefixo = sug != null && sug.id == id ? 'Sugerido ${sug.motivo}. ' : '';
+    if (vaiProDia(i, id)) {
+      return ('${prefixo}Vai para o dia ${dataCurta(i.data)} em $nome e corrige o rendimento daquela época.', Icons.event_available_rounded, S.ink2);
+    }
+    final hoje = data == hojeIso();
+    return ('${prefixo}Entra no lançamento ${hoje ? 'de hoje' : 'de ${dataCurta(data)}'} como dinheiro que você ${i.resgate ? 'tirou' : 'colocou'}.', Icons.check_circle_outline_rounded, S.ink2);
+  }
+
   @override
-  Widget build(BuildContext context) => CartaoSite(
-        padding: const EdgeInsets.all(14),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Row(children: [
-            Icon(Icons.link_rounded, size: 19, color: S.accent),
-            const SizedBox(width: 8),
-            Expanded(child: Text('Do Extrato: para qual investimento foi?', style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700, color: S.ink))),
+  Widget build(BuildContext context) {
+    final temSugestao = itens.any((i) => sugestao(i) != null);
+    final tintaOn = S.c('accent-ink');
+    return CartaoSite(
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Row(children: [
+          Icon(Icons.link_rounded, size: 20, color: S.accent),
+          const SizedBox(width: 8),
+          Expanded(child: Text('Do Extrato: para qual investimento foi?', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: S.ink))),
+        ]),
+        const SizedBox(height: 6),
+        Text(
+          temSugestao
+              ? 'Já marquei o que o nome indica. Confira e salve, ou toque em outro investimento.'
+              : 'Toque no investimento certo. O valor entra como dinheiro que você colocou ou tirou, e não como rendimento.',
+          style: TextStyle(fontSize: 13.5, color: S.ink2, height: 1.4),
+        ),
+        for (final i in itens) ...[
+          Divider(height: 26, color: S.line),
+          Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(i.desc, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: S.ink, height: 1.25)),
+                const SizedBox(height: 2),
+                Text('${dataCurta(i.data)} · ${i.resgate ? 'tirou (voltou para a conta)' : 'colocou (saiu da conta)'}', style: TextStyle(fontSize: 13, color: S.muted)),
+              ]),
+            ),
+            const SizedBox(width: 10),
+            Text(brl(i.liquido, sinal: true), style: TextStyle(fontFamily: S.fonteNum, fontSize: 15.5, fontWeight: FontWeight.w700, color: S.ink)),
           ]),
-          const SizedBox(height: 4),
-          Text('Toque no investimento certo e o valor entra como dinheiro que você colocou (ou tirou), sem virar rendimento.', style: TextStyle(fontSize: 12.5, color: S.ink2, height: 1.4)),
-          for (final i in itens) ...[
-            Divider(height: 20, color: S.line),
-            Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Expanded(
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(i.desc, style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: S.ink)),
-                  Text('${dataCurta(i.data)} · ${i.resgate ? 'tirou (voltou para a conta)' : 'colocou (saiu da conta)'}', style: TextStyle(fontSize: 12, color: S.muted)),
-                ]),
-              ),
-              const SizedBox(width: 8),
-              Text(brl(i.liquido, sinal: true), style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: S.accent)),
-            ]),
-            const SizedBox(height: 8),
-            Wrap(spacing: 6, runSpacing: 6, children: [
-              for (final p in alvos(i))
-                Material(
-                  color: escolhido[i.id] == p.a.id ? S.accent : S.surface,
-                  shape: StadiumBorder(side: BorderSide(color: escolhido[i.id] == p.a.id ? S.accent : S.line)),
+          const SizedBox(height: 10),
+          Wrap(spacing: 8, runSpacing: 8, children: [
+            for (final p in ativos)
+              Builder(builder: (context) {
+                final on = escolha(i.id) == p.a.id;
+                return Material(
+                  color: on ? S.accent : S.tile,
+                  shape: StadiumBorder(side: BorderSide(color: on ? S.accent : S.bordaTile)),
                   child: InkWell(
                     customBorder: const StadiumBorder(),
                     onTap: () => aoEscolher(i, p),
                     child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
                       child: Row(mainAxisSize: MainAxisSize.min, children: [
-                        if (escolhido[i.id] == p.a.id) ...[const Icon(Icons.check_rounded, size: 16, color: Colors.white), const SizedBox(width: 4)],
-                        Text(p.a.nome, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: escolhido[i.id] == p.a.id ? Colors.white : S.ink)),
+                        if (on) ...[Icon(Icons.check_rounded, size: 17, color: tintaOn), const SizedBox(width: 5)],
+                        Text(p.a.nome, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: on ? tintaOn : S.ink)),
                       ]),
                     ),
                   ),
-                ),
-            ]),
-          ],
-        ]),
-      );
+                );
+              }),
+          ]),
+          const SizedBox(height: 8),
+          Builder(builder: (context) {
+            final (txt, ic, cor) = _destino(i);
+            return Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Padding(padding: const EdgeInsets.only(top: 1), child: Icon(ic, size: 16, color: cor)),
+              const SizedBox(width: 6),
+              Expanded(child: Text(txt, style: TextStyle(fontSize: 13, color: cor, height: 1.35))),
+            ]);
+          }),
+        ],
+        if (resto > 0) ...[
+          Divider(height: 26, color: S.line),
+          Text('Depois de salvar, aparecem mais $resto ${resto == 1 ? 'movimentação' : 'movimentações'} para ligar.', style: TextStyle(fontSize: 13, color: S.muted)),
+        ],
+      ]),
+    );
+  }
 }
 
 /// Lançamentos já salvos com rendimento fora do normal.

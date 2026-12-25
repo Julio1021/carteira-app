@@ -31,6 +31,7 @@ import 'telas/emprestimos.dart';
 import 'telas/planejar.dart';
 import 'dados/patrimonio.dart';
 import 'telas/patrimonio.dart';
+import 'telas/lancar_valores.dart' show abrirLancarValores;
 import 'telas/avisos.dart';
 import 'telas/busca.dart';
 import 'telas/importar.dart';
@@ -278,6 +279,7 @@ class _CascaState extends State<Casca> {
           if (tela == 'busca') Navigator.of(context).push(MaterialPageRoute(builder: (_) => const TelaBusca(inicial: 'mercado')));
           if (tela == 'importar') Navigator.of(context).push(MaterialPageRoute(builder: (_) => const TelaImportarExtrato()));
           if (tela == 'avisos') abrirAvisos(context, (c) => _irAba(1, filtro: 'saidas', cat: c));
+          if (tela == 'valores') abrirLancarValores(context);
           if (tela == 'cartoes') Navigator.of(context).push(MaterialPageRoute(builder: (_) => const TelaCartoes()));
           if (tela == 'cartao') Navigator.of(context).push(MaterialPageRoute(builder: (_) => const TelaCartao(id: 'cc_demo')));
           if (tela == 'emprestimos') Navigator.of(context).push(MaterialPageRoute(builder: (_) => const TelaEmprestimos()));
