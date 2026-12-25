@@ -264,7 +264,7 @@ class LinhaTxSite extends StatelessWidget {
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text(titulo, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w500, color: S.ink, height: 1.35)),
                 const SizedBox(height: 2),
-                Text(sub, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 13.5, color: corSub ?? S.muted, height: 1.35, fontWeight: conferir ? FontWeight.w600 : null)),
+                Text(sub, maxLines: conferir ? 4 : 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 13.5, color: corSub ?? S.muted, height: 1.35, fontWeight: conferir ? FontWeight.w600 : null)),
               ]),
             ),
             const SizedBox(width: 12),

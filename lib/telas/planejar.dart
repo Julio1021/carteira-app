@@ -32,7 +32,7 @@ class TelaPlanejar extends StatelessWidget {
     final meta = repo.metaSobra;
     final r = ResumoMes.de(repo, ymDe(hojeIso()));
     void ir(Widget t) => Navigator.of(context).push(MaterialPageRoute(builder: (_) => t));
-    return ListView(padding: const EdgeInsets.fromLTRB(12, 14, 12, 104), children: emSequencia([
+    return ListView(padding: const EdgeInsets.fromLTRB(16, 14, 16, 104), children: emSequencia([
       RecebimentosSite(irPlanejar: () => _editarRecebimentos(context)),
       const SizedBox(height: 18),
       const CartaoContas(),

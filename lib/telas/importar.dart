@@ -164,7 +164,7 @@ class _TelaImportarExtratoState extends State<TelaImportarExtrato> {
     final props = p.entradas.where((x) => x.cat == 'proprias').toList();
     final candidatos = candidatosDono(o.tx);
     return Stack(children: [
-      ListView(padding: const EdgeInsets.fromLTRB(12, 4, 12, 110), children: [
+      ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 110), children: [
         Cartao(
           gradiente: G.gradHero,
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

@@ -148,7 +148,7 @@ class InicioSite extends StatelessWidget {
   Widget _lista(BuildContext context, ResumoMes r, ({double aReceber, double faltaPagar}) prev, bool temReceb) {
     const e = SizedBox(height: 18);
     return ListView(
-      padding: const EdgeInsets.fromLTRB(12, 14, 12, 104),
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 104),
       children: [
         HeroSite(r: r, ym: ym, onMes: onMes, prev: prev, irEntradas: () => irExtratoFiltro('entradas'), irSaidas: () => irExtratoFiltro('saidas')),
         ConferirSite(verCategoria: verCategoria),
@@ -288,11 +288,11 @@ class AtalhosSite extends StatelessWidget {
         return TileAtalho(icone: it.$1, titulo: it.$2, sub: it.$3, cor: it.$4, onTap: it.$5);
       }
 
-      linhas.add(Row(children: [
+      linhas.add(IntrinsicHeight(child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Expanded(child: bloco(i)),
         const SizedBox(width: 10),
         Expanded(child: i + 1 < itens.length ? bloco(i + 1) : const SizedBox()),
-      ]));
+      ])));
     }
     return Column(children: linhas);
   }
@@ -756,11 +756,11 @@ class _ComemoracaoSiteState extends State<ComemoracaoSite> {
         child: Stack(children: [
           Positioned(
             right: -60,
-            top: -90,
+            top: -130,
             child: Container(
               width: 240,
               height: 240,
-              decoration: BoxDecoration(shape: BoxShape.circle, gradient: RadialGradient(colors: [S.limao.withValues(alpha: S.escuro ? .22 : .3), S.limao.withValues(alpha: 0)])),
+              decoration: BoxDecoration(shape: BoxShape.circle, gradient: RadialGradient(colors: [S.limao.withValues(alpha: S.escuro ? .14 : .22), S.limao.withValues(alpha: 0)])),
             ),
           ),
           Padding(

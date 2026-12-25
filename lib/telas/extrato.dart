@@ -249,10 +249,9 @@ class _TelaExtratoState extends State<TelaExtrato> {
       for (final c in repo.doTipo('cartao')) (str(c['id']), str(c['nome'], 'Cartão'), corDeTexto(c['cor'])),
     ];
     final nFiltros = (cat != null ? 1 : 0) + (origem != null ? 1 : 0);
-    final m = MediaQuery.paddingOf(context);
     return CustomScrollView(slivers: [
       SliverPadding(
-        padding: EdgeInsets.fromLTRB(12, 14 + (doisPaineis ? 0 : 0) + m.top * 0, 12, 0),
+        padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
         sliver: SliverList.list(children: [
           HeroSite(r: r, ym: widget.ym, onMes: widget.onMes, prev: (aReceber: 0, faltaPagar: 0), mini: true, irEntradas: () => setState(() {
                 analise = false;
@@ -287,16 +286,23 @@ class _TelaExtratoState extends State<TelaExtrato> {
               }),
             ),
           if (!analise) ...[
-            SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: Row(children: [
-                for (final f in [['tudo', 'Tudo'], ['saidas', 'Saídas'], ['entradas', 'Entradas'], if (r.investimentos.isNotEmpty || filtro == 'investido') ['investido', 'Investido']])
-                  pilula(f[1], filtro == f[0], () => setState(() {
-                        filtro = f[0];
-                        if (filtro == 'entradas' || filtro == 'investido') cat = null;
-                      })),
-              ]),
-            ),
+            // filtros lado a lado, dividindo a largura (nenhum fica escondido)
+            Row(children: [
+              for (final (k, f) in [['tudo', 'Tudo'], ['saidas', 'Saídas'], ['entradas', 'Entradas'], if (r.investimentos.isNotEmpty || filtro == 'investido') ['investido', 'Investido']].indexed) ...[
+                if (k > 0) const SizedBox(width: 8),
+                Expanded(
+                  child: ChipMinimal(
+                    texto: f[1],
+                    on: filtro == f[0],
+                    largo: true,
+                    onTap: () => setState(() {
+                      filtro = f[0];
+                      if (filtro == 'entradas' || filtro == 'investido') cat = null;
+                    }),
+                  ),
+                ),
+              ],
+            ]),
             const SizedBox(height: 10),
             Row(children: [
               Expanded(
@@ -398,7 +404,7 @@ class _TelaExtratoState extends State<TelaExtrato> {
         )
       else
         SliverPadding(
-          padding: const EdgeInsets.fromLTRB(12, 0, 12, 110),
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 110),
           sliver: SliverList.builder(
             itemCount: grupos.length,
             itemBuilder: (c, i) {

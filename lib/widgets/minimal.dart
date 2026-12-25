@@ -78,7 +78,7 @@ class BotaoRedondo extends StatelessWidget {
   /// Cheio (pílula branca): para a ação principal, como o "+".
   final bool cheio;
   final Color? corIcone;
-  const BotaoRedondo({super.key, this.icone, this.iconData, this.onTap, this.tooltip, this.tam = 48, this.badge = 0, this.cheio = false, this.corIcone});
+  const BotaoRedondo({super.key, this.icone, this.iconData, this.onTap, this.tooltip, this.tam = 46, this.badge = 0, this.cheio = false, this.corIcone});
   @override
   Widget build(BuildContext context) {
     final esc = S.escuro;
@@ -336,17 +336,22 @@ class CabecalhoAba extends StatelessWidget {
             decoration: BoxDecoration(border: Border(bottom: BorderSide(color: S.line))),
             padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
             child: Row(children: [
-              const LogoApp(),
-              const SizedBox(width: 14),
+              const LogoApp(tam: 46),
+              const SizedBox(width: 12),
+              // o título nunca é cortado: se não couber inteiro, encolhe um pouco
               Expanded(
-                child: Text(
-                  titulo,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(fontFamily: 'Outfit', fontSize: 29, fontWeight: FontWeight.w700, letterSpacing: -.6, color: S.ink, height: 1.1),
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    titulo,
+                    maxLines: 1,
+                    style: TextStyle(fontFamily: 'Outfit', fontSize: 28, fontWeight: FontWeight.w700, letterSpacing: -.6, color: S.ink, height: 1.1),
+                  ),
                 ),
               ),
-              for (var i = 0; i < acoes.length; i++) ...[if (i > 0) const SizedBox(width: 9), acoes[i]],
+              const SizedBox(width: 8),
+              for (var i = 0; i < acoes.length; i++) ...[if (i > 0) const SizedBox(width: 8), acoes[i]],
             ]),
           ),
         ),
@@ -378,27 +383,33 @@ class TileAtalho extends StatelessWidget {
           onTap();
         },
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(14, 14, 12, 14),
-          child: Row(children: [
-            Container(
-              width: 50,
-              height: 50,
-              decoration: BoxDecoration(
-                color: cor,
-                borderRadius: BorderRadius.circular(15),
-                boxShadow: [BoxShadow(color: cor.withValues(alpha: esc ? .45 : .3), blurRadius: 18, offset: const Offset(0, 6), spreadRadius: -4)],
+          padding: const EdgeInsets.fromLTRB(16, 16, 14, 16),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+            Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Container(
+                width: 46,
+                height: 46,
+                decoration: BoxDecoration(
+                  color: cor,
+                  borderRadius: BorderRadius.circular(15),
+                  boxShadow: [BoxShadow(color: cor.withValues(alpha: esc ? .45 : .3), blurRadius: 18, offset: const Offset(0, 6), spreadRadius: -4)],
+                ),
+                alignment: Alignment.center,
+                child: IconeSite(icone, tam: 22, cor: corIcone ?? (claraACor ? const Color(0xFF131416) : Colors.white), traco: 2.1),
               ),
-              alignment: Alignment.center,
-              child: IconeSite(icone, tam: 22, cor: corIcone ?? (claraACor ? const Color(0xFF131416) : Colors.white), traco: 2.1),
+              const Spacer(),
+              Icon(Icons.arrow_outward_rounded, size: 18, color: S.muted.withValues(alpha: .7)),
+            ]),
+            const SizedBox(height: 14),
+            // título e apoio inteiros (sem reticências): o título encolhe um
+            // pouco se não couber e o apoio pode ir para a segunda linha
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Text(titulo, maxLines: 1, style: TextStyle(fontFamily: 'Outfit', fontSize: 17.5, fontWeight: FontWeight.w600, color: S.ink, height: 1.2)),
             ),
-            const SizedBox(width: 13),
-            Expanded(
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-                Text(titulo, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontFamily: 'Outfit', fontSize: 17, fontWeight: FontWeight.w600, color: S.ink, height: 1.25)),
-                const SizedBox(height: 2),
-                Text(sub, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontFamily: 'Outfit', fontSize: 14.5, color: S.muted, height: 1.3)),
-              ]),
-            ),
+            const SizedBox(height: 3),
+            Text(sub, style: TextStyle(fontFamily: 'Outfit', fontSize: 13.5, color: S.muted, height: 1.3)),
           ]),
         ),
       ),
@@ -412,7 +423,9 @@ class ChipMinimal extends StatelessWidget {
   final bool on;
   final VoidCallback onTap;
   final Color? ponto;
-  const ChipMinimal({super.key, required this.texto, required this.on, required this.onTap, this.ponto});
+  /// Ocupa a largura que receber, com o texto no centro (filtros lado a lado).
+  final bool largo;
+  const ChipMinimal({super.key, required this.texto, required this.on, required this.onTap, this.ponto, this.largo = false});
   @override
   Widget build(BuildContext context) => Material(
         color: on ? S.cta : S.tile,
@@ -424,10 +437,18 @@ class ChipMinimal extends StatelessWidget {
             onTap();
           },
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 11),
-            child: Row(mainAxisSize: MainAxisSize.min, children: [
+            padding: EdgeInsets.symmetric(horizontal: largo ? 6 : 18, vertical: 11),
+            child: Row(mainAxisSize: largo ? MainAxisSize.max : MainAxisSize.min, mainAxisAlignment: MainAxisAlignment.center, children: [
               if (ponto != null) ...[Container(width: 9, height: 9, decoration: BoxDecoration(color: ponto, shape: BoxShape.circle)), const SizedBox(width: 8)],
-              Text(texto, style: TextStyle(fontFamily: 'Outfit', fontSize: 15.5, fontWeight: on ? FontWeight.w600 : FontWeight.w500, color: on ? S.ctaInk : S.ink)),
+              if (largo)
+                Flexible(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(texto, maxLines: 1, style: TextStyle(fontFamily: 'Outfit', fontSize: 15, fontWeight: on ? FontWeight.w600 : FontWeight.w500, color: on ? S.ctaInk : S.ink)),
+                  ),
+                )
+              else
+                Text(texto, style: TextStyle(fontFamily: 'Outfit', fontSize: 15.5, fontWeight: on ? FontWeight.w600 : FontWeight.w500, color: on ? S.ctaInk : S.ink)),
             ]),
           ),
         ),

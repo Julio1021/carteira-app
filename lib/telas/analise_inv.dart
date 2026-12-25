@@ -91,7 +91,7 @@ class _AnaliseInvestState extends State<AnaliseInvest> {
   Widget build(BuildContext context) {
     final c = widget.c;
     if (c.vazia) {
-      return ListView(padding: const EdgeInsets.fromLTRB(12, 4, 12, 120), children: [
+      return ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 120), children: [
         CartaoSite(
           padding: const EdgeInsets.all(18),
           child: Text('Lance o saldo dos seus investimentos (aba Lançar valores) para ver a análise da evolução.', style: TextStyle(color: S.ink2, fontSize: 14, height: 1.45)),
@@ -165,7 +165,7 @@ class _AnaliseInvestState extends State<AnaliseInvest> {
             if (dest.isNotEmpty) ...[const SizedBox(height: 14), _CardDestaques(lista: dest)],
         ];
         if (widget.embutido) return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: filhos);
-        return ListView(padding: const EdgeInsets.fromLTRB(12, 4, 12, 130), children: filhos);
+        return ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 130), children: filhos);
       },
     );
   }

@@ -384,7 +384,7 @@ class _Resumo extends StatelessWidget {
   Widget build(BuildContext context) {
     final repo = RepoScope.of(context);
     if (c.vazia) {
-      return ListView(padding: const EdgeInsets.fromLTRB(12, 4, 12, 150), children: emSequencia([
+      return ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 150), children: emSequencia([
         Cartao(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             const Text('Comece pelos seus investimentos', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
@@ -536,7 +536,7 @@ class _Resumo extends StatelessWidget {
           ),
         ]);
       }
-      return ListView(padding: const EdgeInsets.fromLTRB(12, 0, 12, 104), children: [...esquerda, chips]);
+      return ListView(padding: const EdgeInsets.fromLTRB(16, 0, 16, 104), children: [...esquerda, chips]);
     });
   }
 
@@ -648,7 +648,7 @@ class _Ativos extends StatelessWidget {
   Widget build(BuildContext context) {
     final repo = RepoScope.of(context);
     final ocultos = repo.doTipo('ativo').where((d) => d['oculto'] == true).map(Ativo.new).toList();
-    return ListView(padding: const EdgeInsets.fromLTRB(12, 0, 12, 150), children: [
+    return ListView(padding: const EdgeInsets.fromLTRB(16, 0, 16, 150), children: [
       Row(children: [
         Expanded(child: Text('${c.posicoes.length} ativo(s) · ${brl(c.total)}', style: TextStyle(color: G.texto2, fontWeight: FontWeight.w600))),
         FilledButton.icon(
