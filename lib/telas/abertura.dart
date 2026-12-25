@@ -172,7 +172,7 @@ class _Carteira extends CustomPainter {
     final fundo = RRect.fromRectAndRadius(const Rect.fromLTWH(0, 0, 512, 512), const Radius.circular(116));
     canvas.drawRRect(
       fundo,
-      Paint()..shader = const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF4A66EA), Color(0xFF121852)]).createShader(const Rect.fromLTWH(0, 0, 512, 512)),
+      Paint()..shader = const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF2A2B2F), Color(0xFF141517)]).createShader(const Rect.fromLTWH(0, 0, 512, 512)),
     );
 
     // moedas caindo de cima da tela para dentro da carteira (somem atrás dela)
@@ -205,13 +205,13 @@ class _Carteira extends CustomPainter {
     final dy = -10 * math.sin(tranco * math.pi);
     canvas.save();
     canvas.translate(0, dy);
-    canvas.drawRRect(RRect.fromRectAndRadius(const Rect.fromLTWH(113, 220, 286, 174), const Radius.circular(38)), Paint()..color = const Color(0xFFDEE4FF));
+    canvas.drawRRect(RRect.fromRectAndRadius(const Rect.fromLTWH(113, 220, 286, 174), const Radius.circular(38)), Paint()..color = const Color(0xFF8B8C92));
     canvas.drawRRect(
       RRect.fromRectAndCorners(const Rect.fromLTWH(113, 259, 286, 135), bottomLeft: const Radius.circular(38), bottomRight: const Radius.circular(38)),
       Paint()..color = Colors.white,
     );
-    canvas.drawRRect(RRect.fromRectAndRadius(const Rect.fromLTWH(297, 284, 113, 56), const Radius.circular(26)), Paint()..color = const Color(0xFFCBD4FF));
-    canvas.drawCircle(const Offset(335, 312), 11, Paint()..color = const Color(0xFF182068));
+    canvas.drawRRect(RRect.fromRectAndRadius(const Rect.fromLTWH(297, 284, 113, 56), const Radius.circular(26)), Paint()..color = const Color(0xFFC2F23C));
+    canvas.drawCircle(const Offset(335, 312), 11, Paint()..color = const Color(0xFF141517));
     canvas.restore();
 
     // gráfico crescendo acima da carteira
@@ -235,7 +235,7 @@ class _Carteira extends CustomPainter {
       canvas.drawPath(
         parcial,
         Paint()
-          ..color = const Color(0xFF5EE6A8)
+          ..color = const Color(0xFFC2F23C)
           ..style = PaintingStyle.stroke
           ..strokeWidth = 26
           ..strokeCap = StrokeCap.round
@@ -245,7 +245,7 @@ class _Carteira extends CustomPainter {
       final pop = _f(.62, .7, Curves.elasticOut);
       if (pop > 0) {
         final fim = pts.last + const Offset(10, -6);
-        canvas.drawCircle(fim, 23 * pop, Paint()..color = const Color(0xFF5EE6A8));
+        canvas.drawCircle(fim, 23 * pop, Paint()..color = const Color(0xFFC2F23C));
         canvas.drawCircle(fim, 10 * pop, Paint()..color = Colors.white);
         final halo = _f(.64, .8);
         if (halo > 0 && halo < 1) {
@@ -253,7 +253,7 @@ class _Carteira extends CustomPainter {
             fim,
             22 + 40 * halo,
             Paint()
-              ..color = const Color(0xFF5EE6A8).withValues(alpha: .5 * (1 - halo))
+              ..color = const Color(0xFFC2F23C).withValues(alpha: .5 * (1 - halo))
               ..style = PaintingStyle.stroke
               ..strokeWidth = 6,
           );
