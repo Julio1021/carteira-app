@@ -42,7 +42,9 @@ class CenaAnimada extends StatefulWidget {
   final bool silhueta, parada;
   /// Começa do zero (com a entrada da cena) — na comemoração.
   final bool comEntrada;
-  const CenaAnimada({super.key, required this.marco, this.tamanho = 160, this.silhueta = false, this.parada = false, this.comEntrada = false});
+  /// Aproxima a cena (em caixas pequenas, para ela ocupar melhor o espaço).
+  final double zoom;
+  const CenaAnimada({super.key, required this.marco, this.tamanho = 160, this.silhueta = false, this.parada = false, this.comEntrada = false, this.zoom = 1});
 
   @override
   State<CenaAnimada> createState() => _CenaAnimadaState();
@@ -85,7 +87,7 @@ class _CenaAnimadaState extends State<CenaAnimada> with SingleTickerProviderStat
   Widget build(BuildContext context) => RepaintBoundary(
         child: SizedBox.square(
           dimension: widget.tamanho,
-          child: CustomPaint(painter: PintorCena(widget.marco, _t, silhueta: widget.silhueta, escuro: S.escuro)),
+          child: CustomPaint(painter: PintorCena(widget.marco, _t, silhueta: widget.silhueta, escuro: S.escuro, zoom: widget.zoom)),
         ),
       );
 }
@@ -162,7 +164,8 @@ class PintorCena extends CustomPainter {
   final Marco marco;
   final ValueNotifier<double> tempo;
   final bool silhueta, escuro;
-  PintorCena(this.marco, this.tempo, {this.silhueta = false, this.escuro = true}) : super(repaint: tempo);
+  final double zoom;
+  PintorCena(this.marco, this.tempo, {this.silhueta = false, this.escuro = true, this.zoom = 1}) : super(repaint: tempo);
 
   Color get _destaque => corDaFaixa(marco.faixa);
 
@@ -172,6 +175,11 @@ class PintorCena extends CustomPainter {
     canvas.save();
     canvas.translate((size.width - 200 * k) / 2, (size.height - 200 * k) / 2);
     canvas.scale(k);
+    if (zoom != 1) {
+      canvas.translate(100, 100);
+      canvas.scale(zoom);
+      canvas.translate(-100, -100);
+    }
     final t = tempo.value;
     if (silhueta) {
       // contorno: a cena inteira vira uma forma escura com um halo verde fraco
@@ -957,5 +965,5 @@ class PintorCena extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(PintorCena o) => o.marco.i != marco.i || o.silhueta != silhueta || o.escuro != escuro;
+  bool shouldRepaint(PintorCena o) => o.marco.i != marco.i || o.silhueta != silhueta || o.escuro != escuro || o.zoom != zoom;
 }

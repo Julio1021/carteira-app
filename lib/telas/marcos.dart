@@ -405,7 +405,7 @@ class _CartaoMarcosState extends State<CartaoMarcos> {
               height: 84,
               decoration: BoxDecoration(color: _fundoVerde, borderRadius: BorderRadius.circular(22), border: Border.all(color: _fioVerde, width: 1.3)),
               clipBehavior: Clip.antiAlias,
-              child: ult != null ? CenaAnimada(marco: ult, tamanho: 84) : CenaAnimada(marco: prox, tamanho: 84, silhueta: true),
+              child: ult != null ? CenaAnimada(marco: ult, tamanho: 84, zoom: 1.22) : CenaAnimada(marco: prox, tamanho: 84, silhueta: true, zoom: 1.15),
             ),
             const SizedBox(width: 14),
             Expanded(
@@ -576,7 +576,7 @@ class _Topo extends StatelessWidget {
               height: 104,
               decoration: BoxDecoration(color: _fundoVerde, borderRadius: BorderRadius.circular(28), border: Border.all(color: _fioVerde, width: 1.4)),
               clipBehavior: Clip.antiAlias,
-              child: CenaAnimada(marco: p, tamanho: 104, silhueta: true),
+              child: CenaAnimada(marco: p, tamanho: 104, silhueta: true, zoom: 1.12),
             ),
             Positioned(
               right: -6,
@@ -620,7 +620,7 @@ class _Topo extends StatelessWidget {
             Expanded(
               child: Text(
                 meses != null
-                    ? 'No seu ritmo (${brl(s.porMes!, sinal: true)}/mês), chega lá ${quandoChega(meses)}.'
+                    ? 'Crescendo ${brl(s.porMes!.roundToDouble()).replaceAll(RegExp(r',00$'), '')} por mês, você chega lá ${quandoChega(meses)}.'
                     : 'Continue lançando os valores: com alguns meses de histórico eu digo quando você chega lá.',
                 style: TextStyle(fontFamily: 'Outfit', fontSize: 14, color: S.ink2, height: 1.4),
               ),
@@ -661,7 +661,7 @@ class _ItemTrilha extends StatelessWidget {
           height: 58,
           decoration: BoxDecoration(color: _fundoVerde, shape: BoxShape.circle, border: Border.all(color: _verde, width: 2)),
           clipBehavior: Clip.antiAlias,
-          child: CenaAnimada(marco: marco, tamanho: 58, parada: true),
+          child: CenaAnimada(marco: marco, tamanho: 58, parada: true, zoom: 1.25),
         ),
       _Estado.atual => _Pulso(
           child: Container(
@@ -669,7 +669,7 @@ class _ItemTrilha extends StatelessWidget {
             height: 58,
             decoration: BoxDecoration(color: esc ? const Color(0xFF1C1D21) : Colors.white, shape: BoxShape.circle, border: Border.all(color: _verde, width: 2.2)),
             clipBehavior: Clip.antiAlias,
-            child: CenaAnimada(marco: marco, tamanho: 58, silhueta: true, parada: true),
+            child: CenaAnimada(marco: marco, tamanho: 58, silhueta: true, parada: true, zoom: 1.2),
           ),
         ),
       _Estado.depois => Container(

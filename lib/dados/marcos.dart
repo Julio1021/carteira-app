@@ -68,7 +68,7 @@ class Marco {
       case 3:
         return 'Falta só um pedaço para o topo. Não para agora!';
       case 4:
-        return 'Seis dígitos. Você entrou para um clube bem seleto.';
+        return 'Um clube bem seleto, e você acabou de entrar nele.';
       case 5:
         return 'Começa uma nova fase: agora os rendimentos também trabalham pesado.';
       case 6:
