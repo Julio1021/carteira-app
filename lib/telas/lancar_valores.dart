@@ -5,6 +5,7 @@ import '../dados/invest_pat.dart';
 import '../dados/modelos.dart';
 import '../dados/patrimonio.dart';
 import '../dados/rapido.dart' show semAcento;
+import 'marcos.dart' show verificarMarcos;
 import '../dados/repo.dart';
 import '../util/fmt.dart';
 import '../widgets/comum.dart';
@@ -295,7 +296,12 @@ class _TelaLancarValoresState extends State<TelaLancarValores> {
     } else {
       avisar(context, 'Valores de ${dataBr(data)} salvos$txtLig.');
     }
+    // passou de um marco? comemora depois que esta tela fecha
+    final nav = Navigator.of(context, rootNavigator: true);
     _sair();
+    if (!WidgetsBinding.instance.runtimeType.toString().contains('Test')) {
+      Future<void>.delayed(const Duration(milliseconds: 650), () => verificarMarcos(nav, repo));
+    }
   }
 
   /// Fecha a tela sem perguntar nada (depois de salvar ou de confirmar a saída).

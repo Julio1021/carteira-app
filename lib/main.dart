@@ -33,6 +33,8 @@ import 'telas/planejar.dart';
 import 'dados/patrimonio.dart';
 import 'telas/patrimonio.dart';
 import 'telas/lancar_valores.dart' show abrirLancarValores;
+import 'telas/marcos.dart';
+import 'dados/marcos.dart' show Marco;
 import 'telas/avisos.dart';
 import 'telas/busca.dart';
 import 'telas/importar.dart';
@@ -281,6 +283,9 @@ class _CascaState extends State<Casca> {
           if (tela == 'importar') Navigator.of(context).push(MaterialPageRoute(builder: (_) => const TelaImportarExtrato()));
           if (tela == 'avisos') abrirAvisos(context, (c) => _irAba(1, filtro: 'saidas', cat: c));
           if (tela == 'valores') abrirLancarValores(context);
+          if (tela == 'marcos') abrirMarcos(context);
+          if (tela == 'cenas') Navigator.of(context).push(MaterialPageRoute(builder: (_) => const TelaVitrineCenas()));
+          if (tela == 'marco-festa') comemorarMarco(Navigator.of(context), Marco(int.tryParse(q['marco'] ?? '') ?? 4), data: hojeIso());
           if (tela == 'cartoes') Navigator.of(context).push(MaterialPageRoute(builder: (_) => const TelaCartoes()));
           if (tela == 'cartao') Navigator.of(context).push(MaterialPageRoute(builder: (_) => const TelaCartao(id: 'cc_demo')));
           if (tela == 'emprestimos') Navigator.of(context).push(MaterialPageRoute(builder: (_) => const TelaEmprestimos()));

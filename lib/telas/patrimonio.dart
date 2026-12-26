@@ -21,6 +21,7 @@ import '../widgets/painel.dart';
 import 'objetivos.dart';
 import 'patrimonio_site.dart';
 import 'lancar_valores.dart';
+import 'marcos.dart';
 import '../widgets/formulario.dart';
 import '../widgets/graficos.dart';
 
@@ -191,6 +192,9 @@ class _Principal extends StatelessWidget {
           }),
         ]),
       ),
+      const SizedBox(height: 14),
+      // ---- próximo marco (e a comemoração quando passa de um)
+      CartaoMarcos(c: c),
       const SizedBox(height: 22),
       // ---- lista
       const RotuloSecao('Seus investimentos'),
