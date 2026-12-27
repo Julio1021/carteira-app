@@ -6,10 +6,12 @@ import '../dados/planejar.dart';
 import '../tema.dart';
 import '../util/fmt.dart';
 import '../widgets/comum.dart';
-import '../widgets/movimento.dart';
 import '../widgets/formulario.dart';
 import '../widgets/site.dart';
 import '../dados/repo.dart';
+import '../widgets/pecas.dart';
+import '../widgets/vidro.dart';
+import '../widgets/minimal.dart';
 
 const coresCartao = ['#820ad1', '#ff7a00', '#00a868', '#1f6feb', '#cc092f', '#3a3f5e', '#c9a227', '#e8467c'];
 
@@ -49,24 +51,25 @@ class _TelaCartoesState extends State<TelaCartoes> {
     final c = ccs.isEmpty ? null : ccs.firstWhere((x) => x.id == selId, orElse: () => ccs.first);
     return Scaffold(
       backgroundColor: S.fundoTela,
-      appBar: AppBar(title: const Text('Cartões de crédito', style: TextStyle(fontWeight: FontWeight.w700))),
-      body: ListView(padding: const EdgeInsets.fromLTRB(12, 4, 12, 40), children: [
+      appBar: const BarraTopo(titulo: 'Cartões de crédito'),
+      body: ComNevoa(child: ListView(padding: const EdgeInsets.fromLTRB(16, 6, 16, 44), children: [
         SingleChildScrollView(
           scrollDirection: Axis.horizontal,
+          clipBehavior: Clip.none, // a fileira vai até a beirada da tela
           child: Row(children: [
-            for (final x in ccs) Padding(padding: const EdgeInsets.only(right: 8), child: _pilulaCartao(x, x.id == c?.id)),
-            _pilulaNovo(),
+            for (final x in ccs) Padding(padding: const EdgeInsets.only(right: 8, bottom: 3), child: _pilulaCartao(x, x.id == c?.id)),
+            Padding(padding: const EdgeInsets.only(bottom: 3), child: ChipVidro(avatar: const Icon(Icons.add_rounded), label: const Text('Novo cartão'), onPressed: () => abrirFolha(context, const FormCartao()))),
           ]),
         ),
-        const SizedBox(height: 14),
+        const SizedBox(height: 16),
         if (c == null)
           CartaoSite(
             padding: const EdgeInsets.all(18),
-            child: Text('Cadastre seus cartões para ver a fatura atual, o limite disponível e as parcelas dos próximos meses.', style: TextStyle(color: S.ink2, fontSize: 13.5, height: 1.5)),
+            child: Text('Cadastre seus cartões para ver a fatura atual, o limite disponível e as parcelas dos próximos meses.', style: TextStyle(color: S.ink2, fontSize: 15, height: 1.45)),
           )
         else
           ..._conteudo(context, repo, c, ccs),
-      ]),
+      ])),
     );
   }
 
@@ -75,57 +78,27 @@ class _TelaCartoesState extends State<TelaCartoes> {
     final sel = r.faturas.firstWhere((f) => f.ym == (fat ?? r.atual), orElse: () => r.faturaAtual);
     return [
       _CartaoGrande(c: c, r: r),
-      const SizedBox(height: 12),
+      const SizedBox(height: 18),
       Row(children: [
         Expanded(child: BotaoSite('Compra', icone: Ico.mais, onTap: () => abrirFolha(context, FormCompra(cartao: c)))),
-        const SizedBox(width: 8),
+        const SizedBox(width: 10),
         Expanded(child: BotaoSite('Editar cartão', icone: _icoLapis, primario: false, onTap: () => abrirFolha(context, FormCartao(doc: c.d)))),
       ]),
-      const SizedBox(height: 14),
+      const SizedBox(height: 20),
       _fatura(context, repo, c, r, sel),
-      const SizedBox(height: 14),
+      const SizedBox(height: 18),
       _Comprometido(ccs: ccs),
     ];
   }
 
-  Widget _pilulaCartao(CartaoCredito x, bool on) {
-    final cor = corDe(x.cor);
-    return Material(
-      color: S.surface,
-      shape: StadiumBorder(side: BorderSide(color: on ? cor : S.line, width: on ? 2 : 1)),
-      child: InkWell(
-        customBorder: const StadiumBorder(),
-        onTap: () => setState(() {
+  Widget _pilulaCartao(CartaoCredito x, bool on) => ChipVidro(
+        avatar: PontoLuz(corDe(x.cor), tam: 12),
+        label: Text(x.nome),
+        selected: on,
+        onPressed: () => setState(() {
           selId = x.id;
           fat = null;
         }),
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
-          decoration: on ? ShapeDecoration(shape: StadiumBorder(side: BorderSide(color: cor.withValues(alpha: .25), width: 3))) : null,
-          child: Row(mainAxisSize: MainAxisSize.min, children: [
-            Container(width: 11, height: 11, decoration: BoxDecoration(color: cor, shape: BoxShape.circle)),
-            const SizedBox(width: 8),
-            Text(x.nome, style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5, color: S.ink)),
-          ]),
-        ),
-      ),
-    );
-  }
-
-  Widget _pilulaNovo() => InkWell(
-        customBorder: const StadiumBorder(),
-        onTap: () => abrirFolha(context, const FormCartao()),
-        child: CustomPaint(
-          painter: _Tracejado(S.line),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-            child: Row(mainAxisSize: MainAxisSize.min, children: [
-              Icon(Icons.add_rounded, size: 18, color: S.muted),
-              const SizedBox(width: 6),
-              Text('Cartão', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13.5, color: S.muted)),
-            ]),
-          ),
-        ),
       );
 
   Widget _fatura(BuildContext context, Repo repo, CartaoCredito c, ResumoCartao r, Fatura sel) {
@@ -137,105 +110,97 @@ class _TelaCartoesState extends State<TelaCartoes> {
     final corSt = switch (sel.st) { 'aberta' => S.accent, 'paga' => S.pos, 'vencida' => S.neg, _ => S.ink2 };
     final pags = repo.doTipo('cpag').where((p) => p['cartao'] == c.id && p['fat'] == sel.ym).toList();
     return CartaoSite(
-      padding: const EdgeInsets.all(16),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Text('Fatura de ${mesLongo(sel.ym).toLowerCase()}', style: TextStyle(fontFamily: S.fonteNum, fontSize: 16.5, fontWeight: FontWeight.w700, color: S.ink, height: 1.5)),
+        Text('Fatura de ${mesLongo(sel.ym).toLowerCase()}', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w600, letterSpacing: -.2, color: S.ink, height: 1.3)),
+        const SizedBox(height: 2),
         Text.rich(
           TextSpan(children: [
-            TextSpan(text: 'Fecha ${dataBr(sel.fech)} · vence ${dataBr(sel.venc)} · '),
-            TextSpan(text: sel.stTexto, style: TextStyle(fontWeight: FontWeight.w700, color: corSt)),
+            TextSpan(text: 'Fecha ${dataCurta(sel.fech)} · vence ${dataCurta(sel.venc)} · '),
+            TextSpan(text: sel.stTexto, style: TextStyle(fontWeight: FontWeight.w600, color: corSt)),
           ]),
-          style: TextStyle(fontSize: 12.5, color: S.muted, height: 1.5),
+          style: TextStyle(fontSize: 14, color: S.muted, height: 1.4),
         ),
-        const SizedBox(height: 12),
-        Text(brl(sel.total), style: TextStyle(fontFamily: S.fonteNum, fontSize: 24, fontWeight: FontWeight.w700, color: S.ink)),
-        if (sel.pago > 0) Text('Pago ${brl(sel.pago)} · falta ${brl(sel.falta)}', style: TextStyle(color: S.pos, fontSize: 12.5, fontWeight: FontWeight.w600)),
-        if (sel.itens.any((i) => i.prevista)) Text('Inclui parcelas previstas, que ainda vão entrar.', style: TextStyle(color: S.muted, fontSize: 12.5)),
-        const SizedBox(height: 12),
-        SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          child: Row(children: [
-            for (final f in r.faturas)
-              Padding(
-                padding: const EdgeInsets.only(right: 6),
-                child: Material(
-                  color: f.ym == sel.ym ? S.accentSoft : S.surface,
-                  shape: StadiumBorder(side: BorderSide(color: f.ym == sel.ym ? S.accent : S.line)),
-                  child: InkWell(
-                    customBorder: const StadiumBorder(),
-                    onTap: () => setState(() => fat = f.ym),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-                      child: Text('${mesesAbr[int.parse(f.ym.substring(5)) - 1]}/${f.ym.substring(2, 4)}${f.ym == r.atual ? ' · atual' : ''}',
-                          style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: f.ym == sel.ym ? S.accent : S.ink2)),
-                    ),
-                  ),
-                ),
-              ),
-          ]),
-        ),
+        const SizedBox(height: 14),
+        FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text(brl(sel.total), style: TextStyle(fontSize: 34, fontWeight: FontWeight.w600, letterSpacing: -.9, height: 1.15, color: S.ink))),
+        if (sel.pago > 0) Text('Pago ${brl(sel.pago)} · falta ${brl(sel.falta)}', style: TextStyle(color: S.pos, fontSize: 14.5, fontWeight: FontWeight.w500)),
+        if (sel.itens.any((i) => i.prevista)) Text('Inclui parcelas previstas, que ainda vão entrar.', style: TextStyle(color: S.muted, fontSize: 14)),
+        const SizedBox(height: 16),
+        FilaLado([
+          for (final f in r.faturas)
+            ChipVidro(
+              selected: f.ym == sel.ym,
+              label: Text('${mesesAbr[int.parse(f.ym.substring(5)) - 1]}/${f.ym.substring(2, 4)}${f.ym == r.atual ? ' · atual' : ''}'),
+              onPressed: () => setState(() => fat = f.ym),
+            ),
+        ]),
         if (sel.falta > 0 && sel.st != 'futura') ...[
-          const SizedBox(height: 12),
-          Align(alignment: Alignment.centerLeft, child: BotaoSite('Registrar pagamento desta fatura', icone: Ico.certo, primario: false, onTap: () => _pagar(context, c, sel))),
+          const SizedBox(height: 16),
+          BotaoPilula('Registrar pagamento', icone: Ico.certo, primario: false, altura: 52, onTap: () => _pagar(context, c, sel)),
         ],
         if (cats.isNotEmpty) ...[
-          const SizedBox(height: 12),
-          Wrap(spacing: 14, runSpacing: 6, children: [
-            for (final e in cats)
-              Row(mainAxisSize: MainAxisSize.min, children: [
-                Container(width: 9, height: 9, decoration: BoxDecoration(color: catGasto(e.key).cor, shape: BoxShape.circle)),
-                const SizedBox(width: 6),
-                Text(catGasto(e.key).nome, style: TextStyle(fontSize: 12.5, color: S.ink2)),
-                const SizedBox(width: 6),
-                Text(brl(e.value), style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: S.ink)),
-              ]),
-          ]),
+          const SizedBox(height: 18),
+          Container(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+            decoration: S.poco(raio: 20),
+            child: Column(children: [
+              for (final e in cats)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 4),
+                  child: Row(children: [
+                    PontoLuz(catGasto(e.key).cor, tam: 10),
+                    const SizedBox(width: 9),
+                    Expanded(child: Text(catGasto(e.key).nome, style: TextStyle(fontSize: 14.5, color: S.ink2))),
+                    Text(brl(e.value), style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600, color: S.ink)),
+                  ]),
+                ),
+            ]),
+          ),
         ],
-        const SizedBox(height: 6),
+        const SizedBox(height: 8),
         if (sel.itens.isEmpty)
-          Padding(padding: const EdgeInsets.symmetric(vertical: 14), child: Text('Nenhuma compra nesta fatura.', style: TextStyle(color: S.muted, fontSize: 13)))
+          Padding(padding: const EdgeInsets.symmetric(vertical: 14), child: Text('Nenhuma compra nesta fatura.', style: TextStyle(color: S.muted, fontSize: 14.5)))
         else
-          for (final it in sel.itens)
+          for (final (k, it) in sel.itens.indexed) ...[
+            if (k > 0) const Sulco(antes: 54),
             InkWell(
-              borderRadius: BorderRadius.circular(9),
+              borderRadius: BorderRadius.circular(16),
               onTap: it.g == null ? null : () => _opcoesCompra(context, it),
               child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 10),
+                padding: const EdgeInsets.symmetric(vertical: 12),
                 child: Row(children: [
-                  Container(width: 9, height: 9, decoration: BoxDecoration(color: catGasto(it.cat).cor, shape: BoxShape.circle)),
-                  const SizedBox(width: 12),
+                  Opacity(opacity: it.prevista ? .55 : 1, child: IconeCatSite(catGasto(it.cat), tam: 40)),
+                  const SizedBox(width: 14),
                   Expanded(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text(it.desc, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: S.ink)),
+                      Text(it.desc, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w500, height: 1.3, color: S.ink)),
+                      const SizedBox(height: 1),
                       Text(
                         [if (it.g != null) dataCurta(it.g!.data), catGasto(it.cat).nome, if (it.parcN != null && it.parcN! > 1) 'parcela ${it.parcI}/${it.parcN}', if (it.prevista) 'prevista'].join(' · '),
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(color: it.prevista ? S.accent : S.muted, fontSize: 12),
+                        style: TextStyle(color: it.prevista ? S.accent : S.muted, fontSize: 13.5, height: 1.35),
                       ),
                     ]),
                   ),
-                  const SizedBox(width: 8),
-                  Text(brl(it.valor), style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14, color: it.prevista ? S.muted : S.ink2)),
-                  if (it.g != null) ...[const SizedBox(width: 10), IconeSite(Ico.lixo, tam: 16, cor: S.muted)],
+                  const SizedBox(width: 10),
+                  Text(brl(it.valor), style: TextStyle(fontWeight: FontWeight.w600, fontSize: 16, color: it.prevista ? S.muted : S.ink)),
                 ]),
               ),
             ),
+          ],
         if (pags.isNotEmpty) ...[
-          Divider(color: S.line, height: 20),
-          Text('Pagamentos desta fatura', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: S.ink2)),
+          const SizedBox(height: 8),
+          Text('Pagamentos desta fatura', style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w600, color: S.ink)),
           for (final p in pags)
-            Row(children: [
-              Icon(Icons.check_circle_rounded, color: S.pos, size: 18),
-              const SizedBox(width: 8),
-              Expanded(child: Text('${brl(numD(p['valor']))} em ${dataBr(str(p['data'], sel.venc))}', style: TextStyle(fontSize: 13, color: S.ink))),
-              TextButton(
-                onPressed: () async {
+            Padding(
+              padding: const EdgeInsets.only(top: 10),
+              child: Row(children: [
+                Icon(Icons.check_circle_rounded, color: S.pos, size: 20),
+                const SizedBox(width: 9),
+                Expanded(child: Text('${brl(numD(p['valor']))} em ${dataBr(str(p['data'], sel.venc))}', style: TextStyle(fontSize: 14.5, color: S.ink))),
+                BotaoSm('Desfazer', seta: false, onTap: () async {
                   if (await confirmar(context, 'Desfazer este pagamento?', 'O valor volta a faltar na fatura.', sim: 'Desfazer')) await repo.apagar(str(p['id']));
-                },
-                child: const Text('Desfazer'),
-              ),
-            ]),
+                }),
+              ]),
+            ),
         ],
       ]),
     );
@@ -245,12 +210,12 @@ class _TelaCartoesState extends State<TelaCartoes> {
     final vc = TextEditingController(text: valorCampo(f.falta));
     final ok = await showDialog<bool>(
       context: context,
-      builder: (d) => AlertDialog(
+      builder: (d) => JanelaVidro(
         title: Text('Pagar fatura de ${mesLongo(f.ym).toLowerCase()}'),
         content: CampoValor(vc, rotulo: 'Valor pago', autofocus: true),
         actions: [
           TextButton(onPressed: () => Navigator.pop(d, false), child: const Text('Cancelar')),
-          FilledButton(onPressed: () => Navigator.pop(d, true), child: const Text('Registrar')),
+          FilledButton(clipBehavior: Clip.none, onPressed: () => Navigator.pop(d, true), child: const Text('Registrar')),
         ],
       ),
     );
@@ -275,11 +240,15 @@ class _TelaCartoesState extends State<TelaCartoes> {
     final escolha = await folhaOuJanela<String>(
       context: context,
       builder: (c) => SafeArea(
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
-          ListTile(title: Text(g.desc, style: const TextStyle(fontWeight: FontWeight.w700)), subtitle: Text('${brl(g.valor)} · ${dataBr(g.data)}')),
-          ListTile(leading: Icon(Icons.delete_outline_rounded, color: G.neg), title: Text(parcelada ? 'Excluir só esta parcela' : 'Excluir compra'), onTap: () => Navigator.pop(c, 'uma')),
-          if (parcelada) ListTile(leading: Icon(Icons.delete_sweep_outlined, color: G.neg), title: const Text('Excluir todas as parcelas'), onTap: () => Navigator.pop(c, 'todas')),
-        ]),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(14, 0, 14, 16),
+          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Padding(padding: const EdgeInsets.symmetric(horizontal: 4), child: TituloFolha(g.desc)),
+            Padding(padding: const EdgeInsets.fromLTRB(4, 2, 4, 12), child: Text('${brl(g.valor)} · ${dataBr(g.data)}', style: TextStyle(fontSize: 15, color: S.muted))),
+            OpcaoFolha(icone: Ico.lixo, cor: S.neg, titulo: parcelada ? 'Excluir só esta parcela' : 'Excluir compra', onTap: () => Navigator.pop(c, 'uma')),
+            if (parcelada) OpcaoFolha(icone: Ico.lixo, cor: S.neg, titulo: 'Excluir todas as parcelas', onTap: () => Navigator.pop(c, 'todas')),
+          ]),
+        ),
       ),
     );
     if (escolha == null) return;
@@ -289,29 +258,8 @@ class _TelaCartoesState extends State<TelaCartoes> {
   }
 }
 
-class _Tracejado extends CustomPainter {
-  final Color cor;
-  _Tracejado(this.cor);
-  @override
-  void paint(Canvas canvas, Size size) {
-    final rr = RRect.fromRectAndRadius(Offset.zero & size, Radius.circular(size.height / 2));
-    final path = Path()..addRRect(rr);
-    final pinta = Paint()
-      ..color = cor
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.4;
-    for (final m in path.computeMetrics()) {
-      for (var d = 0.0; d < m.length; d += 9) {
-        canvas.drawPath(m.extractPath(d, d + 5), pinta);
-      }
-    }
-  }
-
-  @override
-  bool shouldRepaint(_Tracejado old) => old.cor != cor;
-}
-
-/// O cartão "de plástico": fatura atual, limite e melhor dia de compra.
+/// O cartão: uma lâmina de vidro na cor do banco, com fatura atual, limite e
+/// melhor dia de compra.
 class _CartaoGrande extends StatelessWidget {
   final CartaoCredito c;
   final ResumoCartao r;
@@ -323,77 +271,91 @@ class _CartaoGrande extends StatelessWidget {
     final hoje = DateTime.parse(hojeIso());
     final dias = DateTime.parse(f.fech).difference(hoje).inDays;
     const branco = Colors.white;
-    final suave = Colors.white.withValues(alpha: .85);
-    return Container(
-      clipBehavior: Clip.antiAlias,
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(22),
-        gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [cor, Color.lerp(cor, Colors.black, .18)!]),
-        boxShadow: [BoxShadow(color: cor.withValues(alpha: .35), blurRadius: 30, offset: const Offset(0, 14), spreadRadius: -14)],
-      ),
-      child: Stack(children: [
-        Positioned(
-          right: -90,
-          bottom: -120,
-          child: Container(width: 300, height: 300, decoration: BoxDecoration(shape: BoxShape.circle, color: Colors.white.withValues(alpha: .06))),
+    final suave = Colors.white.withValues(alpha: .80);
+    return Vidro(
+      escuro: true,
+      esp: 6,
+      bisel: 10,
+      forca: 1.1,
+      cor: cor.withValues(alpha: .66),
+      padding: const EdgeInsets.fromLTRB(22, 20, 22, 20),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          Expanded(child: Text(c.nome, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 20, letterSpacing: -.2, color: branco))),
+          // chip
+          Container(
+            width: 42,
+            height: 31,
+            decoration: const VidroDeco(ReceitaVidro(tipo: TipoVidro.gema, escuro: true, raio: 8, esp: 1.5, bisel: 4, forca: .3, cor: Color(0xFFE2BF6B))),
+            child: CustomPaint(painter: _LinhasChip()),
+          ),
+        ]),
+        const SizedBox(height: 24),
+        Text('Fatura atual · ${mesLongo(f.ym).toLowerCase()}', style: TextStyle(color: suave, fontSize: 14.5)),
+        const SizedBox(height: 1),
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: Alignment.centerLeft,
+          child: Text(brl(f.total), style: const TextStyle(fontSize: 40, fontWeight: FontWeight.w600, letterSpacing: -1.2, height: 1.12, color: branco, shadows: [Shadow(color: Color(0x59000000), offset: Offset(0, 4), blurRadius: 10)])),
         ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(22, 20, 22, 20),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Row(children: [
-              Expanded(child: Text(c.nome, style: const TextStyle(fontFamily: S.fonteNum, fontWeight: FontWeight.w700, fontSize: 18, color: branco))),
-              Container(
-                width: 38,
-                height: 28,
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(6),
-                  gradient: const LinearGradient(colors: [Color(0xFFF3D98A), Color(0xFFC9A04A)], begin: Alignment.topLeft, end: Alignment.bottomRight),
-                ),
-              ),
-            ]),
-            const SizedBox(height: 22),
-            Text('Fatura atual · ${mesLongo(f.ym).toLowerCase()}', style: TextStyle(color: suave, fontSize: 12.5)),
-            const SizedBox(height: 2),
-            Text(brl(f.total), style: const TextStyle(fontFamily: S.fonteNum, fontSize: 28, fontWeight: FontWeight.w800, color: branco)),
-            Text(
-              dias > 0
-                  ? 'Fecha em $dias dia${dias == 1 ? '' : 's'} (${dataCurta(f.fech)}) · vence ${dataCurta(f.venc)}'
-                  : 'Fechou em ${dataCurta(f.fech)} · vence ${dataCurta(f.venc)}',
-              style: TextStyle(color: suave, fontSize: 12.5),
-            ),
-            if (c.limite > 0) ...[
-              const SizedBox(height: 16),
-              ClipRRect(
-                borderRadius: BorderRadius.circular(99),
-                child: LinearProgressIndicator(value: (r.usado / c.limite).clamp(0, 1).toDouble(), minHeight: 7, color: branco, backgroundColor: Colors.white.withValues(alpha: .22)),
-              ),
-              const SizedBox(height: 8),
-              Text('Usado ${brl(r.usado)}', style: TextStyle(color: suave, fontSize: 12.5)),
-              const SizedBox(height: 6),
-              Text.rich(
-                TextSpan(children: [
-                  const TextSpan(text: 'Disponível '),
-                  TextSpan(text: brl(r.disponivel ?? 0), style: const TextStyle(fontWeight: FontWeight.w800, color: branco)),
-                  TextSpan(text: ' de ${brl(c.limite)}'),
-                ]),
-                style: TextStyle(color: suave, fontSize: 12.5),
-              ),
-            ],
-            const SizedBox(height: 14),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
-              decoration: BoxDecoration(color: Colors.white.withValues(alpha: .14), borderRadius: BorderRadius.circular(99)),
-              child: Row(children: [
-                const IconeSite(_icoSol, tam: 14, cor: branco),
-                const SizedBox(width: 10),
-                Expanded(child: Text('Melhor dia de compra: dia ${c.fecha} (paga só no vencimento seguinte)', style: TextStyle(color: suave, fontSize: 12))),
+        const SizedBox(height: 4),
+        Text(
+          dias > 0
+              ? 'Fecha em $dias dia${dias == 1 ? '' : 's'} (${dataCurta(f.fech)}) · vence ${dataCurta(f.venc)}'
+              : 'Fechou em ${dataCurta(f.fech)} · vence ${dataCurta(f.venc)}',
+          style: TextStyle(color: suave, fontSize: 14, height: 1.35),
+        ),
+        if (c.limite > 0) ...[
+          const SizedBox(height: 18),
+          TuboVidro(r.usado / c.limite, cor: branco, altura: 11, escuro: true),
+          const SizedBox(height: 10),
+          Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Expanded(child: Text('Usado\n${brl(r.usado)}', style: TextStyle(color: suave, fontSize: 14, height: 1.4))),
+            Text.rich(
+              TextSpan(children: [
+                TextSpan(text: 'Disponível de ${brl(c.limite)}\n'),
+                TextSpan(text: brl(r.disponivel ?? 0), style: const TextStyle(fontWeight: FontWeight.w600, color: branco)),
               ]),
+              textAlign: TextAlign.right,
+              style: TextStyle(color: suave, fontSize: 14, height: 1.4),
             ),
+          ]),
+        ],
+        const SizedBox(height: 16),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 11),
+          decoration: const VidroDeco(ReceitaVidro(tipo: TipoVidro.poco, escuro: true, raio: 20, esp: 0)),
+          child: Row(children: [
+            const IconeSite(_icoSol, tam: 17, cor: branco),
+            const SizedBox(width: 11),
+            Expanded(child: Text('Melhor dia de compra: ${c.fecha}. Só paga no vencimento seguinte.', style: TextStyle(color: suave, fontSize: 14, height: 1.35))),
           ]),
         ),
       ]),
     );
   }
+}
+
+/// Os contatos do chip do cartão.
+class _LinhasChip extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size s) {
+    final p = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.1
+      ..color = const Color(0x8A6B4E12);
+    final m = Rect.fromCenter(center: s.center(Offset.zero), width: s.width * .34, height: s.height * .42);
+    canvas.drawRRect(RRect.fromRectAndRadius(m, const Radius.circular(4)), p);
+    for (final y in [s.height * .36, s.height * .64]) {
+      canvas.drawLine(Offset(3, y), Offset(m.left, y), p);
+      canvas.drawLine(Offset(m.right, y), Offset(s.width - 3, y), p);
+    }
+    canvas.drawLine(Offset(s.width / 2, 3), Offset(s.width / 2, m.top), p);
+    canvas.drawLine(Offset(s.width / 2, m.bottom), Offset(s.width / 2, s.height - 3), p);
+  }
+
+  @override
+  bool shouldRepaint(_LinhasChip o) => false;
 }
 
 /// Faturas de todos os cartões nos próximos 12 meses.
@@ -418,26 +380,21 @@ class _Comprometido extends StatelessWidget {
     final max = yms.fold<double>(0, (a, y) => (por[y] ?? 0) > a ? por[y]! : a);
     final depois = yms.skip(1).fold<double>(0, (a, y) => a + (por[y] ?? 0));
     return CartaoSite(
-      padding: const EdgeInsets.all(16),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         const CabecalhoSite('Já comprometido nos próximos meses', sub: 'Faturas de todos os cartões, com as parcelas que ainda vão vir'),
-        Text(brl(depois), style: TextStyle(fontFamily: S.fonteNum, fontSize: 22, fontWeight: FontWeight.w700, color: S.ink)),
-        Text('depois da fatura atual', style: TextStyle(fontSize: 12.5, color: S.muted)),
-        const SizedBox(height: 12),
+        const SizedBox(height: 4),
+        FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text(brl(depois), style: TextStyle(fontSize: 30, fontWeight: FontWeight.w600, letterSpacing: -.7, height: 1.15, color: S.ink))),
+        Text('depois da fatura atual', style: TextStyle(fontSize: 14.5, color: S.muted)),
+        const SizedBox(height: 14),
         for (final y in yms)
           Padding(
-            padding: const EdgeInsets.symmetric(vertical: 4),
+            padding: const EdgeInsets.symmetric(vertical: 6),
             child: Row(children: [
-              SizedBox(width: 56, child: Text('${mesesAbr[int.parse(y.substring(5)) - 1]}/${y.substring(2, 4)}', style: TextStyle(fontSize: 13, color: S.ink2))),
-              Expanded(
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(99),
-                  child: LinearProgressIndicator(value: max > 0 ? (por[y] ?? 0) / max : 0, minHeight: 9, color: S.accent, backgroundColor: S.surface2),
-                ),
-              ),
+              SizedBox(width: 58, child: Text('${mesesAbr[int.parse(y.substring(5)) - 1]}/${y.substring(2, 4)}', style: TextStyle(fontSize: 14.5, color: S.ink2))),
+              Expanded(child: Barra(max > 0 ? (por[y] ?? 0) / max : 0, cor: S.accent, altura: 10)),
               SizedBox(
-                width: 96,
-                child: Text((por[y] ?? 0) > 0 ? brl(por[y]!) : '—', textAlign: TextAlign.right, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: S.ink)),
+                width: 100,
+                child: Text((por[y] ?? 0) > 0 ? brl(por[y]!) : '—', textAlign: TextAlign.right, style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600, color: S.ink)),
               ),
             ]),
           ),
@@ -488,7 +445,7 @@ class _FormCompraState extends State<FormCompra> {
       if (parc > 1 && v > 0) Padding(padding: const EdgeInsets.only(top: 6), child: Text('$parc × ${brl(v / parc)}', style: TextStyle(color: G.lavanda, fontWeight: FontWeight.w600))),
       const Rotulo('Data da compra'),
       CampoData(data: data, onMudar: (x) => setState(() => data = x)),
-      Padding(padding: const EdgeInsets.only(top: 6), child: Text('Entra na fatura de ${mesLongo(f0).toLowerCase()}', style: TextStyle(color: G.apagado, fontSize: 12.5))),
+      Padding(padding: const EdgeInsets.only(top: 12), child: Text('Entra na fatura de ${mesLongo(f0).toLowerCase()}', style: TextStyle(color: G.apagado, fontSize: 14))),
       const Rotulo('Categoria'),
       DropdownButtonFormField<String>(
         initialValue: cat,
@@ -500,6 +457,7 @@ class _FormCompraState extends State<FormCompra> {
       ),
       const SizedBox(height: 16),
       FilledButton(
+        clipBehavior: Clip.none,
         onPressed: () async {
           final val = lerValor(valorC.text), desc = descC.text.trim();
           if (val == null || val <= 0) return setState(() => erro = 'Informe o valor.');
@@ -555,19 +513,22 @@ class _FormCartaoState extends State<FormCartao> {
         Expanded(child: CampoDia(dia: vence, rotulo: 'Vence no dia', onMudar: (v) => setState(() => vence = v))),
       ]),
       const Rotulo('Cor'),
-      Wrap(spacing: 10, runSpacing: 10, children: [
+      Wrap(spacing: 11, runSpacing: 12, children: [
         for (final c in coresCartao)
-          GestureDetector(
+          Vidro(
+            tipo: TipoVidro.gema,
+            raio: 21,
+            esp: 3,
+            cor: corDe(c),
+            largura: 42,
+            altura: 42,
             onTap: () => setState(() => cor = c),
-            child: Container(
-              width: 36,
-              height: 36,
-              decoration: BoxDecoration(color: corDe(c), shape: BoxShape.circle, border: Border.all(color: c == cor ? G.branco : Colors.transparent, width: 3)),
-            ),
+            child: c == cor ? const Icon(Icons.check_rounded, size: 22, color: Colors.white) : null,
           ),
       ]),
       const SizedBox(height: 18),
       FilledButton(
+        clipBehavior: Clip.none,
         onPressed: () async {
           final nome = nomeC.text.trim();
           if (nome.isEmpty) return avisar(context, 'Dê um nome ao cartão.');

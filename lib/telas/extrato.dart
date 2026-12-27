@@ -14,6 +14,8 @@ import 'lancar.dart';
 import 'inicio_site.dart';
 import '../widgets/site.dart';
 import '../widgets/minimal.dart';
+import '../widgets/pecas.dart';
+import '../widgets/vidro.dart';
 
 class TelaExtrato extends StatefulWidget {
   final String ym;
@@ -88,23 +90,14 @@ class _TelaExtratoState extends State<TelaExtrato> {
     });
   }
 
-  Widget _chipAtivo(String t, Color cor, VoidCallback tirar) => Material(
-        color: S.accentSoft,
-        shape: StadiumBorder(side: BorderSide(color: S.accent.withValues(alpha: .5))),
-        child: InkWell(
-          customBorder: const StadiumBorder(),
-          onTap: tirar,
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(12, 6, 8, 6),
-            child: Row(mainAxisSize: MainAxisSize.min, children: [
-              Container(width: 8, height: 8, decoration: BoxDecoration(color: cor, shape: BoxShape.circle)),
-              const SizedBox(width: 6),
-              Text(t, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: S.ink)),
-              const SizedBox(width: 4),
-              Icon(Icons.close_rounded, size: 16, color: S.ink2),
-            ]),
-          ),
-        ),
+  Widget _chipAtivo(String t, Color cor, VoidCallback tirar) => ChipVidro(
+        avatar: PontoLuz(cor, tam: 10),
+        label: Row(mainAxisSize: MainAxisSize.min, children: [
+          Flexible(child: Text(t)),
+          const SizedBox(width: 7),
+          Icon(Icons.close_rounded, size: 16, color: S.muted),
+        ]),
+        onPressed: tirar,
       );
 
   /// Folha de filtros: conta/cartão e categoria, aplicados juntos.
@@ -114,63 +107,44 @@ class _TelaExtratoState extends State<TelaExtrato> {
     final ok = await mostrarFolha<bool>(
       context: context,
       isScrollControlled: true,
-      fundo: S.surface,
-      forma: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(22))),
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, set) {
-          Widget chip(String t, bool on, VoidCallback f, {Color? ponto}) => Material(
-                color: on ? S.accentSoft : S.surface,
-                shape: StadiumBorder(side: BorderSide(color: on ? S.accent : S.line, width: on ? 1.5 : 1)),
-                child: InkWell(
-                  customBorder: const StadiumBorder(),
-                  onTap: f,
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 8),
-                    child: Row(mainAxisSize: MainAxisSize.min, children: [
-                      if (ponto != null) ...[Container(width: 9, height: 9, decoration: BoxDecoration(color: ponto, shape: BoxShape.circle)), const SizedBox(width: 7)],
-                      Text(t, style: TextStyle(fontSize: 13.5, fontWeight: on ? FontWeight.w700 : FontWeight.w600, color: on ? S.accent : S.ink)),
-                    ]),
-                  ),
-                ),
-              );
-          Widget titulo(String t) => Padding(
-                padding: const EdgeInsets.only(top: 18, bottom: 10),
-                child: Text(t, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: S.ink)),
-              );
+          Widget chip(String t, bool on, VoidCallback f, {Color? ponto}) => ChipVidro(avatar: ponto == null ? null : PontoLuz(ponto, tam: 10), label: Text(t), selected: on, onPressed: f);
+          Widget titulo(String t) => Rotulo(t);
           return SafeArea(
             child: ConstrainedBox(
               constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(ctx).height * .85),
               child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                Center(child: Container(margin: const EdgeInsets.only(top: 10), width: 40, height: 4, decoration: BoxDecoration(color: S.line, borderRadius: BorderRadius.circular(2)))),
                 Flexible(
-                  child: ListView(shrinkWrap: true, padding: const EdgeInsets.fromLTRB(18, 14, 18, 8), children: [
-                    Text('Filtros', style: TextStyle(fontFamily: S.fonteNum, fontSize: 20, fontWeight: FontWeight.w700, color: S.ink)),
+                  child: ListView(shrinkWrap: true, padding: const EdgeInsets.fromLTRB(18, 0, 18, 12), children: [
+                    const TituloFolha('Filtros'),
                     if (origens.isNotEmpty) ...[
                       titulo('Conta ou cartão'),
-                      Wrap(spacing: 8, runSpacing: 8, children: [
+                      Wrap(spacing: 8, runSpacing: 10, children: [
                         chip('Todas', o0 == null, () => set(() => o0 = null)),
                         for (final (id, nome, cor) in origens) chip(nome, o0 == id, () => set(() => o0 = o0 == id ? null : id), ponto: cor ?? S.ink2),
                       ]),
                     ],
                     titulo('Categoria'),
-                    Wrap(spacing: 8, runSpacing: 8, children: [
+                    Wrap(spacing: 8, runSpacing: 10, children: [
                       chip('Todas', c0 == null, () => set(() => c0 = null)),
                       for (final id in todas) chip(catGasto(id).nome, c0 == id, () => set(() => c0 = c0 == id ? null : id), ponto: catGasto(id).cor),
                     ]),
-                    const SizedBox(height: 6),
-                    Text('As categorias com gastos neste mês aparecem primeiro.', style: TextStyle(fontSize: 12.5, color: S.muted)),
+                    const SizedBox(height: 12),
+                    Text('As categorias com gastos neste mês aparecem primeiro.', style: TextStyle(fontSize: 13.5, color: S.muted)),
                   ]),
                 ),
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(18, 8, 18, 14),
+                  padding: const EdgeInsets.fromLTRB(18, 8, 18, 18),
                   child: Row(children: [
                     Expanded(
                       child: OutlinedButton(
+                        clipBehavior: Clip.none,
                         onPressed: () => set(() {
                           c0 = null;
                           o0 = null;
                         }),
-                        style: OutlinedButton.styleFrom(minimumSize: const Size(0, 48)),
+                        style: OutlinedButton.styleFrom(minimumSize: const Size(0, 52)),
                         child: const Text('Limpar'),
                       ),
                     ),
@@ -178,8 +152,9 @@ class _TelaExtratoState extends State<TelaExtrato> {
                     Expanded(
                       flex: 2,
                       child: FilledButton(
+                        clipBehavior: Clip.none,
                         onPressed: () => Navigator.pop(ctx, true),
-                        style: FilledButton.styleFrom(minimumSize: const Size(0, 48)),
+                        style: FilledButton.styleFrom(minimumSize: const Size(0, 52)),
                         child: const Text('Aplicar filtros'),
                       ),
                     ),
@@ -239,10 +214,6 @@ class _TelaExtratoState extends State<TelaExtrato> {
     final totalFiltro = filtro == 'investido' ? lista.fold<double>(0, (a, l) => a + l.i!.liquido) : lista.fold<double>(0, (a, l) => a + l.efeito);
     final catsDoMes = r.porCategoria.keys.toList()..sort((a, b) => (r.porCategoria[b] ?? 0).compareTo(r.porCategoria[a] ?? 0));
 
-    Widget pilula(String t, bool on, VoidCallback onTap, {Color? ponto, bool origem = false}) => Padding(
-          padding: const EdgeInsets.only(right: 8),
-          child: ChipMinimal(texto: t, on: on, onTap: onTap, ponto: ponto),
-        );
     // contas e cartões, como no site (Todas · Banco Inter · Nubank)
     final origens = <(String, String, Color?)>[
       for (final c in repo.contas) (c.id, c.nome, null),
@@ -303,72 +274,53 @@ class _TelaExtratoState extends State<TelaExtrato> {
                 ),
               ],
             ]),
-            const SizedBox(height: 10),
+            const SizedBox(height: 14),
             Row(children: [
               Expanded(
-                child: Container(
-                  height: 54,
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                  decoration: BoxDecoration(color: S.caixinha, borderRadius: BorderRadius.circular(18), border: Border.all(color: S.bordaCaixinha)),
-                  child: Row(children: [
-                    IconeSite(Ico.buscar, tam: 18, cor: S.muted),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: TextField(
-                        controller: buscaC,
-                        onChanged: (_) => setState(() {}),
-                        style: TextStyle(fontSize: 16, color: S.ink),
-                        decoration: InputDecoration(
-                          isDense: true,
-                          filled: false,
-                          border: InputBorder.none,
-                          enabledBorder: InputBorder.none,
-                          focusedBorder: InputBorder.none,
-                          hintText: 'Buscar no mês',
-                          hintStyle: TextStyle(color: S.muted, fontSize: 16),
-                          contentPadding: const EdgeInsets.symmetric(vertical: 10),
-                        ),
-                      ),
-                    ),
-                    if (buscaC.text.isNotEmpty) GestureDetector(onTap: () => setState(() => buscaC.clear()), child: Icon(Icons.close_rounded, size: 18, color: S.muted)),
-                  ]),
-                ),
-              ),
-              const SizedBox(width: 8),
-              Material(
-                color: nFiltros > 0 ? S.accentSoft : S.caixinha,
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18), side: BorderSide(color: nFiltros > 0 ? S.accent : S.bordaCaixinha)),
-                child: InkWell(
-                  borderRadius: BorderRadius.circular(18),
-                  onTap: () => _filtros(context, catsDoMes, origens),
-                  child: SizedBox(
-                    height: 54,
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 14),
-                      child: Row(children: [
-                        IconeSite('<path d="M3 6h18M7 12h10M10 18h4"/>', tam: 18, cor: nFiltros > 0 ? S.accent : S.ink),
-                        const SizedBox(width: 7),
-                        Text('Filtros', style: TextStyle(fontWeight: FontWeight.w700, color: nFiltros > 0 ? S.accent : S.ink)),
-                        if (nFiltros > 0) ...[
-                          const SizedBox(width: 6),
-                          Container(
-                            width: 20,
-                            height: 20,
-                            alignment: Alignment.center,
-                            decoration: BoxDecoration(color: S.accent, shape: BoxShape.circle),
-                            child: Text('$nFiltros', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: S.ctaInk)),
-                          ),
-                        ],
-                      ]),
-                    ),
+                child: TextField(
+                  controller: buscaC,
+                  textInputAction: TextInputAction.search,
+                  onChanged: (_) => setState(() {}),
+                  decoration: InputDecoration(
+                    hintText: 'Buscar no mês',
+                    contentPadding: const EdgeInsets.symmetric(vertical: 16),
+                    prefixIcon: Padding(padding: const EdgeInsets.fromLTRB(16, 16, 10, 16), child: IconeSite(Ico.buscar, tam: 18, cor: S.muted)),
+                    prefixIconConstraints: const BoxConstraints(),
+                    suffixIcon: buscaC.text.isEmpty ? null : IconButton(tooltip: 'Limpar', icon: Icon(Icons.close_rounded, size: 19, color: S.muted), onPressed: () => setState(() => buscaC.clear())),
                   ),
                 ),
+              ),
+              const SizedBox(width: 9),
+              Vidro(
+                tipo: TipoVidro.botao,
+                raio: 18,
+                esp: 2.5,
+                forca: .7,
+                cor: S.vidroBotao,
+                altura: 53,
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                onTap: () => _filtros(context, catsDoMes, origens),
+                child: Row(mainAxisSize: MainAxisSize.min, children: [
+                  IconeSite('<path d="M3 6h18M7 12h10M10 18h4"/>', tam: 18, cor: nFiltros > 0 ? S.accent : S.ink),
+                  const SizedBox(width: 8),
+                  Text('Filtros', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: S.ink)),
+                  if (nFiltros > 0) ...[
+                    const SizedBox(width: 8),
+                    SizedBox.square(
+                      dimension: 22,
+                      child: DecoratedBox(
+                        decoration: gemaVidro(S.accent, esp: 1.5, forca: .6),
+                        child: Center(child: Text('$nFiltros', style: TextStyle(fontSize: 12.5, height: 1.1, fontWeight: FontWeight.w700, color: S.c('accent-ink')))),
+                      ),
+                    ),
+                  ],
+                ]),
               ),
             ]),
             if (nFiltros > 0)
               Padding(
-                padding: const EdgeInsets.only(top: 10),
-                child: Wrap(spacing: 6, runSpacing: 6, children: [
+                padding: const EdgeInsets.only(top: 14),
+                child: Wrap(spacing: 8, runSpacing: 10, children: [
                   if (cat != null) _chipAtivo(catGasto(cat).nome, catGasto(cat).cor, () => setState(() => cat = null)),
                   if (origem != null)
                     for (final (id, nome, cor) in origens)
@@ -377,11 +329,11 @@ class _TelaExtratoState extends State<TelaExtrato> {
               ),
             if (q.isNotEmpty || cat != null || filtro != 'tudo' || origem != null)
               Padding(
-                padding: const EdgeInsets.fromLTRB(4, 12, 4, 0),
+                padding: const EdgeInsets.fromLTRB(4, 16, 4, 0),
                 child: Row(children: [
-                  Expanded(child: Text('${lista.length} lançamento${lista.length == 1 ? '' : 's'}', style: TextStyle(color: S.muted, fontSize: 12.5))),
+                  Expanded(child: Text('${lista.length} lançamento${lista.length == 1 ? '' : 's'}', style: TextStyle(color: S.muted, fontSize: 14))),
                   Text(filtro == 'investido' ? 'Investiu ${brl(totalFiltro)}' : brl(totalFiltro, sinal: true),
-                      style: TextStyle(fontWeight: FontWeight.w700, fontSize: 12.5, color: filtro == 'investido' ? S.accent : (totalFiltro < 0 ? S.ink : S.pos))),
+                      style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14, color: filtro == 'investido' ? S.accent : (totalFiltro < 0 ? S.ink : S.pos))),
                 ]),
               ),
             const SizedBox(height: 10),
@@ -410,21 +362,20 @@ class _TelaExtratoState extends State<TelaExtrato> {
             itemBuilder: (c, i) {
               final dia = grupos.keys.elementAt(i);
               final ls = grupos[dia]!;
-              final tot = ls.fold<double>(0, (a, l) => a + l.efeito);
               return Surge(
                 key: ValueKey('$dia$filtro${cat ?? ''}'),
                 ordem: i < 6 ? i : 0,
                 child: Padding(
-                padding: const EdgeInsets.only(bottom: 10),
+                padding: const EdgeInsets.only(bottom: 14),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                   Padding(
-                    padding: const EdgeInsets.fromLTRB(4, 12, 4, 6),
+                    padding: const EdgeInsets.fromLTRB(6, 10, 6, 10),
                     child: Row(children: [
                       Expanded(
                         child: Text(dia.compareTo(hojeIso()) > 0 ? 'Agendado · ${rotuloDia(dia)}' : rotuloDia(dia),
-                            maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontWeight: FontWeight.w700, fontSize: 12.5, color: dia.compareTo(hojeIso()) > 0 ? S.accent : S.ink2)),
+                            maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontWeight: FontWeight.w600, fontSize: 15.5, color: dia.compareTo(hojeIso()) > 0 ? S.accent : S.ink)),
                       ),
-                      Text(_totDia(ls), style: TextStyle(color: S.muted, fontWeight: FontWeight.w600, fontSize: 12)),
+                      Text(_totDia(ls), style: TextStyle(color: S.muted, fontWeight: FontWeight.w500, fontSize: 13.5)),
                     ]),
                   ),
                   ListaTxSite([for (final l in ls) linhaLancSite(context, repo, l, onTap: () => abrir(l))]),
@@ -465,7 +416,7 @@ class _PainelMes extends StatelessWidget {
             onTap: () => onCat(e.key),
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 7),
-              decoration: BoxDecoration(color: cat == e.key ? G.lavandaFundo : null, borderRadius: BorderRadius.circular(10)),
+              decoration: cat == e.key ? S.poco(raio: 14) : null,
               child: Row(children: [
                 Icon(catGasto(e.key).icone, size: 18, color: catGasto(e.key).cor),
                 const SizedBox(width: 10),
@@ -476,10 +427,7 @@ class _PainelMes extends StatelessWidget {
                       Text(brl(e.value), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14)),
                     ]),
                     const SizedBox(height: 5),
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(3),
-                      child: LinearProgressIndicator(value: tot > 0 ? e.value / tot : 0, minHeight: 5, color: catGasto(e.key).cor, backgroundColor: G.v(0x12)),
-                    ),
+                    Barra(tot > 0 ? e.value / tot : 0, cor: catGasto(e.key).cor, altura: 8),
                   ]),
                 ),
               ]),

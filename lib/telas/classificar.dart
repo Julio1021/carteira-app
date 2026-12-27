@@ -9,6 +9,10 @@ import '../util/fmt.dart';
 import '../widgets/comum.dart';
 import '../widgets/formulario.dart';
 import '../widgets/movimento.dart';
+import '../widgets/pecas.dart';
+import '../widgets/vidro.dart';
+import '../widgets/site.dart';
+import '../widgets/minimal.dart';
 
 /// Abre "o que foi esse dinheiro?" para um depósito. Com [pre], já começa
 /// com esse recebimento na primeira parte (vindo de "Recebi: ...").
@@ -167,33 +171,33 @@ class _FolhaClassificarState extends State<FolhaClassificar> {
     return CorpoFolha([
       TituloFolha(titulo),
       const SizedBox(height: 2),
-      Text('${brl(e.valor)} em ${dataCurta(e.data)}${transf ? ' · ainda não conta como entrada' : ''}', style: TextStyle(color: G.apagado, fontSize: 13)),
+      Text('${brl(e.valor)} em ${dataCurta(e.data)}${transf ? ' · ainda não conta como entrada' : ''}', style: TextStyle(color: G.apagado, fontSize: 15, height: 1.4)),
       if (sug != null && !sugUsada) _Sugestao(s: sug!, aoUsar: _usarSugestao),
       if (transf) ...[
         const Rotulo('O que foi esse dinheiro?'),
-        Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        IntrinsicHeight(child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Expanded(child: OpcaoCartao(sel: entrada == false, icone: Icons.sync_alt_rounded, titulo: 'Só mudei de conta', sub: 'Não conta como entrada', onTap: () => setState(() => entrada = false))),
           const SizedBox(width: 10),
           Expanded(child: OpcaoCartao(sel: entrada == true, icone: Icons.south_west_rounded, titulo: 'Foi uma entrada', sub: 'Salário, vale ou 13º', onTap: () => setState(() => entrada = true))),
-        ]),
+        ])),
       ],
       if (entrada == true) ...[
         for (var k = 0; k < partes.length; k++) _parteUi(k, ns),
-        const SizedBox(height: 4),
-        Align(
-          alignment: Alignment.centerLeft,
-          child: TextButton.icon(
-            icon: const Icon(Icons.add_rounded),
-            onPressed: partes.length >= 4 || sobra <= .009
-                ? null
-                : () => setState(() {
-                      final p = _Parte()..c.text = valorCampo(sobra);
-                      _ouvir(p);
-                      partes.add(p);
-                    }),
-            label: Text(partes.length == 1 ? 'Veio mais uma coisa junto' : 'Mais uma parte'),
+        if (partes.length < 4 && sobra > .009) ...[
+          const SizedBox(height: 14),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: ChipVidro(
+              avatar: const Icon(Icons.add_rounded),
+              label: Text(partes.length == 1 ? 'Veio mais uma coisa junto' : 'Mais uma parte'),
+              onPressed: () => setState(() {
+                final p = _Parte()..c.text = valorCampo(sobra);
+                _ouvir(p);
+                partes.add(p);
+              }),
+            ),
           ),
-        ),
+        ],
         if (soma > 0)
           _Resumo(e: e, partes: [
           for (final p in partes)
@@ -202,36 +206,28 @@ class _FolhaClassificarState extends State<FolhaClassificar> {
       ],
       const SizedBox(height: 18),
       if (entrada == false)
-        FilledButton.icon(icon: const Icon(Icons.check_rounded), onPressed: _soTransferencia, label: const Text('Confirmar'))
+        FilledButton.icon(clipBehavior: Clip.none, icon: const Icon(Icons.check_rounded), onPressed: _soTransferencia, label: const Text('Confirmar'))
       else if (entrada == true)
-        FilledButton.icon(icon: const Icon(Icons.check_rounded), onPressed: salvando ? null : () => _confirmar(_ns(RepoScope.ler(context))), label: const Text('Confirmar')),
+        FilledButton.icon(clipBehavior: Clip.none, icon: const Icon(Icons.check_rounded), onPressed: salvando ? null : () => _confirmar(_ns(RepoScope.ler(context))), label: const Text('Confirmar')),
     ]);
   }
 
   Widget _parteUi(int k, List<Natureza> ns) {
     final p = partes[k];
     return Container(
-      margin: const EdgeInsets.only(top: 14),
-      padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
-      decoration: BoxDecoration(color: G.campo, borderRadius: BorderRadius.circular(16), border: Border.all(color: G.borda)),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      margin: const EdgeInsets.only(top: 16),
+      child: Vidro(raio: 24, padding: const EdgeInsets.fromLTRB(16, 14, 16, 16), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Row(children: [
-          Expanded(child: Text(partes.length == 1 ? 'Foi o quê?' : 'Parte ${k + 1}: foi o quê?', style: TextStyle(fontWeight: FontWeight.w700, color: G.texto))),
+          Expanded(child: Text(partes.length == 1 ? 'Foi o quê?' : 'Parte ${k + 1}: foi o quê?', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: G.texto))),
           if (k > 0)
-            IconButton(
-              tooltip: 'Tirar esta parte',
-              visualDensity: VisualDensity.compact,
-              onPressed: () => setState(() => partes.removeAt(k).c.dispose()),
-              icon: Icon(Icons.close_rounded, color: G.apagado),
-            ),
+            BotaoRedondo(icone: IcoM.fechar, tam: 34, corIcone: S.muted, tooltip: 'Tirar esta parte', onTap: () => setState(() => partes.removeAt(k).c.dispose())),
         ]),
-        const SizedBox(height: 8),
-        Wrap(spacing: 8, runSpacing: 8, children: [
+        const SizedBox(height: 12),
+        Wrap(spacing: 8, runSpacing: 10, children: [
           for (final n in ns)
-            ChoiceChip(
+            ChipVidro(
               selected: p.chave == n.chave,
               label: Text(n.rotulo),
-              labelStyle: TextStyle(fontFamily: 'Outfit', fontWeight: FontWeight.w600, color: p.chave == n.chave ? G.tinta : G.texto2),
               onSelected: (_) => setState(() {
                 p.chave = n.chave;
                 if (p.auto || p.c.text.isEmpty) {
@@ -242,14 +238,14 @@ class _FolhaClassificarState extends State<FolhaClassificar> {
               }),
             ),
         ]),
-        const SizedBox(height: 12),
+        const SizedBox(height: 16),
         Focus(
           onFocusChange: (f) {
             if (f) p.auto = false;
           },
           child: CampoValor(p.c, rotulo: 'Valor'),
         ),
-      ]),
+      ])),
     );
   }
 
@@ -258,19 +254,19 @@ class _FolhaClassificarState extends State<FolhaClassificar> {
     return CorpoFolha([
       const TituloFolha('Depósito dividido'),
       const SizedBox(height: 2),
-      Text('${brl(numD(e.d['divT']))} em ${dataCurta(e.data)}, separado em:', style: TextStyle(color: G.apagado, fontSize: 13)),
+      Text('${brl(numD(e.d['divT']))} em ${dataCurta(e.data)}, separado em:', style: TextStyle(color: G.apagado, fontSize: 15, height: 1.4)),
       const SizedBox(height: 12),
       CaixaLista([
         for (final x in ps)
           ListTile(
-            leading: IconeCategoria(catEntrada(x.cat), tam: 36),
+            leading: IconeCategoria(catEntrada(x.cat), tam: 40),
             title: Text(x.entreContas ? 'Continua como transferência entre contas' : x.desc, style: const TextStyle(fontWeight: FontWeight.w600)),
-            subtitle: Text(catEntrada(x.cat).nome, style: TextStyle(color: G.apagado, fontSize: 12.5)),
-            trailing: Text(brl(x.valor), style: const TextStyle(fontWeight: FontWeight.w700)),
+            subtitle: Text(catEntrada(x.cat).nome, style: TextStyle(color: G.apagado, fontSize: 13.5)),
+            trailing: Text(brl(x.valor), style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w600)),
           ),
       ]),
       const SizedBox(height: 16),
-      OutlinedButton.icon(icon: const Icon(Icons.undo_rounded), onPressed: _desfazer, label: const Text('Desfazer divisão')),
+      OutlinedButton.icon(clipBehavior: Clip.none, icon: const Icon(Icons.undo_rounded), onPressed: _desfazer, label: const Text('Desfazer divisão')),
     ]);
   }
 }
@@ -284,19 +280,19 @@ class _Sugestao extends StatelessWidget {
   Widget build(BuildContext context) {
     final txt = s.so ? 'foi só troca entre suas contas' : 'foi ${s.partes.map((p) => '${p.$1.desc} ${brl(p.$2)}').join(' + ')}';
     return Container(
-      margin: const EdgeInsets.only(top: 12),
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(color: G.lavandaFundo, borderRadius: BorderRadius.circular(14), border: Border.all(color: G.lavanda.withValues(alpha: .4))),
+      margin: const EdgeInsets.only(top: 14),
+      padding: const EdgeInsets.fromLTRB(15, 14, 15, 17),
+      decoration: S.poco(raio: 24, cor: G.lavanda.withValues(alpha: .10)),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Icon(Icons.auto_awesome_rounded, size: 18, color: G.lavandaIcone),
           const SizedBox(width: 8),
           Expanded(
-            child: Text('Parecida com a de ${dataCurta(s.data)}, que $txt.', style: TextStyle(fontSize: 13, color: G.texto, height: 1.4)),
+            child: Text('Parecida com a de ${dataCurta(s.data)}, que $txt.', style: TextStyle(fontSize: 14.5, color: G.texto, height: 1.4)),
           ),
         ]),
-        const SizedBox(height: 10),
-        FilledButton.icon(onPressed: aoUsar, icon: const Icon(Icons.replay_rounded), label: Text(s.so ? 'Foi igual: só troca de conta' : 'Usar igual')),
+        const SizedBox(height: 14),
+        FilledButton.icon(clipBehavior: Clip.none, onPressed: aoUsar, icon: const Icon(Icons.replay_rounded), label: Text(s.so ? 'Foi igual: só troca de conta' : 'Usar igual')),
       ]),
     );
   }
@@ -320,40 +316,30 @@ class _Resumo extends StatelessWidget {
     Widget leg(String n, double v, Color c) => Padding(
           padding: const EdgeInsets.only(top: 6),
           child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Container(width: 10, height: 10, margin: const EdgeInsets.only(top: 4), decoration: BoxDecoration(color: c, borderRadius: BorderRadius.circular(3))),
+            Padding(padding: const EdgeInsets.only(top: 4), child: PontoLuz(c, tam: 10)),
             const SizedBox(width: 8),
-            Expanded(child: Text(n, style: TextStyle(fontSize: 13, color: G.texto2, height: 1.35))),
+            Expanded(child: Text(n, style: TextStyle(fontSize: 14, color: G.texto2, height: 1.35))),
             const SizedBox(width: 8),
-            Text(brl(v), style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: G.texto)),
+            Text(brl(v), style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: G.texto)),
           ]),
         );
     return Container(
-      margin: const EdgeInsets.only(top: 6),
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(borderRadius: BorderRadius.circular(14), border: Border.all(color: G.borda)),
+      margin: const EdgeInsets.only(top: 16),
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 15),
+      decoration: S.poco(raio: 22),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Text('Depósito de ${brl(e.valor)}', style: TextStyle(fontWeight: FontWeight.w700, color: G.texto)),
+        Text('Depósito de ${brl(e.valor)}', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: G.texto)),
         const SizedBox(height: 10),
-        ClipRRect(
-          borderRadius: BorderRadius.circular(99),
-          child: SizedBox(
-            height: 12,
-            child: passou
-                ? Container(color: G.neg)
-                : Row(children: [
-                    for (var k = 0; k < itens.length; k++) ...[
-                      if (k > 0) const SizedBox(width: 2),
-                      Expanded(flex: ((itens[k].$2 / e.valor) * 1000).round().clamp(30, 1000).toInt(), child: Container(color: itens[k].$3)),
-                    ],
-                  ]),
-          ),
-        ),
+        if (passou)
+          TuboVidro(1, cor: G.neg, altura: 14)
+        else
+          BarraPartes([for (final (_, v, c) in itens) (v, c)]),
         const SizedBox(height: 4),
         for (final (n, v, c) in itens) leg(n, v, c),
         const SizedBox(height: 8),
         Text(
           passou ? 'As partes passam do depósito em ${brl(-sobra)}.' : 'O total no extrato continua ${brl(e.valor)}: nada fica duplicado.',
-          style: TextStyle(fontSize: 12, color: passou ? G.negTexto : G.apagado),
+          style: TextStyle(fontSize: 13.5, height: 1.4, color: passou ? G.negTexto : G.apagado),
         ),
       ]),
     );
@@ -368,26 +354,27 @@ class OpcaoCartao extends StatelessWidget {
   final VoidCallback onTap;
   const OpcaoCartao({super.key, required this.sel, required this.icone, required this.titulo, required this.sub, required this.onTap});
   @override
-  Widget build(BuildContext context) => Material(
-        color: sel ? G.lavandaFundo : G.campo,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: BorderSide(color: sel ? G.lavanda : G.borda, width: sel ? 1.6 : 1)),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(16),
+  Widget build(BuildContext context) => Semantics(
+        selected: sel,
+        child: Vidro(
+          // a escolhida sobe em vidro verde; a outra fica cavada
+          tipo: sel ? TipoVidro.placa : TipoVidro.poco,
+          viva: false,
+          raio: 22,
+          cor: sel ? S.accent.withValues(alpha: S.escuro ? .16 : .20) : null,
           onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.all(12),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Row(children: [
-                Icon(icone, size: 20, color: sel ? G.lavandaIcone : G.apagado),
-                const Spacer(),
-                Icon(sel ? Icons.radio_button_checked_rounded : Icons.radio_button_unchecked_rounded, size: 18, color: sel ? G.lavanda : G.apagado),
-              ]),
-              const SizedBox(height: 8),
-              Text(titulo, style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14, color: G.texto, height: 1.25)),
-              const SizedBox(height: 3),
-              Text(sub, style: TextStyle(fontSize: 12, color: G.apagado, height: 1.3)),
+          padding: const EdgeInsets.all(15),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Row(children: [
+              Icon(icone, size: 22, color: sel ? G.lavandaIcone : G.apagado),
+              const Spacer(),
+              Icon(sel ? Icons.radio_button_checked_rounded : Icons.radio_button_unchecked_rounded, size: 20, color: sel ? G.lavanda : G.apagado),
             ]),
-          ),
+            const SizedBox(height: 10),
+            Text(titulo, style: TextStyle(fontWeight: FontWeight.w600, fontSize: 15.5, color: G.texto, height: 1.25)),
+            const SizedBox(height: 3),
+            Text(sub, style: TextStyle(fontSize: 13.5, color: G.apagado, height: 1.3)),
+          ]),
         ),
       );
 }

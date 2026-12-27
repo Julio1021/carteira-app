@@ -9,10 +9,14 @@ import '../dados/objetivos.dart';
 import '../dados/patrimonio.dart';
 import '../tema.dart';
 import '../util/fmt.dart';
+import '../widgets/anel.dart';
 import '../widgets/comum.dart';
 import '../widgets/formulario.dart';
 import '../widgets/movimento.dart';
 import '../widgets/painel.dart';
+import '../widgets/pecas.dart';
+import '../widgets/vidro.dart';
+import '../widgets/site.dart';
 
 const iconesObjetivo = <IconData>[
   Icons.flag_rounded,
@@ -29,62 +33,59 @@ IconData iconeObjetivo(int i) => iconesObjetivo[i.clamp(0, iconesObjetivo.length
 
 String _mesAno(String ym) => '${mesesAbr[int.parse(ym.substring(5, 7)) - 1]}/${ym.substring(0, 4)}';
 
-/// Anel de progresso que se enche ao aparecer.
+/// Anel de progresso: um trilho cavado que se enche de gel ao aparecer.
 class Anel extends StatelessWidget {
   final double frac; // 0..1
   final double tam, espessura;
   final Color cor;
-  final Color? trilho;
   final Widget? centro;
-  const Anel({super.key, required this.frac, required this.cor, this.tam = 64, this.espessura = 7, this.trilho, this.centro});
+  /// Nulo = o do tema (a retrospectiva é sempre uma cena escura).
+  final bool? escuro;
+  const Anel({super.key, required this.frac, required this.cor, this.tam = 68, this.espessura = 11, this.centro, this.escuro});
   @override
   Widget build(BuildContext context) {
-    final t = trilho ?? G.v(0x18);
-    Widget pinta(double v) => CustomPaint(
-          size: Size.square(tam),
-          painter: _AnelPainter(v, cor, t, espessura),
-          child: SizedBox(width: tam, height: tam, child: Center(child: centro)),
-        );
-    if (semAnimacao(context)) return pinta(frac);
+    final px = 1 / MediaQuery.devicePixelRatioOf(context);
     return TweenAnimationBuilder<double>(
-      tween: Tween<double>(begin: 0, end: frac),
-      duration: const Duration(milliseconds: 900),
+      tween: Tween<double>(begin: 0, end: frac.clamp(0.0, 1.0)),
+      duration: semAnimacao(context) ? Duration.zero : const Duration(milliseconds: 900),
       curve: Curves.easeOutCubic,
-      builder: (_, v, __) => pinta(v),
+      builder: (_, v, __) => CustomPaint(
+        painter: _AnelPainter(v, cor, espessura, px, escuro ?? S.escuro),
+        child: SizedBox.square(dimension: tam, child: Center(child: centro)),
+      ),
     );
   }
 }
 
 class _AnelPainter extends CustomPainter {
-  final double v, esp;
-  final Color cor, trilho;
-  _AnelPainter(this.v, this.cor, this.trilho, this.esp);
+  final double v, esp, px;
+  final Color cor;
+  final bool escuro;
+  _AnelPainter(this.v, this.cor, this.esp, this.px, this.escuro);
   @override
   void paint(Canvas canvas, Size size) {
     final c = size.center(Offset.zero);
     final r = (size.shortestSide - esp) / 2;
-    final base = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = esp
-      ..strokeCap = StrokeCap.round;
-    canvas.drawCircle(c, r, base..color = trilho);
+    pintarArco(canvas, centro: c, raio: r, largura: esp, inicio: 0, varre: 2 * math.pi, px: px, escuro: escuro);
     if (v <= 0) return;
-    final rect = Rect.fromCircle(center: c, radius: r);
-    final p = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = esp
-      ..strokeCap = StrokeCap.round
-      ..shader = SweepGradient(
-        startAngle: 0,
-        endAngle: math.pi * 2,
-        colors: [cor.withValues(alpha: .55), cor],
-        transform: const GradientRotation(-math.pi / 2),
-      ).createShader(rect);
-    canvas.drawArc(rect, -math.pi / 2, math.pi * 2 * v.clamp(0, 1), false, p);
+    final gel = esp - 4;
+    final inteiro = v > .995;
+    pintarArco(
+      canvas,
+      centro: c,
+      raio: r,
+      largura: gel,
+      inicio: -math.pi / 2,
+      varre: inteiro ? 2 * math.pi : math.max(gel / r, 2 * math.pi * v),
+      px: px,
+      cores: [cor],
+      brilho: .5,
+      escuro: escuro,
+    );
   }
 
   @override
-  bool shouldRepaint(_AnelPainter o) => o.v != v || o.cor != cor || o.trilho != trilho;
+  bool shouldRepaint(_AnelPainter o) => o.v != v || o.cor != cor || o.esp != esp || o.escuro != escuro || o.px != px;
 }
 
 /// Seção "Objetivos" da Visão geral do Patrimônio.
@@ -99,38 +100,28 @@ class CartaoObjetivos extends StatelessWidget {
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       TituloSecao(
         'Objetivos',
-        direita: InkWell(
-          borderRadius: BorderRadius.circular(99),
-          onTap: () => abrirFolha(context, const FormObjetivo()),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-            child: Row(mainAxisSize: MainAxisSize.min, children: [
-              Icon(Icons.add_rounded, size: 16, color: G.lavanda),
-              const SizedBox(width: 2),
-              Text('Novo', style: TextStyle(color: G.lavanda, fontWeight: FontWeight.w700, fontSize: 12.5)),
-            ]),
-          ),
-        ),
+        direita: BotaoSm('Novo', seta: false, onTap: () => abrirFolha(context, const FormObjetivo())),
       ),
       if (lista.isEmpty)
         Cartao(
           onTap: () => abrirFolha(context, const FormObjetivo()),
           child: Row(children: [
-            Anel(frac: .68, cor: G.lavanda, tam: 52, espessura: 6, centro: Icon(Icons.flag_rounded, size: 20, color: G.lavanda)),
+            Anel(frac: .68, cor: G.lavanda, tam: 60, espessura: 10, centro: Icon(Icons.flag_rounded, size: 22, color: G.lavanda)),
             const SizedBox(width: 14),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                const Text('Crie seu primeiro objetivo', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14)),
+                const Text('Crie seu primeiro objetivo', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 16.5, height: 1.3)),
                 const SizedBox(height: 2),
-                Text('Reserva, viagem, carro… veja quanto falta e quando chega lá.', style: TextStyle(color: G.apagado, fontSize: 12.5, height: 1.3)),
+                Text('Reserva, viagem, carro… veja quanto falta e quando chega lá.', style: TextStyle(color: G.apagado, fontSize: 14, height: 1.4)),
               ]),
             ),
+            const SizedBox(width: 6),
             Icon(Icons.chevron_right_rounded, color: G.apagado),
           ]),
         )
       else
         for (var i = 0; i < lista.length; i++) ...[
-          if (i > 0) const SizedBox(height: 8),
+          if (i > 0) const SizedBox(height: 14),
           _LinhaObjetivo(p: progressoDe(lista[i], c, hoje: hoje), hoje: hoje),
         ],
       const SizedBox(height: 14),
@@ -162,37 +153,35 @@ class _LinhaObjetivo extends StatelessWidget {
     }
     return Cartao(
       onTap: () => abrirFolha(context, FormObjetivo(doc: o.d)),
-      padding: const EdgeInsets.fromLTRB(14, 14, 12, 14),
+      padding: const EdgeInsets.fromLTRB(16, 16, 12, 16),
       child: Row(children: [
         Anel(
           frac: p.frac,
           cor: cor,
           centro: p.concluido
               ? const Icon(Icons.check_rounded, color: ouro, size: 26)
-              : Text('${(p.frac * 100).floor()}%', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14, color: G.texto)),
+              : Text('${(p.frac * 100).floor()}%', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 15, color: G.texto)),
         ),
         const SizedBox(width: 14),
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Row(children: [
-              Icon(iconeObjetivo(o.icone), size: 15, color: cor),
+              Icon(iconeObjetivo(o.icone), size: 17, color: cor),
               const SizedBox(width: 6),
-              Expanded(child: Text(o.nome, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14))),
+              Expanded(child: Text(o.nome, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 16.5, height: 1.3))),
             ]),
             const SizedBox(height: 3),
             Text.rich(
               TextSpan(children: [
-                TextSpan(text: brl(p.atual), style: const TextStyle(fontWeight: FontWeight.w700)),
+                TextSpan(text: brl(p.atual), style: const TextStyle(fontWeight: FontWeight.w600)),
                 TextSpan(text: ' de ${brl(o.alvo)}', style: TextStyle(color: G.apagado)),
               ]),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontSize: 12.5),
+              style: const TextStyle(fontSize: 14, height: 1.35),
             ),
             const SizedBox(height: 3),
             Row(children: [
               if (atrasado) ...[Icon(Icons.schedule_rounded, size: 13, color: G.alerta), const SizedBox(width: 4)],
-              Expanded(child: Text(linha, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12.5, color: p.concluido ? ouro : (atrasado ? G.alerta : G.apagado), fontWeight: p.concluido ? FontWeight.w700 : FontWeight.w500))),
+              Expanded(child: Text(linha, style: TextStyle(fontSize: 14, height: 1.35, color: p.concluido ? ouro : (atrasado ? G.alerta : G.apagado), fontWeight: p.concluido ? FontWeight.w700 : FontWeight.w500))),
             ]),
           ]),
         ),
@@ -286,24 +275,18 @@ class _FormObjetivoState extends State<FormObjetivo> {
       const SizedBox(height: 12),
       CampoValor(valorC, rotulo: 'Quanto você quer juntar'),
       const Rotulo('Ícone'),
-      Wrap(spacing: 6, runSpacing: 6, children: [
+      Wrap(spacing: 9, runSpacing: 11, children: [
         for (var i = 0; i < iconesObjetivo.length; i++)
-          Toque(
-            escala: .9,
-            child: GestureDetector(
-              onTap: () => setState(() => icone = i),
-              child: AnimatedContainer(
-                duration: const Duration(milliseconds: 180),
-                width: 37,
-                height: 37,
-                decoration: BoxDecoration(
-                  color: i == icone ? G.lavandaFundo : G.v(0x0C),
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: i == icone ? G.lavanda : G.borda, width: i == icone ? 1.6 : 1),
-                ),
-                child: Icon(iconesObjetivo[i], size: 19, color: i == icone ? G.lavanda : G.texto2),
-              ),
-            ),
+          Vidro(
+            tipo: i == icone ? TipoVidro.gema : TipoVidro.botao,
+            raio: 15,
+            esp: 2.5,
+            forca: .7,
+            cor: i == icone ? S.cta : S.vidroBotao,
+            largura: 46,
+            altura: 46,
+            onTap: () => setState(() => icone = i),
+            child: Icon(iconesObjetivo[i], size: 21, color: i == icone ? S.ctaInk : G.texto2),
           ),
       ]),
       const Rotulo('Acompanhar por'),
@@ -328,17 +311,17 @@ class _FormObjetivoState extends State<FormObjetivo> {
         CampoValor(guardC, rotulo: 'Quanto já tem guardado'),
       ],
       const SizedBox(height: 6),
-      SwitchListTile(
+      LinhaChave(
         contentPadding: EdgeInsets.zero,
         value: prazo != null,
         onChanged: (v) => setState(() => prazo = v ? ymAdd(h, 12) : null),
-        title: const Text('Tenho um prazo', style: TextStyle(fontWeight: FontWeight.w600)),
-        subtitle: Text('Mostra quanto precisa por mês para chegar a tempo', style: TextStyle(color: G.apagado, fontSize: 12.5)),
+        title: const Text('Tenho um prazo'),
+        subtitle: const Text('Mostra quanto precisa por mês para chegar a tempo'),
       ),
       if (prazo != null) CampoMes(ym: prazo!, rotulo: 'Até', onMudar: (v) => setState(() => prazo = v)),
       if (erro != null) Padding(padding: const EdgeInsets.only(top: 10), child: Text(erro!, style: TextStyle(color: G.neg))),
       const SizedBox(height: 18),
-      FilledButton(onPressed: _salvar, child: Padding(padding: const EdgeInsets.symmetric(vertical: 4), child: Text(widget.doc == null ? 'Criar objetivo' : 'Salvar'))),
+      FilledButton(clipBehavior: Clip.none, onPressed: _salvar, child: Text(widget.doc == null ? 'Criar objetivo' : 'Salvar')),
     ]);
   }
 }

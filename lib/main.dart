@@ -1,7 +1,5 @@
 import 'dart:async';
 
-import 'dart:ui' as ui;
-
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -16,8 +14,8 @@ import 'dados/indices.dart';
 import 'telas/inicio_site.dart';
 import 'widgets/site.dart';
 import 'widgets/minimal.dart';
-import 'widgets/vidro_minimal.dart';
-import 'dados/planejar.dart';
+import 'widgets/profundidade.dart';
+import 'widgets/vidro.dart';
 import 'tema.dart';
 import 'tema_site.dart';
 import 'tela_cheia.dart';
@@ -54,6 +52,7 @@ import 'dados/pcloud.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final demo = kIsWeb && Uri.base.queryParameters['demo'] == '1';
+  await Vidros.carregar();
   if (demo) {
     aparencia.value = Uri.base.queryParameters['tema'] ?? 'minimal';
     if (Uri.base.queryParameters['oculto'] == '1') {
@@ -67,6 +66,8 @@ Future<void> main() async {
     await carregarPrivacidade();
     await carregarTelaCheia();
     await carregarNome();
+    await LuzMovel.carregar();
+    LuzMovel.ligar();
     valoresOcultos = privacidade.value;
   }
   // ?pc=0 mostra a tela de conectar ao pCloud nos prints
@@ -93,6 +94,8 @@ class AppCarteira extends StatefulWidget {
 }
 
 class _AppCarteiraState extends State<AppCarteira> with WidgetsBindingObserver {
+  final _folhas = ObservaFolhas();
+
   @override
   void initState() {
     super.initState();
@@ -124,6 +127,9 @@ class _AppCarteiraState extends State<AppCarteira> with WidgetsBindingObserver {
     if (s == AppLifecycleState.resumed) {
       aplicarBarras(); // o Android pode devolver as barras ao voltar para o app
       unawaited(syncDrive?.sincronizar());
+      if (LuzMovel.carregou) LuzMovel.ligar();
+    } else if (s == AppLifecycleState.paused || s == AppLifecycleState.hidden) {
+      LuzMovel.desligar(); // o sensor não fica ligado com o app fechado
     }
   }
 
@@ -166,23 +172,21 @@ class _AppCarteiraState extends State<AppCarteira> with WidgetsBindingObserver {
       child: MaterialApp(
         title: 'Diário da Carteira',
         debugShowCheckedModeBanner: false,
-        theme: temaGrafite().copyWith(pageTransitionsTheme: const PageTransitionsTheme(builders: {
-          TargetPlatform.android: _TransicaoEstreita(),
-          TargetPlatform.linux: _TransicaoEstreita(),
-          TargetPlatform.windows: _TransicaoEstreita(),
-          TargetPlatform.macOS: _TransicaoEstreita(),
-          TargetPlatform.iOS: _TransicaoEstreita(),
-          TargetPlatform.fuchsia: _TransicaoEstreita(),
-        })),
+        navigatorObservers: [_folhas],
+        theme: temaGrafite().copyWith(pageTransitionsTheme: PageTransitionsTheme(builders: {for (final p in TargetPlatform.values) p: const TransicaoProfunda()})),
         // Tela cheia (esconder a barra de cima): o app usa também a faixa onde ela ficava.
-        builder: (context, child) => ListenableBuilder(
-          listenable: Listenable.merge([telaCheia, telaCheiaTipo]),
-          builder: (context, _) {
-            final mq = MediaQuery.of(context);
-            final semTopo = !kIsWeb && telaCheia.value && telaCheiaTipo.value != 'transparente';
-            if (!semTopo) return child!;
-            return MediaQuery(data: mq.copyWith(padding: mq.padding.copyWith(top: 0), viewPadding: mq.viewPadding.copyWith(top: 0)), child: child!);
-          },
+        // O fundo escuro aparece em volta da tela quando ela recua (folhas e janelas).
+        builder: (context, child) => ColoredBox(
+          color: const Color(0xFF060708),
+          child: ListenableBuilder(
+            listenable: Listenable.merge([telaCheia, telaCheiaTipo]),
+            builder: (context, _) {
+              final mq = MediaQuery.of(context);
+              final semTopo = !kIsWeb && telaCheia.value && telaCheiaTipo.value != 'transparente';
+              if (!semTopo) return child!;
+              return MediaQuery(data: mq.copyWith(padding: mq.padding.copyWith(top: 0), viewPadding: mq.viewPadding.copyWith(top: 0)), child: child!);
+            },
+          ),
         ),
         locale: const Locale('pt', 'BR'),
         supportedLocales: const [Locale('pt', 'BR')],
@@ -221,7 +225,7 @@ class _CascaState extends State<Casca> {
   double? congelarAbertura;
   bool _decidiuAbertura = false;
 
-  static const _titulos = ['Início', 'Extrato', 'Planejar', 'Patrimônio'];
+  static const _titulos = ['Início', 'Extrato', 'Planejar', 'Investimentos'];
 
   @override
   void initState() {
@@ -385,15 +389,17 @@ class _CascaState extends State<Casca> {
     final largo = telaLarga(context);
     final telasVisiveis = largo
         ? [telas[0], Centralizar(max: 1180, child: telas[1]), Centralizar(child: telas[2]), telas[3]]
-        : telas;
+        : [for (final t in telas) ComNevoa(child: t)];
     final some = recolhido && !largo;
-    final cabecalho = _Cabecalho(titulo: _titulos[aba], inicio: aba == 0, largo: largo, verCategoria: (c) => _irAba(1, filtro: 'saidas', cat: c));
-    // no celular, como no site, não há barra de título: o cartão do mês fica no topo
+    final cabecalho = _Cabecalho(titulo: _titulos[aba], inicio: aba == 0, verCategoria: (c) => _irAba(1, filtro: 'saidas', cat: c));
     final corpo = Column(children: [
       if (largo)
         cabecalho
       else
-        CabecalhoAba(titulo: _titulos[aba], acoes: [
+        CabecalhoAba(titulo: _titulos[aba], acoes: aba == 3
+            // nos investimentos, o menu dos detalhes entra no lugar do tema e dos ajustes
+            ? [BotaoAvisos(verCategoria: (c) => _irAba(1, filtro: 'saidas', cat: c)), const MenuInvest()]
+            : [
           BotaoRedondo(
             icone: S.escuro ? IcoM.sol : IcoM.lua,
             tooltip: S.escuro ? 'Usar o tema claro' : 'Usar o tema escuro',
@@ -423,17 +429,24 @@ class _CascaState extends State<Casca> {
                   extendBody: true,
                   body: Stack(children: [
                     SafeArea(bottom: false, child: corpo),
+                    // a lista some na névoa antes de passar por baixo do menu
+                    Positioned(
+                      left: 0,
+                      right: 0,
+                      bottom: 0,
+                      child: TweenAnimationBuilder<double>(
+                        tween: Tween<double>(end: some ? .0 : 1),
+                        duration: const Duration(milliseconds: 260),
+                        builder: (context, v, _) => Nevoa(deBaixo: true, altura: 98 + MediaQuery.paddingOf(context).bottom, forca: v),
+                      ),
+                    ),
                   ]),
                   // some deslizando para baixo; volta com um pequeno "pulo"
                   bottomNavigationBar: AnimatedSlide(
-                    offset: some ? const Offset(0, 1.25) : Offset.zero,
+                    offset: some ? const Offset(0, 1.35) : Offset.zero,
                     duration: Duration(milliseconds: some ? 240 : 420),
                     curve: some ? Curves.easeInCubic : Curves.easeOutBack,
-                    child: AnimatedOpacity(
-                      opacity: some ? 0 : 1,
-                      duration: Duration(milliseconds: some ? 200 : 260),
-                      child: IgnorePointer(ignoring: some, child: _MenuBaixo(aba: aba, onAba: _irAba, onMais: () => abrirMenuSite(context, ym))),
-                    ),
+                    child: IgnorePointer(ignoring: some, child: _MenuBaixo(aba: aba, onAba: _irAba, onMais: () => abrirMenuSite(context, ym))),
                   ),
                 ),
       ),
@@ -445,167 +458,54 @@ class _CascaState extends State<Casca> {
   }
 }
 
+/// Cabeçalho do computador: título à esquerda, busca e avisos à direita.
 class _Cabecalho extends StatelessWidget {
   final String titulo;
-  final bool largo, inicio;
+  final bool inicio;
   final void Function(String cat) verCategoria;
-  const _Cabecalho({required this.titulo, required this.verCategoria, this.largo = false, this.inicio = false});
+  const _Cabecalho({required this.titulo, required this.verCategoria, this.inicio = false});
   @override
   Widget build(BuildContext context) {
-    const nuvem = true;
-    final estilo = nuvem
-        ? IconButton.styleFrom(foregroundColor: G.texto2, shape: const CircleBorder(), fixedSize: const Size(42, 42), minimumSize: const Size(42, 42), padding: EdgeInsets.zero)
-        : IconButton.styleFrom(
-      backgroundColor: G.v(0x10),
-      side: BorderSide(color: G.borda),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-      fixedSize: const Size(38, 38),
-      minimumSize: const Size(38, 38),
-      padding: EdgeInsets.zero,
-    );
-    void buscar() => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const TelaBusca()));
-    // olho: esconde/mostra todos os valores do app
-    final olho = ValueListenableBuilder<bool>(
-      valueListenable: privacidade,
-      builder: (_, oculto, __) => IconButton(
-        tooltip: oculto ? 'Mostrar valores' : 'Esconder valores',
-        onPressed: () {
-          HapticFeedback.selectionClick();
-          definirPrivacidade(!oculto);
-        },
-        style: estilo,
-        icon: AnimatedSwitcher(
-          duration: const Duration(milliseconds: 180),
-          transitionBuilder: (c, a) => ScaleTransition(scale: a, child: FadeTransition(opacity: a, child: c)),
-          child: Icon(oculto ? Icons.visibility_off_outlined : Icons.visibility_outlined, key: ValueKey(oculto), size: 21),
-        ),
-      ),
-    );
     final agora = DateTime.now();
-    if (largo) {
-      // computador: título à esquerda, campo de busca e avisos à direita
-      return Padding(
-        padding: const EdgeInsets.fromLTRB(28, 18, 24, 10),
-        child: Row(children: [
-          Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-              Text(inicio ? saudacao(agora) : titulo, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700, letterSpacing: -.5)),
-              if (inicio) Text(dataPorExtenso(agora), style: TextStyle(color: G.apagado, fontSize: 12.5)),
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(28, 18, 24, 10),
+      child: Row(children: [
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+            Text(inicio ? saudacao(agora) : titulo, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700, letterSpacing: -.5)),
+            if (inicio) Text(dataPorExtenso(agora), style: TextStyle(color: G.apagado, fontSize: 13)),
+          ]),
+        ),
+        SizedBox(
+          width: 300,
+          child: Vidro(
+            tipo: TipoVidro.poco,
+            raio: 22,
+            onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const TelaBusca())),
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+            child: Row(children: [
+              Icon(Icons.search_rounded, size: 19, color: G.apagado),
+              const SizedBox(width: 9),
+              Expanded(child: Text('Buscar lançamentos', style: TextStyle(color: G.apagado, fontSize: 14))),
+              Text('/', style: TextStyle(color: G.apagado, fontSize: 13, fontWeight: FontWeight.w700)),
             ]),
           ),
-          SizedBox(
-            width: 300,
-            child: Material(
-              color: G.v(0x0C),
-              borderRadius: BorderRadius.circular(12),
-              child: InkWell(
-                borderRadius: BorderRadius.circular(12),
-                onTap: buscar,
-                child: Container(
-                  height: 40,
-                  padding: const EdgeInsets.symmetric(horizontal: 12),
-                  decoration: BoxDecoration(borderRadius: BorderRadius.circular(12), border: Border.all(color: G.borda)),
-                  child: Row(children: [
-                    Icon(Icons.search_rounded, size: 19, color: G.apagado),
-                    const SizedBox(width: 8),
-                    Expanded(child: Text('Buscar lançamentos', style: TextStyle(color: G.apagado, fontSize: 14))),
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
-                      decoration: BoxDecoration(borderRadius: BorderRadius.circular(5), border: Border.all(color: G.borda)),
-                      child: Text('/', style: TextStyle(color: G.apagado, fontSize: 11, fontWeight: FontWeight.w700)),
-                    ),
-                  ]),
-                ),
-              ),
-            ),
-          ),
-          const SizedBox(width: 10),
-          olho,
-          const SizedBox(width: 6),
-          BotaoAvisos(verCategoria: verCategoria),
-        ]),
-      );
-    }
-    if (nuvem) {
-      // Leve: título simples à esquerda e ícones soltos (sem fundo) à direita
-      return Padding(
-        padding: const EdgeInsets.fromLTRB(18, 6, 8, 2),
-        child: Row(children: [
-          Expanded(
-            child: inicio
-                ? ValueListenableBuilder<String>(
-                    valueListenable: nomeUsuario,
-                    builder: (_, nome, __) => Text(
-                      nome.isEmpty ? saudacao(agora) : 'Olá, ${nome.split(' ').first}',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700, letterSpacing: -.3),
-                    ),
-                  )
-                : Text(titulo, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700, letterSpacing: -.4)),
-          ),
-          olho,
-          if (titulo == 'Lançamentos') IconButton(tooltip: 'Buscar', onPressed: buscar, style: estilo, icon: const Icon(Icons.search_rounded, size: 22)),
-          BotaoAvisos(verCategoria: verCategoria),
-        ]),
-      );
-    }
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(12, 6, 12, 6),
-      child: Row(children: [
-        ClipRRect(borderRadius: BorderRadius.circular(11), child: Image.asset('assets/icone.png', width: 38, height: 38, errorBuilder: (_, __, ___) => const SizedBox(width: 38, height: 38))),
-        Expanded(
-          child: inicio
-              ? Padding(
-                  padding: const EdgeInsets.only(left: 10),
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-                    Text(saudacao(agora), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700, letterSpacing: -.3)),
-                    Text(
-                      '${diasSemana[agora.weekday - 1].toLowerCase()}, ${agora.day} de ${mesesAbr[agora.month - 1]}',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(color: G.apagado, fontSize: 11),
-                    ),
-                  ]),
-                )
-              : Column(children: [
-                  Text(titulo, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700, letterSpacing: -.2)),
-                ]),
         ),
-        olho,
-        const SizedBox(width: 6),
-        IconButton(tooltip: 'Buscar', onPressed: buscar, style: estilo, icon: const Icon(Icons.search_rounded, size: 21)),
-        const SizedBox(width: 6),
+        const SizedBox(width: 12),
+        // olho: esconde/mostra todos os valores do app
+        ValueListenableBuilder<bool>(
+          valueListenable: privacidade,
+          builder: (_, oculto, __) => BotaoRedondo(icone: oculto ? Ico.olhoFechado : Ico.olho, tooltip: oculto ? 'Mostrar valores' : 'Esconder valores', onTap: () => definirPrivacidade(!oculto)),
+        ),
+        const SizedBox(width: 9),
         BotaoAvisos(verCategoria: verCategoria),
-        const SizedBox(width: 6),
-        IconButton(
-          tooltip: 'Ajustes',
-          onPressed: () => Navigator.of(context).pushNamed('/ajustes'),
-          style: estilo,
-          icon: const Icon(Icons.settings_outlined, size: 21),
-        ),
       ]),
     );
   }
 }
 
-/// Transição padrão das telas, que no computador também deixa a tela aberta
-/// numa coluna central (a tela principal fica de fora).
-class _TransicaoEstreita extends PageTransitionsBuilder {
-  const _TransicaoEstreita();
-  static const _base = FadeForwardsPageTransitionsBuilder();
-  @override
-  Widget buildTransitions<T>(PageRoute<T> route, BuildContext context, Animation<double> animation, Animation<double> secondaryAnimation, Widget child) {
-    Widget c = route.isFirst ? child : Estreito(child: child);
-    // cada tela leva o fundo do visual Minimal por trás (as telas são transparentes)
-    c = FundoMinimal(child: c);
-    return _base.buildTransitions(route, context, animation, secondaryAnimation, c);
-  }
-}
-
-/// Menu de baixo do visual Minimal: uma pílula escura flutuante (no claro,
-/// branca), com as quatro abas e o "Mais" no fim. A aba escolhida fica numa
-/// bolha mais clara, com o ícone e o nome em destaque.
+/// Menu de baixo: uma lâmina de vidro flutuando sobre a lista, que aparece
+/// desfocada por trás. A aba escolhida fica numa bolha que desliza até ela.
 class _MenuBaixo extends StatelessWidget {
   final int aba;
   final ValueChanged<int> onAba;
@@ -620,41 +520,21 @@ class _MenuBaixo extends StatelessWidget {
             selected: on,
             button: true,
             label: rotulo,
-            child: GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTap: () {
-                HapticFeedback.selectionClick();
-                onTap();
-              },
-              child: AnimatedContainer(
-                duration: semAnimacao(context) ? Duration.zero : const Duration(milliseconds: 240),
-                curve: Curves.easeOutCubic,
-                margin: const EdgeInsets.symmetric(horizontal: 1),
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(99),
-                  gradient: on
-                      ? LinearGradient(
-                          begin: Alignment.topCenter,
-                          end: Alignment.bottomCenter,
-                          colors: esc ? const [Color(0x2EFFFFFF), Color(0x14FFFFFF)] : const [Color(0x14000000), Color(0x0A000000)],
-                        )
-                      : null,
-                  border: Border.all(color: on ? (esc ? const Color(0x33FFFFFF) : const Color(0x14000000)) : Colors.transparent),
-                ),
+            child: Toque(
+              escala: .92,
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: () {
+                  HapticFeedback.selectionClick();
+                  onTap();
+                },
                 child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                  IconeSite(d, tam: 23, cor: on ? S.ink : S.muted, traco: on ? 2.1 : 1.8),
+                  IconeSite(d, tam: 23, cor: on ? S.accent : S.muted, traco: on ? 2.1 : 1.8),
                   const SizedBox(height: 4),
-                  // o nome nunca é cortado ("Patrimônio" inteiro): encolhe um pouco se precisar
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 3),
-                    child: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: Text(
-                        t,
-                        maxLines: 1,
-                        style: TextStyle(fontFamily: 'Outfit', fontSize: 12.5, fontWeight: on ? FontWeight.w600 : FontWeight.w500, color: on ? S.ink : S.muted),
-                      ),
-                    ),
+                  // todos do mesmo tamanho; com letra grande no celular, encolhem para caber
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(t, maxLines: 1, style: TextStyle(fontFamily: 'Outfit', fontSize: 11.5, letterSpacing: .1, fontWeight: on ? FontWeight.w600 : FontWeight.w500, color: on ? S.ink : S.muted)),
                   ),
                 ]),
               ),
@@ -662,47 +542,42 @@ class _MenuBaixo extends StatelessWidget {
           ),
         );
     return Padding(
-      padding: EdgeInsets.fromLTRB(12, 0, 12, 10 + MediaQuery.paddingOf(context).bottom),
-      child: DecoratedBox(
-        // sombra fora do recorte: a pílula flutua sobre a lista
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(99),
-          boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: esc ? .5 : .10), blurRadius: 26, offset: const Offset(0, 12), spreadRadius: -8)],
-        ),
-        child: ClipRRect(
-        borderRadius: BorderRadius.circular(99),
-        child: BackdropFilter(
-          // vidro de verdade: o que passa por baixo aparece desfocado
-          filter: ui.ImageFilter.blur(sigmaX: 26, sigmaY: 26),
-          child: CustomPaint(
-            foregroundPainter: FioDeLuz(raio: 99, esc: esc),
-            child: Container(
-            height: 74,
-            padding: const EdgeInsets.all(5),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(99),
-              gradient: LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: esc ? const [Color(0xB3282A2E), Color(0xC718191C)] : const [Color(0xD9FFFFFF), Color(0xC7F7F8F4)],
-              ),
-            ),
-              child: Row(children: [
-              item(Ico.casa, 'Início', aba == 0, () => onAba(0)),
-              item(Ico.lista, 'Extrato', aba == 1, () => onAba(1)),
-              item(Ico.calendario, 'Planejar', aba == 2, () => onAba(2)),
-              item(Ico.patrimonio, 'Patrimônio', aba == 3, () => onAba(3)),
-              item(IcoM.maisOpcoes, 'Mais', false, onMais, rotulo: 'Mais opções'),
-            ]),
-            ),
+      padding: EdgeInsets.fromLTRB(12, 0, 12, 13 + MediaQuery.paddingOf(context).bottom),
+      child: VidroFlutuante(
+        raio: 36,
+        alfa: esc ? .62 : .66,
+        desfoque: 20,
+        child: SizedBox(
+          height: 72,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(5, 4, 5, 6),
+            child: LayoutBuilder(builder: (context, c) {
+              final w = c.maxWidth / 5;
+              return Stack(children: [
+                AnimatedPositioned(
+                  duration: semAnimacao(context) ? Duration.zero : const Duration(milliseconds: 380),
+                  curve: Curves.easeOutBack,
+                  left: aba * w,
+                  top: 0,
+                  bottom: 0,
+                  width: w,
+                  child: DecoratedBox(decoration: botaoVidro(raio: 31, esp: 2.5, forca: .9, cor: esc ? const Color(0xCC4A4E56) : const Color(0xE6FFFFFF))),
+                ),
+                Row(children: [
+                  item(Ico.casa, 'Início', aba == 0, () => onAba(0)),
+                  item(Ico.lista, 'Extrato', aba == 1, () => onAba(1)),
+                  item(Ico.calendario, 'Planejar', aba == 2, () => onAba(2)),
+                  item(Ico.patrimonio, 'Investir', aba == 3, () => onAba(3)),
+                  item(IcoM.maisOpcoes, 'Mais', false, onMais, rotulo: 'Mais opções'),
+                ]),
+              ]);
+            }),
           ),
         ),
-      ),
       ),
     );
   }
 }
-
 
 extension _ComAbertura on Widget {
   Widget envolverAbertura(bool abrindo, double? congelar, VoidCallback onFim) {
@@ -743,7 +618,7 @@ class _Aparece extends StatefulWidget {
 }
 
 class _ApareceState extends State<_Aparece> with SingleTickerProviderStateMixin {
-  late final AnimationController c = AnimationController(vsync: this, duration: const Duration(milliseconds: 280), value: 1);
+  late final AnimationController c = AnimationController(vsync: this, duration: const Duration(milliseconds: 340), value: 1);
 
   @override
   void didUpdateWidget(covariant _Aparece old) {
@@ -764,7 +639,8 @@ class _ApareceState extends State<_Aparece> with SingleTickerProviderStateMixin 
       child: widget.child,
       builder: (_, child) {
         final v = Curves.easeOutCubic.transform(c.value);
-        return Opacity(opacity: v, child: Transform.translate(offset: Offset(0, 12 * (1 - v)), child: child));
+        // a aba nova chega de um pouco mais longe, enquanto o fundo fica parado
+        return Opacity(opacity: v, child: Transform.translate(offset: Offset(0, 14 * (1 - v)), child: Transform.scale(scale: .955 + .045 * v, child: child)));
       },
     );
   }

@@ -15,6 +15,9 @@ import '../widgets/largo.dart';
 import '../widgets/movimento.dart';
 import 'importar.dart';
 import 'rapido.dart';
+import '../widgets/pecas.dart';
+import '../widgets/vidro.dart';
+import '../widgets/site.dart';
 
 /// Menu do botão +: o que você quer registrar?
 Future<void> abrirMenuLancar(BuildContext context, {String rapidoInicial = ''}) async {
@@ -26,44 +29,28 @@ Future<void> abrirMenuLancar(BuildContext context, {String rapidoInicial = ''}) 
       child: SingleChildScrollView(
         padding: EdgeInsets.fromLTRB(16, 0, 16, 16 + MediaQuery.of(c).viewInsets.bottom),
         child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-          const Text('Lançar', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700)),
-          Text('O que você quer registrar?', style: TextStyle(color: G.apagado)),
-          const SizedBox(height: 14),
+          const TituloFolha('Lançar'),
+          const SizedBox(height: 2),
+          Text('O que você quer registrar?', style: TextStyle(fontSize: 15, color: G.apagado)),
+          const SizedBox(height: 16),
           CampoRapido(aoSalvar: () => Navigator.pop(c), inicial: rapidoInicial),
-          const SizedBox(height: 14),
-          Row(children: [
-            Expanded(child: _OpcaoMenu(Icons.remove_rounded, 'Gasto', 'Débito, Pix, dinheiro', () => Navigator.pop(c, 'gasto'), destaque: true)),
-            const SizedBox(width: 10),
-            Expanded(child: _OpcaoMenu(Icons.arrow_upward_rounded, 'Entrada', 'Salário, Pix recebido…', () => Navigator.pop(c, 'entrada'), corIcone: G.pos)),
-          ]),
-          const SizedBox(height: 10),
-          Cartao(
-            onTap: () => Navigator.pop(c, 'invest'),
-            raio: 20,
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-            child: Row(children: [
-              Container(
-                width: 40,
-                height: 40,
-                decoration: BoxDecoration(color: G.lavandaFundo, borderRadius: BorderRadius.circular(13)),
-                child: Icon(Icons.savings_rounded, color: G.lavanda),
-              ),
+          const SizedBox(height: 18),
+          IntrinsicHeight(
+            child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              Expanded(child: TileAtalho(icone: Ico.saiu, cor: S.limao, titulo: 'Gasto', sub: 'Débito, Pix, dinheiro', onTap: () => Navigator.pop(c, 'gasto'))),
               const SizedBox(width: 12),
-              Expanded(
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  const Text('Investido', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 17)),
-                  Text('Dinheiro que foi para investir (ou voltou de um resgate)', style: TextStyle(color: G.apagado, fontSize: 12.5)),
-                ]),
-              ),
+              Expanded(child: TileAtalho(icone: Ico.entrou, cor: const Color(0xFF22B573), titulo: 'Entrada', sub: 'Salário, Pix recebido', onTap: () => Navigator.pop(c, 'entrada'))),
             ]),
           ),
-          const SizedBox(height: 4),
-          Center(
-            child: TextButton.icon(
-              onPressed: () => Navigator.pop(c, 'importar'),
-              icon: const Icon(Icons.file_download_outlined, size: 19),
-              label: const Text('Importar extrato do banco'),
-            ),
+          const SizedBox(height: 14),
+          Vidro(
+            raio: 24,
+            recortar: true,
+            child: Column(children: [
+              OpcaoFolha(icone: Ico.patrimonio, titulo: 'Investido', sub: 'Dinheiro que foi para investir, ou voltou de um resgate', onTap: () => Navigator.pop(c, 'invest')),
+              const Sulco(antes: 73, depois: 14),
+              OpcaoFolha(icone: Ico.importar, titulo: 'Importar extrato', sub: 'Arquivo OFX ou CSV do banco', onTap: () => Navigator.pop(c, 'importar')),
+            ]),
           ),
         ]),
       ),
@@ -75,33 +62,6 @@ Future<void> abrirMenuLancar(BuildContext context, {String rapidoInicial = ''}) 
     return;
   }
   await abrirFormLanc(context, entrada: escolha == 'entrada', investido: escolha == 'invest');
-}
-
-class _OpcaoMenu extends StatelessWidget {
-  final IconData ic;
-  final String t, sub;
-  final VoidCallback onTap;
-  final bool destaque;
-  final Color? corIcone;
-  const _OpcaoMenu(this.ic, this.t, this.sub, this.onTap, {this.destaque = false, this.corIcone});
-  @override
-  Widget build(BuildContext context) {
-    return Cartao(
-      onTap: onTap,
-      raio: 20,
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Container(
-          width: 40,
-          height: 40,
-          decoration: BoxDecoration(color: destaque ? G.branco : G.v(0x14), borderRadius: BorderRadius.circular(13)),
-          child: Icon(ic, color: destaque ? G.tinta : (corIcone ?? G.texto)),
-        ),
-        const SizedBox(height: 14),
-        Text(t, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 17)),
-        Text(sub, style: TextStyle(color: G.apagado, fontSize: 12.5)),
-      ]),
-    );
-  }
 }
 
 /// Formulário de gasto, entrada ou investido. Passe [doc] para editar um existente.
@@ -330,12 +290,12 @@ class _FormLancState extends State<FormLanc> {
   Future<void> _excluir() async {
     final ok = await showDialog<bool>(
       context: context,
-      builder: (c) => AlertDialog(
+      builder: (c) => JanelaVidro(
         title: const Text('Excluir lançamento?'),
         content: Text('“${descC.text}” de ${brl(lerValor(valorC.text) ?? 0)} será apagado.'),
         actions: [
           TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancelar')),
-          FilledButton(style: FilledButton.styleFrom(backgroundColor: G.neg, foregroundColor: Colors.white), onPressed: () => Navigator.pop(c, true), child: const Text('Excluir')),
+          FilledButton(clipBehavior: Clip.none, style: botaoCor(G.neg), onPressed: () => Navigator.pop(c, true), child: const Text('Excluir')),
         ],
       ),
     );
@@ -366,13 +326,10 @@ class _FormLancState extends State<FormLanc> {
       child: Padding(
       padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
       child: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(18, 0, 18, 18),
+        padding: EdgeInsets.fromLTRB(18, 0, 18, 24 + MediaQuery.paddingOf(context).bottom),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Row(children: [
-            Expanded(child: Text(editando ? 'Editar lançamento' : (invest ? 'Investido' : (entrada ? 'Nova entrada' : 'Novo gasto')), style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w700, letterSpacing: -.4))),
-            if (editando) IconButton(tooltip: 'Excluir', onPressed: _excluir, icon: Icon(Icons.delete_outline_rounded, color: G.neg)),
-          ]),
-          const SizedBox(height: 12),
+          TituloFolha(editando ? 'Editar lançamento' : (invest ? 'Investido' : (entrada ? 'Nova entrada' : 'Novo gasto')), onExcluir: editando ? _excluir : null),
+          const SizedBox(height: 14),
           SegmentoMinimal<String>(
             compacto: true,
             opcoes: const [('gasto', 'Gasto'), ('entrada', 'Entrada'), ('invest', 'Investido')],
@@ -401,10 +358,10 @@ class _FormLancState extends State<FormLanc> {
           if (sugs.isNotEmpty)
             Padding(
               padding: const EdgeInsets.only(top: 8),
-              child: Wrap(spacing: 8, runSpacing: 8, children: [
+              child: Wrap(spacing: 8, runSpacing: 10, children: [
                 for (final s in sugs)
-                  ActionChip(
-                    avatar: Icon(invest ? Icons.savings_rounded : (entrada ? catEntrada(str(s['cat'])) : catGasto(str(s['cat']))).icone, size: 16),
+                  ChipVidro(
+                    avatar: Icon(invest ? Icons.savings_rounded : (entrada ? catEntrada(str(s['cat'])) : catGasto(str(s['cat']))).icone),
                     label: Text(str(s['desc'])),
                     onPressed: () => _usarSugestao(s),
                   ),
@@ -412,27 +369,25 @@ class _FormLancState extends State<FormLanc> {
             ),
           if (invest) ...[
             const SizedBox(height: 18),
-            Text('Movimento', style: TextStyle(fontWeight: FontWeight.w600, color: G.texto2)),
+            Text('Movimento', style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600, color: G.texto2)),
             const SizedBox(height: 10),
-            Wrap(spacing: 8, runSpacing: 8, children: [
+            Wrap(spacing: 8, runSpacing: 10, children: [
               for (final (r, t) in const [(false, 'Apliquei (saiu da conta)'), (true, 'Resgatei (voltou para a conta)')])
-                ChoiceChip(
+                ChipVidro(
                   selected: resgate == r,
                   label: Text(t),
-                  labelStyle: TextStyle(fontFamily: 'Outfit', fontWeight: FontWeight.w600, color: resgate == r ? G.tinta : G.texto2),
                   onSelected: (_) => setState(() => resgate = r),
                 ),
             ]),
             if (ativos.isNotEmpty) ...[
               const SizedBox(height: 18),
-              Text('Onde (opcional)', style: TextStyle(fontWeight: FontWeight.w600, color: G.texto2)),
+              Text('Onde (opcional)', style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600, color: G.texto2)),
               const SizedBox(height: 10),
-              Wrap(spacing: 8, runSpacing: 8, children: [
+              Wrap(spacing: 8, runSpacing: 10, children: [
                 for (final a in ativos)
-                  ChoiceChip(
+                  ChipVidro(
                     selected: ativo == a.id,
                     label: Text(a.nome),
-                    labelStyle: TextStyle(fontFamily: 'Outfit', fontWeight: FontWeight.w600, color: ativo == a.id ? G.tinta : G.texto2),
                     onSelected: (v) => setState(() => ativo = v ? a.id : null),
                   ),
               ]),
@@ -442,34 +397,33 @@ class _FormLancState extends State<FormLanc> {
                   final liq = resgate ? -v : v;
                   final ja = v > 0 ? aporteJaLancado(repoA, ativo!, data, liq, exceto: widget.doc?['id'] as String?) : null;
                   final nome = ativos.firstWhere((a) => a.id == ativo, orElse: () => ativos.first).nome;
-                  return SwitchListTile(
+                  return LinhaChave(
                     contentPadding: EdgeInsets.zero,
                     value: lancarPat,
                     onChanged: (x) => setState(() => lancarPat = x),
-                    title: const Text('Também lançar no Patrimônio', style: TextStyle(fontWeight: FontWeight.w600)),
+                    title: const Text('Também lançar nos investimentos'),
                     subtitle: Text(
                       ja != null
                           ? 'Já existe um aporte igual em $nome (${dataCurta(ja.data)}): só vou ligar os dois, sem somar de novo.'
                           : (resgate ? 'Tira ${brl(v)} do saldo de $nome nesta data.' : 'Soma ${brl(v)} ao saldo de $nome como aporte nesta data.'),
-                      style: TextStyle(color: G.apagado, fontSize: 12.5),
+                      style: TextStyle(color: G.apagado),
                     ),
                   );
                 }),
             ],
             const SizedBox(height: 10),
-            Text('Não entra no "Saiu" nem nos limites: aparece como Investido no Início, no Extrato e na Análise.', style: TextStyle(color: G.apagado, fontSize: 12.5)),
+            Text('Não entra no "Saiu" nem nos limites: aparece como Investido no Início, no Extrato e na Análise.', style: TextStyle(color: G.apagado, fontSize: 13.5, height: 1.4)),
           ],
           if (!invest) ...[
           const SizedBox(height: 18),
-          Text('Categoria', style: TextStyle(fontWeight: FontWeight.w600, color: G.texto2)),
+          Text('Categoria', style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600, color: G.texto2)),
           const SizedBox(height: 10),
-          Wrap(spacing: 8, runSpacing: 8, children: [
+          Wrap(spacing: 8, runSpacing: 10, children: [
             for (final c in cats)
-              ChoiceChip(
+              ChipVidro(
                 selected: c.id == catAtual,
-                avatar: Icon(c.icone, size: 16, color: c.id == catAtual ? G.tinta : c.cor),
+                avatar: Icon(c.icone, color: c.id == catAtual ? null : PastilhaVidro.tinta(c.cor)),
                 label: Text(c.nome),
-                labelStyle: TextStyle(fontFamily: 'Outfit', fontWeight: FontWeight.w600, color: c.id == catAtual ? G.tinta : G.texto2),
                 onSelected: (_) => setState(() {
                   if (entrada) {
                     catE = c.id;
@@ -483,48 +437,45 @@ class _FormLancState extends State<FormLanc> {
           ],
           if (!entrada && !invest) ...[
             const SizedBox(height: 18),
-            Text('Como pagou', style: TextStyle(fontWeight: FontWeight.w600, color: G.texto2)),
+            Text('Como pagou', style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600, color: G.texto2)),
             const SizedBox(height: 10),
-            Wrap(spacing: 8, runSpacing: 8, children: [
+            Wrap(spacing: 8, runSpacing: 10, children: [
               for (final p in formasPagamento)
-                ChoiceChip(
+                ChipVidro(
                   selected: p == pag,
                   label: Text(p),
-                  labelStyle: TextStyle(fontFamily: 'Outfit', fontWeight: FontWeight.w600, color: p == pag ? G.tinta : G.texto2),
                   onSelected: (_) => setState(() => pag = p),
                 ),
             ]),
           ],
           const SizedBox(height: 18),
-          Text('Data', style: TextStyle(fontWeight: FontWeight.w600, color: G.texto2)),
+          Text('Data', style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600, color: G.texto2)),
           const SizedBox(height: 10),
-          Wrap(spacing: 8, runSpacing: 8, children: [
-            ChoiceChip(selected: data == h, label: const Text('Hoje'), labelStyle: TextStyle(fontFamily: 'Outfit', fontWeight: FontWeight.w600, color: data == h ? G.tinta : G.texto2), onSelected: (_) => setState(() => data = h)),
-            ChoiceChip(
+          Wrap(spacing: 8, runSpacing: 10, children: [
+            ChipVidro(selected: data == h, label: const Text('Hoje'), onSelected: (_) => setState(() => data = h)),
+            ChipVidro(
                 selected: data == addDias(h, -1),
                 label: const Text('Ontem'),
-                labelStyle: TextStyle(fontFamily: 'Outfit', fontWeight: FontWeight.w600, color: data == addDias(h, -1) ? G.tinta : G.texto2),
                 onSelected: (_) => setState(() => data = addDias(h, -1))),
-            ChoiceChip(
+            ChipVidro(
               selected: data != h && data != addDias(h, -1),
-              avatar: Icon(Icons.calendar_month_rounded, size: 16, color: data != h && data != addDias(h, -1) ? G.tinta : G.texto2),
+              avatar: const Icon(Icons.calendar_month_rounded),
               label: Text(data != h && data != addDias(h, -1) ? dataBr(data) : 'Outra data'),
-              labelStyle: TextStyle(fontFamily: 'Outfit', fontWeight: FontWeight.w600, color: data != h && data != addDias(h, -1) ? G.tinta : G.texto2),
               onSelected: (_) => _escolherData(),
             ),
           ]),
           if (!entrada && !invest) ...[
             const SizedBox(height: 10),
-            SwitchListTile(
+            LinhaChave(
               contentPadding: EdgeInsets.zero,
               value: fixo,
               onChanged: (v) => setState(() => fixo = v),
-              title: const Text('Gasto fixo', style: TextStyle(fontWeight: FontWeight.w600)),
-              subtitle: Text('Repete todo mês (aluguel, internet…). O app lembra de lançar.', style: TextStyle(color: G.apagado, fontSize: 12.5)),
+              title: const Text('Gasto fixo'),
+              subtitle: const Text('Repete todo mês (aluguel, internet…). O app lembra de lançar.'),
             ),
           ],
           const SizedBox(height: 18),
-          FilledButton(onPressed: _salvar, child: Text(editando ? 'Salvar alterações' : (invest ? (resgate ? 'Registrar resgate' : 'Registrar investimento') : (entrada ? 'Lançar entrada' : 'Lançar gasto')))),
+          FilledButton(clipBehavior: Clip.none, onPressed: _salvar, child: Text(editando ? 'Salvar alterações' : (invest ? (resgate ? 'Registrar resgate' : 'Registrar investimento') : (entrada ? 'Lançar entrada' : 'Lançar gasto')))),
           if (telaLarga(context)) Padding(padding: const EdgeInsets.only(top: 8), child: Text(widget.aoFechar == null ? 'Enter salva · Esc fecha' : 'Enter salva', textAlign: TextAlign.center, style: TextStyle(color: G.apagado, fontSize: 11))),
         ]),
       ),

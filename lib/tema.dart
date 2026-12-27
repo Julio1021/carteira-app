@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'tema_site.dart';
+import 'widgets/vidro.dart';
 
 /// Paleta "Grafite" fixa (tema escuro). Usada também no cartão principal,
 /// que continua escuro no tema claro ("Pérola").
@@ -154,13 +155,15 @@ class G {
   static const _doSite = {
     'fundo': 'bg', 'fundo2': 'surface', 'branco': 'cta', 'tinta': 'cta-ink', 'texto': 'ink', 'texto2': 'ink-2', 'apagado': 'muted',
     'lavanda': 'accent', 'lavandaIcone': 'accent', 'lavandaFundo': 'accent-soft', 'borda': 'line', 'navApagado': 'muted', 'navFundo': 'surface',
-    'dica': 'ink', 'abasFundo': 'tabs-bg', 'campo': 'input', 'pos': 'pos', 'neg': 'neg', 'negTexto': 'neg', 'saida': 'neg', 'alerta': 'second', 'tintaBase': 'ink',
+    'abasFundo': 'tabs-bg', 'campo': 'input', 'pos': 'pos', 'neg': 'neg', 'negTexto': 'neg', 'saida': 'neg', 'alerta': 'second', 'tintaBase': 'ink',
   };
   static Color? _p(String k) {
     final st = site;
     if (st != null) {
       // "fundo2" (folhas, janelas, menus) é a superfície opaca do tema
       if (k == 'fundo2' && st.c['solid'] != null) return st.c['solid'];
+      // a dica dos gráficos é escura nos dois temas (o texto dela é sempre claro)
+      if (k == 'dica') return st.escuro ? const Color(0xF50D1012) : const Color(0xF51C2023);
       final sk = _doSite[k];
       if (sk != null) return st.c[sk];
     }
@@ -294,7 +297,6 @@ ThemeData temaGrafite() {
   );
   final escuro = !G.claro;
   final tile = G.site?.c['tile'] ?? G.campo;
-  final bordaTile = G.site?.c['tile-borda'] ?? G.borda;
   final pilula = RoundedRectangleBorder(borderRadius: BorderRadius.circular(99));
   return base.copyWith(
     textTheme: t,
@@ -308,97 +310,82 @@ ThemeData temaGrafite() {
       titleTextStyle: TextStyle(fontFamily: 'Outfit', fontSize: 22, fontWeight: FontWeight.w700, letterSpacing: -.3, color: G.texto, fontFeatures: const [FontFeature.tabularFigures()]),
     ),
     dividerTheme: DividerThemeData(color: G.borda, thickness: 1, space: 1),
+    // campos: um rebaixo no vidro. O nome do campo fica dentro, em cima.
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
-      fillColor: G.campo,
-      contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 17),
-      border: OutlineInputBorder(borderRadius: BorderRadius.circular(18), borderSide: BorderSide(color: bordaTile)),
-      enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(18), borderSide: BorderSide(color: bordaTile)),
-      focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(18), borderSide: BorderSide(color: G.texto.withValues(alpha: .55), width: 1.3)),
-      errorBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(18), borderSide: BorderSide(color: G.neg)),
-      focusedErrorBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(18), borderSide: BorderSide(color: G.neg, width: 1.3)),
+      fillColor: Colors.transparent,
+      hoverColor: Colors.transparent,
+      contentPadding: const EdgeInsets.fromLTRB(18, 13, 18, 14),
+      border: const BordaPoco(),
+      enabledBorder: const BordaPoco(),
+      disabledBorder: const BordaPoco(),
+      focusedBorder: BordaPoco(borderSide: BorderSide(color: G.lavanda.withValues(alpha: .75), width: 1.6)),
+      errorBorder: BordaPoco(borderSide: BorderSide(color: G.neg, width: 1.4)),
+      focusedErrorBorder: BordaPoco(borderSide: BorderSide(color: G.neg, width: 1.6)),
       labelStyle: TextStyle(fontFamily: 'Outfit', color: G.apagado),
       floatingLabelStyle: TextStyle(fontFamily: 'Outfit', color: G.texto2),
       hintStyle: TextStyle(fontFamily: 'Outfit', color: G.apagado.withValues(alpha: .85)),
     ),
-    // botão principal: pílula branca com texto escuro (no claro, preta com texto branco)
+    // botão principal: pílula branca com relevo (no claro, preta). O desenho é o
+    // do vidro (fundoBotaoCheio); o Material por baixo fica transparente.
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
-        backgroundColor: G.branco,
+        backgroundColor: Colors.transparent,
+        disabledBackgroundColor: Colors.transparent,
         foregroundColor: G.tinta,
+        disabledForegroundColor: G.texto2,
         minimumSize: const Size(48, 54),
+        elevation: 0,
         textStyle: const TextStyle(fontFamily: 'Outfit', fontWeight: FontWeight.w600, fontSize: 16),
         shape: pilula,
+        backgroundBuilder: fundoBotaoCheio,
       ),
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
       style: OutlinedButton.styleFrom(
         foregroundColor: G.texto,
-        backgroundColor: tile,
-        side: BorderSide(color: bordaTile),
-        minimumSize: const Size(40, 50),
-        textStyle: const TextStyle(fontFamily: 'Outfit', fontWeight: FontWeight.w600, fontSize: 15),
+        disabledForegroundColor: G.texto2,
+        backgroundColor: Colors.transparent,
+        side: BorderSide.none,
+        minimumSize: const Size(40, 52),
+        textStyle: const TextStyle(fontFamily: 'Outfit', fontWeight: FontWeight.w600, fontSize: 15.5),
         shape: pilula,
+        backgroundBuilder: fundoBotaoVidro,
       ),
     ),
     textButtonTheme: TextButtonThemeData(
       style: TextButton.styleFrom(foregroundColor: escuro ? G.texto : G.texto, textStyle: const TextStyle(fontFamily: 'Outfit', fontWeight: FontWeight.w600, fontSize: 15)),
     ),
     iconButtonTheme: IconButtonThemeData(style: IconButton.styleFrom(foregroundColor: G.texto)),
-    chipTheme: ChipThemeData(
-      backgroundColor: tile,
-      selectedColor: G.branco,
-      side: BorderSide(color: bordaTile),
-      labelStyle: TextStyle(fontFamily: 'Outfit', fontWeight: FontWeight.w500, fontSize: 15, color: G.texto),
-      secondaryLabelStyle: TextStyle(fontFamily: 'Outfit', fontWeight: FontWeight.w600, fontSize: 15, color: G.tinta),
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
-      shape: pilula,
-      showCheckmark: false,
-    ),
+    // as folhas são de vidro (ver FolhaVidro): aqui fica tudo transparente
     bottomSheetTheme: BottomSheetThemeData(
-      backgroundColor: G.fundo2,
+      backgroundColor: Colors.transparent,
       surfaceTintColor: Colors.transparent,
-      showDragHandle: true,
-      dragHandleColor: G.v(0x40),
-      dragHandleSize: const Size(40, 5),
-      modalBarrierColor: Colors.black.withValues(alpha: escuro ? .6 : .35),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(32))),
+      elevation: 0,
+      modalElevation: 0,
+      showDragHandle: false,
+      modalBarrierColor: Colors.black.withValues(alpha: escuro ? .5 : .28),
     ),
     dialogTheme: DialogThemeData(
       backgroundColor: G.fundo2,
       surfaceTintColor: Colors.transparent,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28), side: BorderSide(color: bordaTile)),
+      elevation: 0,
+      barrierColor: Colors.black.withValues(alpha: escuro ? .6 : .34),
+      shape: const FormaVidro(borderRadius: BorderRadius.all(Radius.circular(30)), esp: 5),
       titleTextStyle: TextStyle(fontFamily: 'Outfit', fontSize: 21, fontWeight: FontWeight.w700, color: G.texto),
       contentTextStyle: TextStyle(fontFamily: 'Outfit', fontSize: 15.5, color: G.texto2, height: 1.45),
+    ),
+    tooltipTheme: TooltipThemeData(
+      padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 8),
+      textStyle: const TextStyle(fontFamily: 'Outfit', fontSize: 14, color: Colors.white),
+      decoration: BoxDecoration(color: G.dica, borderRadius: BorderRadius.circular(13), border: Border.all(color: const Color(0x2EFFFFFF))),
     ),
     popupMenuTheme: PopupMenuThemeData(
       color: G.fundo2,
       surfaceTintColor: Colors.transparent,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18), side: BorderSide(color: bordaTile)),
+      elevation: 0,
+      shape: const FormaVidro(borderRadius: BorderRadius.all(Radius.circular(22)), esp: 3.5),
       textStyle: TextStyle(fontFamily: 'Outfit', fontSize: 15.5, color: G.texto),
-    ),
-    snackBarTheme: SnackBarThemeData(
-      backgroundColor: G.branco,
-      contentTextStyle: TextStyle(fontFamily: 'Outfit', color: G.tinta, fontWeight: FontWeight.w600, fontSize: 15),
-      behavior: SnackBarBehavior.floating,
-      shape: pilula,
-    ),
-    // chave: trilho verde-limão quando ligada (botão escuro), cinza quando desligada
-    switchTheme: SwitchThemeData(
-      thumbColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? (escuro ? const Color(0xFF131416) : Colors.white) : (escuro ? const Color(0xFF8B8C92) : Colors.white)),
-      trackColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? (escuro ? const Color(0xFFC2F23C) : const Color(0xFF121316)) : (escuro ? const Color(0xFF2A2B2E) : const Color(0xFFDCDCE0))),
-      trackOutlineColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? Colors.transparent : bordaTile),
-    ),
-    segmentedButtonTheme: SegmentedButtonThemeData(
-      style: SegmentedButton.styleFrom(
-        backgroundColor: tile,
-        foregroundColor: G.texto2,
-        selectedBackgroundColor: G.branco,
-        selectedForegroundColor: G.tinta,
-        side: BorderSide(color: bordaTile),
-        textStyle: const TextStyle(fontFamily: 'Outfit', fontWeight: FontWeight.w600, fontSize: 14.5),
-        shape: pilula,
-      ),
     ),
     listTileTheme: ListTileThemeData(
       titleTextStyle: TextStyle(fontFamily: 'Outfit', fontSize: 16.5, fontWeight: FontWeight.w500, color: G.texto),
@@ -415,7 +402,8 @@ ThemeData temaGrafite() {
     datePickerTheme: DatePickerThemeData(
       backgroundColor: G.fundo2,
       surfaceTintColor: Colors.transparent,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
+      elevation: 0,
+      shape: const FormaVidro(borderRadius: BorderRadius.all(Radius.circular(30)), esp: 5),
       todayBorder: BorderSide(color: G.texto),
     ),
   );

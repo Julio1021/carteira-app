@@ -1,9 +1,10 @@
-// Gráfico de rosca moderno: fatias com pontas arredondadas e um respiro entre
-// elas (fatias pequenas viram "pílulas"), entrada animada e toque por fatia.
+// Gráfico de rosca: fatias de gel dentro de um trilho cavado no cartão, com um
+// respiro entre elas, entrada animada e toque por fatia.
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import 'anel.dart';
 import 'site.dart';
 
 class RoscaModerna extends StatefulWidget {
@@ -29,7 +30,7 @@ class RoscaModerna extends StatefulWidget {
     required this.valores,
     required this.cores,
     this.tam = 200,
-    this.espessura = .19,
+    this.espessura = .235,
     this.selecionado,
     this.onToque,
     this.controlado = false,
@@ -121,7 +122,8 @@ class _RoscaModernaState extends State<RoscaModerna> with SingleTickerProviderSt
                 espessura: widget.espessura,
                 progresso: Curves.easeOutCubic.transform(an.value),
                 sel: sel,
-                vazio: S.line,
+                escuro: S.escuro,
+                px: 1 / MediaQuery.devicePixelRatioOf(context),
                 aoMedir: (f) => faixas = f,
               ),
             ),
@@ -144,35 +146,31 @@ class _RoscaModernaState extends State<RoscaModerna> with SingleTickerProviderSt
 class _RoscaPainter extends CustomPainter {
   final List<double> valores;
   final List<Color> cores;
-  final double espessura, progresso;
+  final double espessura, progresso, px;
   final int? sel;
-  final Color vazio;
+  final bool escuro;
   final void Function(List<(double, double)>) aoMedir;
-  _RoscaPainter({required this.valores, required this.cores, required this.espessura, required this.progresso, required this.sel, required this.vazio, required this.aoMedir});
+  _RoscaPainter({required this.valores, required this.cores, required this.espessura, required this.progresso, required this.sel, required this.escuro, required this.px, required this.aoMedir});
 
   @override
   void paint(Canvas canvas, Size size) {
     final r0 = size.width / 2;
-    final esp = r0 * espessura;
-    final r = r0 - esp / 2 - 3; // folga para a fatia destacada crescer
+    final trilho = r0 * espessura;
+    final esp = trilho - 6; // o gel fica 3 para dentro do trilho
+    final r = r0 - trilho / 2 - 1;
     final c = Offset(r0, r0);
     final idx = [for (var i = 0; i < valores.length; i++) if (valores[i] > 0) i];
     final tot = idx.fold<double>(0, (a, i) => a + valores[i]);
-    final rect = Rect.fromCircle(center: c, radius: r);
+    pintarArco(canvas, centro: c, raio: r, largura: trilho, inicio: 0, varre: 2 * math.pi, px: px);
     if (tot <= 0) {
-      canvas.drawCircle(c, r, Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = esp
-        ..color = vazio);
       aoMedir(const []);
       return;
     }
     final circ = 2 * math.pi * r;
-    // respiro visível entre fatias (as pontas arredondadas ocupam esp/2 de cada lado)
-    final gap = math.max(4.0, esp * .35);
+    const gap = 4.0;
     final n = idx.length;
     final util = circ - n * gap;
-    final minL = esp * 1.05; // fatia minúscula ainda aparece como uma pílula
+    final minL = esp * .62; // fatia minúscula ainda aparece
     // comprimento de cada fatia, garantindo o mínimo e redistribuindo o resto
     final fr = [for (final i in idx) valores[i] / tot];
     final comp = List<double>.filled(n, 0);
@@ -201,37 +199,34 @@ class _RoscaPainter extends CustomPainter {
     final faixas = <(double, double)>[];
     for (var k = 0; k < n; k++) {
       final i = idx[k];
-      final sweepTot = comp[k] / r;
-      final ini = ang + (n == 1 ? 0 : gap / 2 / r);
-      faixas.add((ang, ang + sweepTot + (n == 1 ? 0 : gap / r)));
-      // tira das pontas o raio do arredondamento, para o respiro ficar visível
-      final capAng = n == 1 ? 0.0 : (esp / 2) / r;
-      var a0 = ini + capAng;
-      var sweep = math.max(0.0001, sweepTot - 2 * capAng);
-      if (a0 > limite) {
-        ang += sweepTot + (n == 1 ? 0 : gap / r);
-        continue;
-      }
-      sweep = math.min(sweep, math.max(0.0001, limite - a0));
+      final fatia = comp[k] / r;
+      final vao = n == 1 ? 0.0 : gap / r;
+      faixas.add((ang, ang + fatia + vao));
+      final a0 = ang + vao / 2;
+      ang += fatia + vao;
+      if (a0 >= limite) continue;
       final destaque = sel == i;
       final apagada = sel != null && !destaque;
-      final p = Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeCap = n == 1 ? StrokeCap.butt : StrokeCap.round
-        ..strokeWidth = destaque ? esp + 6 : esp
-        ..color = cores[i % cores.length].withValues(alpha: apagada ? .28 : 1);
-      if (n == 1) {
-        canvas.drawArc(rect, -math.pi / 2, sweep, false, p);
-      } else {
-        canvas.drawArc(rect, -math.pi / 2 + a0, sweep, false, p);
-      }
-      ang += sweepTot + (n == 1 ? 0 : gap / r);
+      pintarArco(
+        canvas,
+        centro: c,
+        raio: r,
+        largura: destaque ? esp + 5 : esp,
+        inicio: -math.pi / 2 + a0,
+        varre: math.min(fatia, limite - a0),
+        px: px,
+        cores: [cores[i % cores.length]],
+        canto: 4.5,
+        bisel: 6,
+        brilho: apagada ? 0 : (destaque ? .9 : .4),
+        alfa: apagada ? .30 : 1,
+      );
     }
     aoMedir(faixas);
   }
 
   @override
-  bool shouldRepaint(_RoscaPainter o) => o.progresso != progresso || o.sel != sel || o.valores != valores || o.cores != cores || o.vazio != vazio;
+  bool shouldRepaint(_RoscaPainter o) => o.progresso != progresso || o.sel != sel || o.valores != valores || o.cores != cores || o.escuro != escuro || o.px != px;
 }
 
 /// Centro padrão: rótulo pequeno em cima e valor grande embaixo (encolhe para caber).
@@ -242,12 +237,12 @@ class CentroRosca extends StatelessWidget {
   const CentroRosca({super.key, required this.rotulo, required this.valor, this.sub, this.cor});
   @override
   Widget build(BuildContext context) => Column(mainAxisSize: MainAxisSize.min, children: [
-        Text(rotulo, textAlign: TextAlign.center, maxLines: 2, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: S.muted, height: 1.2)),
+        Text(rotulo, textAlign: TextAlign.center, maxLines: 2, style: TextStyle(fontSize: 14, color: S.muted, height: 1.2)),
         const SizedBox(height: 2),
         FittedBox(
           fit: BoxFit.scaleDown,
-          child: Text(valor, style: TextStyle(fontFamily: S.fonteNum, fontSize: 22, fontWeight: FontWeight.w800, color: cor ?? S.ink)),
+          child: Text(valor, style: TextStyle(fontFamily: S.fonteNum, fontSize: 24, fontWeight: FontWeight.w600, letterSpacing: -.4, color: S.ink)),
         ),
-        if (sub != null) Text(sub!, textAlign: TextAlign.center, style: TextStyle(fontSize: 12, color: S.muted)),
+        if (sub != null) Text(sub!, textAlign: TextAlign.center, style: TextStyle(fontSize: 13.5, color: S.muted)),
       ]);
 }

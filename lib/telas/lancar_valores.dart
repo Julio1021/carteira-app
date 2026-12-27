@@ -12,7 +12,11 @@ import '../widgets/comum.dart';
 import '../widgets/formulario.dart';
 import '../widgets/largo.dart';
 import '../widgets/site.dart';
-import 'patrimonio.dart' show FormAtivo;
+import '../widgets/minimal.dart';
+import '../widgets/painel.dart' show Vazio;
+import '../widgets/pecas.dart';
+import '../widgets/vidro.dart';
+import 'patrimonio.dart' show FormAtivo, iconeClasse;
 
 /// Abre a tela de lançar os valores dos investimentos.
 Future<void> abrirLancarValores(BuildContext context, {String? data}) =>
@@ -323,7 +327,7 @@ class _TelaLancarValoresState extends State<TelaLancarValores> {
     final n = usarInvest.length + ligarPassado.length;
     final r = await showDialog<String>(
       context: context,
-      builder: (c) => AlertDialog(
+      builder: (c) => JanelaVidro(
         title: const Text('Sair sem salvar?'),
         content: Text(
           n == 0
@@ -333,7 +337,7 @@ class _TelaLancarValoresState extends State<TelaLancarValores> {
         ),
         actions: [
           TextButton(onPressed: () => Navigator.pop(c, 'sair'), child: const Text('Sair sem salvar')),
-          FilledButton(onPressed: () => Navigator.pop(c, 'salvar'), child: const Text('Salvar')),
+          FilledButton(clipBehavior: Clip.none, onPressed: () => Navigator.pop(c, 'salvar'), child: const Text('Salvar')),
         ],
       ),
     );
@@ -511,15 +515,14 @@ class _TelaLancarValoresState extends State<TelaLancarValores> {
     if (ps.isEmpty) {
       return Scaffold(
         backgroundColor: S.fundoTela,
-        appBar: AppBar(title: const Text('Lançar valores')),
+        appBar: const BarraTopo(titulo: 'Lançar valores'),
         body: Center(
-          child: Padding(
-            padding: const EdgeInsets.all(30),
-            child: Column(mainAxisSize: MainAxisSize.min, children: [
-              Text('Cadastre um investimento para lançar o saldo dele.', textAlign: TextAlign.center, style: TextStyle(color: S.ink2)),
-              const SizedBox(height: 12),
-              FilledButton.icon(onPressed: () => abrirFolha(context, const FormAtivo()), icon: const Icon(Icons.add_rounded), label: const Text('Novo investimento')),
-            ]),
+          child: Vazio(
+            icone: Icons.savings_outlined,
+            titulo: 'Nenhum investimento ainda',
+            texto: 'Cadastre um investimento para lançar o saldo dele.',
+            acao: 'Novo investimento',
+            onAcao: () => abrirFolha(context, const FormAtivo()),
           ),
         ),
       );
@@ -548,10 +551,11 @@ class _TelaLancarValoresState extends State<TelaLancarValores> {
     final lista = ListView(
       controller: rolagem,
       keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-      padding: const EdgeInsets.fromLTRB(14, 12, 14, 24),
+      // embaixo sobra o espaço da barra de salvar, que fica por cima da lista
+      padding: EdgeInsets.fromLTRB(16, 12, 16, 118 + MediaQuery.paddingOf(context).bottom),
       children: [
         _ComoPreencher(aberto: ajuda, aoTocar: () => setState(() => ajuda = !ajuda)),
-        const SizedBox(height: 10),
+        const SizedBox(height: 16),
         if (soltos.isNotEmpty) ...[
           _InvestSoltos(
             itens: soltos,
@@ -566,16 +570,16 @@ class _TelaLancarValoresState extends State<TelaLancarValores> {
               setState(() => _escolher(repo, i, p.a.id));
             },
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 16),
         ],
         for (var k = 0; k < ps.length; k++) ...[
           _cartaoAtivo(repo, ps[k], proximo: k + 1 < ps.length ? ps[k + 1].a.id : null),
-          const SizedBox(height: 10),
+          const SizedBox(height: 16),
         ],
         if (n > 0) ...[
-          const SizedBox(height: 6),
+          const SizedBox(height: 8),
           _SeletorPeriodo(valor: periodo, aoMudar: (v) => setState(() => periodo = v)),
-          const SizedBox(height: 10),
+          const SizedBox(height: 16),
           _ResumoLanc(n: n, rendeu: rendeu, aportes: aportes, antes: antes, depois: depois, peso: peso, periodo: periodo, data: data),
         ],
         if (suspeitos.isNotEmpty) ...[
@@ -604,17 +608,22 @@ class _TelaLancarValoresState extends State<TelaLancarValores> {
       },
       child: Scaffold(
       backgroundColor: S.fundoTela,
-      appBar: AppBar(
-        backgroundColor: S.fundoTela,
-        surfaceTintColor: Colors.transparent,
-        title: const Text('Lançar valores'),
-      ),
+      appBar: const BarraTopo(titulo: 'Lançar valores'),
       body: Column(children: [
         // data sempre à vista
         _BarraData(data: data, preenchidos: preenchidos, total: ps.length, aoMudar: _mudarData),
-        Expanded(child: largo ? Centralizar(max: 760, child: lista) : lista),
-        // salvar sempre à vista (sobe junto com o teclado)
-        _BarraSalvar(n: n, rendeu: rendeu, pc: antes + peso > 0 ? rendeu / (antes + peso) : null, periodo: periodo, data: data, preenchidos: preenchidos, aoSalvar: _salvar),
+        Expanded(
+          child: Stack(children: [
+            Positioned.fill(child: ComNevoa(child: largo ? Centralizar(max: 760, child: lista) : lista)),
+            // salvar sempre à vista (sobe junto com o teclado); a lista passa por trás
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: 0,
+              child: _BarraSalvar(n: n, rendeu: rendeu, pc: antes + peso > 0 ? rendeu / (antes + peso) : null, periodo: periodo, data: data, preenchidos: preenchidos, aoSalvar: _salvar),
+            ),
+          ]),
+        ),
       ]),
       ),
     );
@@ -662,43 +671,49 @@ class _TelaLancarValoresState extends State<TelaLancarValores> {
       );
     }
 
-    return Container(
-      decoration: BoxDecoration(
-        color: S.c('card'),
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: cheio ? p.cor.withValues(alpha: .55) : S.bordaCartao, width: cheio ? 1.4 : 1),
-        boxShadow: S.escuro ? null : S.sombraCartao,
-      ),
-      padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+    return CartaoSite(
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Container(width: 10, height: 10, margin: const EdgeInsets.only(top: 5), decoration: BoxDecoration(color: p.cor, borderRadius: BorderRadius.circular(3))),
-          const SizedBox(width: 9),
+        Row(children: [
+          PastilhaVidro(cor: p.cor, tam: 42, child: Icon(iconeClasse(p.a.classe), size: 21, color: PastilhaVidro.tinta(p.cor))),
+          const SizedBox(width: 13),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(p.a.nome, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: S.ink, height: 1.3)),
+              Text(p.a.nome, style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600, color: S.ink, height: 1.3)),
               Text(
-                ant == null ? 'Primeiro lançamento: o saldo vira o valor aplicado' : 'Último: ${brl(ant)} em ${dataCurta(dAnt!)}${p.filhos != null ? ' · ${p.filhos!.length} itens' : ''}',
-                style: TextStyle(fontSize: 12.5, color: S.muted, height: 1.4),
+                ant == null ? 'Primeiro lançamento: o saldo vira o valor aplicado' : 'Era ${brl(ant)} em ${dataCurta(dAnt!)}${p.filhos != null ? ' · ${p.filhos!.length} itens' : ''}',
+                style: TextStyle(fontSize: 14, color: S.muted, height: 1.35),
               ),
             ]),
           ),
-          if (cheio) Icon(Icons.check_circle_rounded, size: 20, color: p.cor),
+          // preenchido: acende uma bolinha verde
+          AnimatedScale(
+            scale: cheio ? 1 : 0,
+            duration: const Duration(milliseconds: 220),
+            curve: Curves.easeOutBack,
+            child: Container(
+              width: 28,
+              height: 28,
+              margin: const EdgeInsets.only(left: 10),
+              decoration: gemaVidro(verdeVidro, esp: 2),
+              child: const Icon(Icons.done_rounded, size: 17, color: Colors.white),
+            ),
+          ),
         ]),
-        const SizedBox(height: 10),
+        const SizedBox(height: 15),
         TextField(
           controller: _sc(id),
           focusNode: _fo(id),
           keyboardType: const TextInputType.numberWithOptions(decimal: true),
           textInputAction: proximo != null ? TextInputAction.next : TextInputAction.done,
           inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]'))],
-          scrollPadding: const EdgeInsets.only(bottom: 160),
-          style: TextStyle(fontFamily: S.fonteNum, fontSize: 22, fontWeight: FontWeight.w700, color: S.ink),
+          scrollPadding: const EdgeInsets.only(bottom: 190),
+          style: TextStyle(fontFamily: S.fonteNum, fontSize: 24, fontWeight: FontWeight.w600, letterSpacing: -.4, color: S.ink),
           decoration: InputDecoration(
             labelText: data == hojeIso() ? 'Saldo no banco agora' : 'Saldo no banco em ${dataCurta(data)}',
             prefixText: 'R\$ ',
             hintText: ant == null ? '0,00' : valorCampo(ant),
-            hintStyle: TextStyle(color: S.muted.withValues(alpha: .6)),
+            hintStyle: TextStyle(color: S.muted.withValues(alpha: .55)),
           ),
           onChanged: (_) => setState(() {
             saldoMexido[id] = true;
@@ -712,23 +727,36 @@ class _TelaLancarValoresState extends State<TelaLancarValores> {
             }
           },
         ),
-        const SizedBox(height: 8),
         // primeiro lançamento: o saldo já é o valor aplicado
         if (ant == null)
           const SizedBox.shrink()
         else if (!abertoAp && _movsFinais(id).isNotEmpty)
-          _ResumoAporte(ms: _movsFinais(id), desde: dAnt, aoAlterar: () => setState(() => aporteAberto.add(id)))
+          _ResumoAporte(ms: _movsFinais(id), aoAlterar: () => setState(() => aporteAberto.add(id)))
         else if (!abertoAp)
-          Align(
-            alignment: Alignment.centerLeft,
-            child: TextButton.icon(
-              style: TextButton.styleFrom(foregroundColor: S.accent, padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6), visualDensity: VisualDensity.compact),
-              onPressed: () => setState(() {
+          Padding(
+            padding: const EdgeInsets.only(top: 12),
+            child: Vidro(
+              tipo: TipoVidro.botao,
+              raio: 99,
+              esp: 2.5,
+              forca: .7,
+              cor: S.vidroBotao,
+              onTap: () => setState(() {
                 if (_ms(id).isEmpty) _addMov(id, tirou: false);
                 aporteAberto.add(id);
               }),
-              icon: const Icon(Icons.swap_vert_rounded, size: 18),
-              label: Text('Coloquei ou tirei dinheiro desde ${dataCurta(dAnt!)}', style: const TextStyle(fontWeight: FontWeight.w700)),
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 11),
+              child: Row(children: [
+                Icon(Icons.swap_vert_rounded, size: 19, color: S.accent),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: Text('Coloquei ou tirei dinheiro desde ${dataCurta(dAnt!)}', maxLines: 1, style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w500, color: S.ink)),
+                  ),
+                ),
+              ]),
             ),
           )
         else
@@ -763,7 +791,7 @@ class _TelaLancarValoresState extends State<TelaLancarValores> {
   }
 }
 
-/// Data do lançamento, sempre à vista no topo, com Hoje/Ontem a um toque.
+/// Data do lançamento, sempre à vista no topo: hoje, ontem ou outro dia.
 class _BarraData extends StatelessWidget {
   final String data;
   final int preenchidos, total;
@@ -776,7 +804,6 @@ class _BarraData extends StatelessWidget {
   Widget build(BuildContext context) {
     final h = hojeIso(), o = addDias(h, -1);
     final semana = _dias[DateTime.parse(data).weekday - 1];
-    final rotulo = data == h ? 'Hoje' : (data == o ? 'Ontem' : '${semana[0].toUpperCase()}${semana.substring(1)}');
     Future<void> escolher() async {
       final d = await showDatePicker(
         context: context,
@@ -790,78 +817,27 @@ class _BarraData extends StatelessWidget {
       if (d != null) aoMudar(isoDe(d));
     }
 
-    Widget rapido(String t, String v) => Padding(
-          padding: const EdgeInsets.only(left: 6),
-          child: Material(
-            color: data == v ? S.ink : S.surface,
-            shape: StadiumBorder(side: BorderSide(color: data == v ? S.ink : S.line)),
-            child: InkWell(
-              customBorder: const StadiumBorder(),
-              onTap: () => aoMudar(v),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                child: Text(t, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: data == v ? S.bg : S.ink2)),
-              ),
-            ),
-          ),
-        );
-
-    return Container(
-      decoration: BoxDecoration(color: S.bg, border: Border(bottom: BorderSide(color: S.line))),
-      padding: const EdgeInsets.fromLTRB(14, 2, 14, 10),
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Row(children: [
-          Expanded(
-            child: Material(
-              color: S.c('card'),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14), side: BorderSide(color: S.line)),
-              child: InkWell(
-                borderRadius: BorderRadius.circular(14),
-                onTap: escolher,
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                  child: Row(children: [
-                    Icon(Icons.calendar_month_rounded, size: 22, color: S.accent),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        Text('Valores do dia', style: TextStyle(fontSize: 11.5, color: S.muted, fontWeight: FontWeight.w600)),
-                        FittedBox(
-                          fit: BoxFit.scaleDown,
-                          alignment: Alignment.centerLeft,
-                          child: Text(
-                            '$rotulo · ${data.substring(0, 4) == hojeIso().substring(0, 4) ? dataCurta(data) : dataBr(data)}',
-                            maxLines: 1,
-                            style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: S.ink),
-                          ),
-                        ),
-                      ]),
-                    ),
-                    Icon(Icons.expand_more_rounded, color: S.muted),
-                  ]),
-                ),
-              ),
-            ),
-          ),
-          rapido('Hoje', h),
-          rapido('Ontem', o),
-        ]),
-        const SizedBox(height: 8),
-        Row(children: [
-          Expanded(
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(99),
-              child: LinearProgressIndicator(
-                value: total == 0 ? 0 : preenchidos / total,
-                minHeight: 5,
-                backgroundColor: S.line,
-                valueColor: AlwaysStoppedAnimation(S.accent),
-              ),
-            ),
-          ),
-          const SizedBox(width: 10),
-          Text('$preenchidos de $total preenchidos', style: TextStyle(fontSize: 12, color: S.muted, fontWeight: FontWeight.w600)),
-        ]),
+        SegmentoMinimal<int>(
+          compacto: true,
+          repete: true,
+          opcoes: [(0, 'Hoje'), (1, 'Ontem'), (2, data == h || data == o ? 'Outro dia' : (data.substring(0, 4) == h.substring(0, 4) ? dataCurta(data) : dataBr(data)))],
+          valor: data == h ? 0 : (data == o ? 1 : 2),
+          onMudar: (i) => switch (i) { 0 => aoMudar(h), 1 => aoMudar(o), _ => escolher() },
+        ),
+        const SizedBox(height: 13),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 4),
+          child: Row(children: [
+            Expanded(child: Text('Valores de $semana, ${dataCurta(data)}', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w500, color: S.ink))),
+            const SizedBox(width: 8),
+            Text('$preenchidos de $total', style: TextStyle(fontSize: 14, color: preenchidos == total ? S.pos : S.muted)),
+          ]),
+        ),
+        const SizedBox(height: 9),
+        TuboVidro(total == 0 ? 0 : preenchidos / total, cor: S.pos, altura: 9, duracao: const Duration(milliseconds: 420)),
       ]),
     );
   }
@@ -878,38 +854,41 @@ class _BarraSalvar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final cor = rendeu.abs() < .005 ? S.ink2 : (rendeu > 0 ? S.pos : S.neg);
-    return Container(
-      decoration: BoxDecoration(
-        color: S.solido,
-        border: Border(top: BorderSide(color: S.line)),
-        boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: S.escuro ? .35 : .06), blurRadius: 16, offset: const Offset(0, -4))],
-      ),
+    return VidroFlutuante(
+      folha: true,
+      raio: 30,
+      alfa: S.escuro ? .74 : .82,
+      desfoque: 20,
       child: SafeArea(
         top: false,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 10, 12, 10),
+          padding: const EdgeInsets.fromLTRB(22, 16, 16, 16),
           child: Row(children: [
             Expanded(
               child: n == 0
-                  ? Text(preenchidos == 0 ? 'Digite o saldo de cada investimento' : 'Pronto para salvar', style: TextStyle(fontSize: 13, color: S.muted, height: 1.35))
+                  ? Text(preenchidos == 0 ? 'Digite o saldo de cada investimento' : 'Pronto para salvar', style: TextStyle(fontSize: 15, color: S.ink2, height: 1.35))
                   : Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-                      Text(periodo == 0 ? 'Desde o último lançamento' : 'Resultado${_noPeriodo(periodo, data)}', style: TextStyle(fontSize: 11.5, color: S.muted, fontWeight: FontWeight.w600)),
+                      Text(rendeu.abs() < .005 ? 'Resultado' : (rendeu > 0 ? 'Rendeu' : 'Perdeu') + _noPeriodo(periodo, data), style: TextStyle(fontSize: 14, color: S.muted)),
                       FittedBox(
                         fit: BoxFit.scaleDown,
                         alignment: Alignment.centerLeft,
-                        child: Text(
-                          rendeu.abs() < .005 ? 'Não rendeu nada' : '${rendeu > 0 ? 'Rendeu' : 'Perdeu'} ${brl(rendeu, sinal: true)}${pc != null ? '  ${pct(pc!, sinal: true)}' : ''}',
-                          style: TextStyle(fontFamily: S.fonteNum, fontSize: 17, fontWeight: FontWeight.w800, color: cor),
+                        child: Text.rich(
+                          TextSpan(children: [
+                            TextSpan(text: rendeu.abs() < .005 ? 'Não rendeu nada' : brl(rendeu, sinal: true)),
+                            if (pc != null && rendeu.abs() >= .005) TextSpan(text: '  ${pct(pc!, sinal: true)}', style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500, letterSpacing: 0)),
+                          ]),
+                          maxLines: 1,
+                          style: TextStyle(fontSize: 20, fontWeight: FontWeight.w600, letterSpacing: -.3, height: 1.25, color: cor),
                         ),
                       ),
                     ]),
             ),
-            const SizedBox(width: 10),
-            FilledButton.icon(
-              style: FilledButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14)),
+            const SizedBox(width: 14),
+            FilledButton(
+              clipBehavior: Clip.none,
+              style: FilledButton.styleFrom(minimumSize: const Size(116, 54), padding: const EdgeInsets.symmetric(horizontal: 26)),
               onPressed: aoSalvar,
-              icon: const Icon(Icons.check_rounded),
-              label: const Text('Salvar', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
+              child: const Text('Salvar'),
             ),
           ]),
         ),
@@ -926,30 +905,27 @@ class _ComoPreencher extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     Widget linha(String r, String t) => Padding(
-          padding: const EdgeInsets.only(top: 6),
+          padding: const EdgeInsets.only(top: 9),
           child: Text.rich(
             TextSpan(children: [
-              TextSpan(text: '$r ', style: TextStyle(fontWeight: FontWeight.w700, color: S.ink)),
+              TextSpan(text: '$r ', style: TextStyle(fontWeight: FontWeight.w600, color: S.ink)),
               TextSpan(text: t),
             ]),
-            style: TextStyle(color: S.ink2, fontSize: 13, height: 1.4),
+            style: TextStyle(color: S.ink2, fontSize: 14.5, height: 1.42),
           ),
         );
-    return Material(
-      color: S.surface2,
-      borderRadius: BorderRadius.circular(14),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(14),
-        onTap: aoTocar,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(12, 10, 10, 10),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            Row(children: [
-              Icon(Icons.help_outline_rounded, size: 18, color: S.accent),
-              const SizedBox(width: 8),
-              Expanded(child: Text('Como preencher', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: S.ink))),
-              AnimatedRotation(turns: aberto ? .5 : 0, duration: const Duration(milliseconds: 200), child: Icon(Icons.expand_more_rounded, color: S.muted)),
-            ]),
+    return Vidro(
+      tipo: TipoVidro.poco,
+      raio: 22,
+      onTap: aoTocar,
+      padding: const EdgeInsets.fromLTRB(16, 13, 13, 13),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Row(children: [
+          Icon(Icons.help_outline_rounded, size: 20, color: S.accent),
+          const SizedBox(width: 11),
+          Expanded(child: Text('Como preencher', style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w500, color: S.ink))),
+          AnimatedRotation(turns: aberto ? .5 : 0, duration: const Duration(milliseconds: 200), child: Icon(Icons.expand_more_rounded, color: S.muted)),
+        ]),
             AnimatedSize(
               duration: const Duration(milliseconds: 200),
               alignment: Alignment.topCenter,
@@ -960,11 +936,10 @@ class _ComoPreencher extends StatelessWidget {
                       linha('2. Coloquei ou tirei dinheiro:', 'só se você mexeu no dinheiro desde o último lançamento. Se só rendeu, não precisa.'),
                       linha('3. Salvar:', 'o app separa o que foi dinheiro seu do que foi rendimento.'),
                       linha('Dica:', 'deixe em branco o que não quiser atualizar agora.'),
+                      const SizedBox(height: 3),
                     ]),
             ),
-          ]),
-        ),
-      ),
+      ]),
     );
   }
 }
@@ -998,167 +973,133 @@ class _EditorMovs extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final liq = ms.fold<double>(0, (t, m) => t + m.comSinal);
-    Widget tipo(_MovEd m) {
-      final cor = m.tirou ? S.neg : S.pos;
-      return GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: () {
-          m.tirou = !m.tirou;
-          HapticFeedback.selectionClick();
-          aoMudar();
-        },
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 160),
-          width: 104,
-          padding: const EdgeInsets.symmetric(vertical: 9),
-          decoration: BoxDecoration(color: cor.withValues(alpha: .12), borderRadius: BorderRadius.circular(10), border: Border.all(color: cor, width: 1.4)),
-          child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-            Icon(m.tirou ? Icons.remove_circle_outline_rounded : Icons.add_circle_outline_rounded, size: 16, color: cor),
-            const SizedBox(width: 5),
-            Text(m.tirou ? 'Tirei' : 'Coloquei', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: cor)),
-          ]),
-        ),
-      );
-    }
-
-    return Container(
-      margin: const EdgeInsets.only(top: 2),
-      padding: const EdgeInsets.fromLTRB(10, 10, 10, 8),
-      decoration: BoxDecoration(color: S.surface2, borderRadius: BorderRadius.circular(14)),
+    return Padding(
+      padding: const EdgeInsets.only(top: 18),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        const Sulco(),
+        const SizedBox(height: 14),
         Row(children: [
-          Expanded(child: Text('Desde ${dataCurta(desde!)}, você:', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: S.ink2))),
-          InkWell(
-            borderRadius: BorderRadius.circular(99),
-            onTap: aoFechar,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-              child: Text('Não mexi', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: S.accent)),
+          Expanded(child: Text('Desde ${dataCurta(desde!)}, você:', style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w600, color: S.ink))),
+          BotaoSm('Não mexi', seta: false, onTap: aoFechar),
+        ]),
+        for (final m in ms) ...[
+          if (m != ms.first) const Padding(padding: EdgeInsets.only(top: 16), child: Sulco()),
+          const SizedBox(height: 14),
+          Row(children: [
+            Expanded(
+              child: SegmentoMinimal<bool>(
+                compacto: true,
+                opcoes: const [(false, 'Coloquei'), (true, 'Tirei')],
+                valor: m.tirou,
+                onMudar: (v) {
+                  m.tirou = v;
+                  aoMudar();
+                },
+              ),
+            ),
+            if (ms.length > 1) ...[
+              const SizedBox(width: 10),
+              BotaoRedondo(icone: IcoM.fechar, tam: 42, tooltip: 'Tirar esta movimentação', onTap: () => aoTirar(m)),
+            ],
+          ]),
+          const SizedBox(height: 11),
+          TextField(
+            controller: m.v,
+            autofocus: m.v.text.isEmpty && m == ms.last,
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]'))],
+            scrollPadding: const EdgeInsets.only(bottom: 190),
+            style: TextStyle(fontSize: 19, fontWeight: FontWeight.w600, color: m.tirou ? S.neg : S.pos),
+            decoration: const InputDecoration(prefixText: 'R\$ ', hintText: '0,00'),
+            onChanged: (_) => aoMudar(),
+          ),
+          const SizedBox(height: 11),
+          TextField(
+            controller: m.n,
+            textCapitalization: TextCapitalization.sentences,
+            scrollPadding: const EdgeInsets.only(bottom: 190),
+            style: const TextStyle(fontSize: 15),
+            decoration: InputDecoration(
+              hintText: m.liquido ? 'Líquido do dia (lançamento antigo)' : (m.inv != null ? 'Do Extrato' : 'Para quê? (opcional)'),
+              prefixIcon: Icon(m.inv != null ? Icons.link_rounded : Icons.edit_note_rounded, size: 20, color: S.muted),
             ),
           ),
-        ]),
-        for (final m in ms)
-          Container(
-            margin: const EdgeInsets.only(top: 8),
-            padding: const EdgeInsets.fromLTRB(8, 8, 4, 8),
-            decoration: BoxDecoration(color: S.c('card'), borderRadius: BorderRadius.circular(12), border: Border.all(color: S.line)),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              Row(children: [
-                tipo(m),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: TextField(
-                    controller: m.v,
-                    autofocus: m.v.text.isEmpty && m == ms.last,
-                    keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                    inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]'))],
-                    scrollPadding: const EdgeInsets.only(bottom: 160),
-                    style: const TextStyle(fontWeight: FontWeight.w700),
-                    decoration: const InputDecoration(prefixText: 'R\$ ', hintText: '0,00', isDense: true),
-                    onChanged: (_) => aoMudar(),
-                  ),
-                ),
-                IconButton(
-                  tooltip: 'Tirar esta movimentação',
-                  visualDensity: VisualDensity.compact,
-                  onPressed: () => aoTirar(m),
-                  icon: Icon(Icons.close_rounded, size: 20, color: S.muted),
-                ),
-              ]),
-              const SizedBox(height: 6),
-              Padding(
-                padding: const EdgeInsets.only(right: 8),
-                child: TextField(
-                  controller: m.n,
-                  textCapitalization: TextCapitalization.sentences,
-                  style: const TextStyle(fontSize: 13.5),
-                  decoration: InputDecoration(
-                    isDense: true,
-                    hintText: m.liquido ? 'Líquido do dia (lançamento antigo)' : (m.inv != null ? 'Do Extrato' : 'Nome (opcional), ex.: resgate para o IPVA'),
-                    prefixIcon: Icon(m.inv != null ? Icons.link_rounded : Icons.edit_note_rounded, size: 18, color: S.muted),
-                    prefixIconConstraints: const BoxConstraints(minWidth: 32),
-                  ),
+        ],
+        const SizedBox(height: 14),
+        Row(children: [
+          BotaoSm('Outra movimentação', seta: false, onTap: aoAdicionar),
+          const SizedBox(width: 10),
+          if (ms.length > 1)
+            Expanded(
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerRight,
+                child: Text.rich(
+                  TextSpan(children: [
+                    const TextSpan(text: 'Líquido '),
+                    TextSpan(text: brl(liq, sinal: true), style: TextStyle(fontWeight: FontWeight.w600, color: liq < 0 ? S.neg : S.pos)),
+                  ]),
+                  style: TextStyle(fontSize: 14.5, color: S.ink2),
                 ),
               ),
-            ]),
-          ),
-        const SizedBox(height: 4),
-        Row(children: [
-          TextButton.icon(
-            style: TextButton.styleFrom(foregroundColor: S.accent, padding: const EdgeInsets.symmetric(horizontal: 4), visualDensity: VisualDensity.compact),
-            onPressed: aoAdicionar,
-            icon: const Icon(Icons.add_rounded, size: 18),
-            label: const Text('Outra movimentação', style: TextStyle(fontWeight: FontWeight.w700)),
-          ),
-          const Spacer(),
-          if (ms.length > 1)
-            Text.rich(
-              TextSpan(children: [
-                const TextSpan(text: 'Líquido '),
-                TextSpan(text: brl(liq, sinal: true), style: TextStyle(fontWeight: FontWeight.w800, color: liq < 0 ? S.neg : S.pos)),
-              ]),
-              style: TextStyle(fontSize: 13, color: S.ink2),
             ),
         ]),
+        const SizedBox(height: 14),
+        BotaoPilula('Pronto', primario: false, altura: 50, onTap: aoPronto),
         const SizedBox(height: 4),
-        FilledButton.tonal(onPressed: aoPronto, child: const Text('Pronto')),
       ]),
     );
   }
 }
 
 /// Resumo das movimentações quando o editor está fechado:
-/// "Colocou R$ 600,00 desde 13/11" ou "2 movimentações · líquido + R$ 700,00".
+/// "Colocou R$ 600,00" ou "2 movimentações · líquido + R$ 700,00".
 class _ResumoAporte extends StatelessWidget {
   final List<Mov> ms;
-  final String? desde;
   final VoidCallback aoAlterar;
-  const _ResumoAporte({required this.ms, required this.desde, required this.aoAlterar});
+  const _ResumoAporte({required this.ms, required this.aoAlterar});
   @override
   Widget build(BuildContext context) {
     final liq = liquidoMovs(ms);
     final cor = liq < 0 ? S.neg : S.pos;
     final um = ms.length == 1;
-    return Material(
-      color: S.surface2,
-      borderRadius: BorderRadius.circular(12),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(12),
+    return Padding(
+      padding: const EdgeInsets.only(top: 12),
+      child: Vidro(
+        tipo: TipoVidro.poco,
+        raio: 18,
         onTap: aoAlterar,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(10, 9, 10, 9),
-          child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Padding(padding: const EdgeInsets.only(top: 1), child: Icon(liq < 0 ? Icons.remove_circle_outline_rounded : Icons.add_circle_outline_rounded, size: 18, color: cor)),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text.rich(
-                  TextSpan(children: um
-                      ? [
-                          TextSpan(text: ms.first.tirou ? 'Tirou ' : 'Colocou '),
-                          TextSpan(text: brl(ms.first.valor), style: TextStyle(fontWeight: FontWeight.w800, color: cor)),
-                          if (desde != null) TextSpan(text: ' desde ${dataCurta(desde!)}'),
-                        ]
-                      : [
-                          TextSpan(text: '${ms.length} movimentações · líquido '),
-                          TextSpan(text: brl(liq, sinal: true), style: TextStyle(fontWeight: FontWeight.w800, color: cor)),
-                        ]),
-                  style: TextStyle(fontSize: 13.5, color: S.ink2, height: 1.3),
-                ),
-                if (!um || ms.first.nome.isNotEmpty)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 2),
-                    child: Text(
-                      [for (final m in ms) '${m.tirou ? '−' : '+'} ${brl(m.valor)}${m.nome.isNotEmpty ? ' ${m.nome}' : ''}'].join(' · '),
-                      style: TextStyle(fontSize: 12, color: S.muted, height: 1.35),
-                    ),
+        padding: const EdgeInsets.fromLTRB(14, 12, 14, 13),
+        child: Row(children: [
+          Icon(liq < 0 ? Icons.remove_circle_outline_rounded : Icons.add_circle_outline_rounded, size: 20, color: cor),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text.rich(
+                TextSpan(children: um
+                    ? [
+                        TextSpan(text: ms.first.tirou ? 'Tirou ' : 'Colocou '),
+                        TextSpan(text: brl(ms.first.valor), style: TextStyle(fontWeight: FontWeight.w600, color: cor)),
+                      ]
+                    : [
+                        TextSpan(text: '${ms.length} movimentações · líquido '),
+                        TextSpan(text: brl(liq, sinal: true), style: TextStyle(fontWeight: FontWeight.w600, color: cor)),
+                      ]),
+                style: TextStyle(fontSize: 14.5, color: S.ink2, height: 1.35),
+              ),
+              if (!um || ms.first.nome.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(top: 2),
+                  child: Text(
+                    [for (final m in ms) '${m.tirou ? '−' : '+'} ${brl(m.valor)}${m.nome.isNotEmpty ? ' ${m.nome}' : ''}'].join(' · '),
+                    style: TextStyle(fontSize: 13.5, color: S.muted, height: 1.38),
                   ),
-              ]),
-            ),
-            const SizedBox(width: 8),
-            Text('Alterar', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: S.accent)),
-          ]),
-        ),
+                ),
+            ]),
+          ),
+          const SizedBox(width: 10),
+          Text('Alterar', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: S.accent)),
+        ]),
       ),
     );
   }
@@ -1183,67 +1124,65 @@ class _LinhaRendState extends State<_LinhaRend> {
     final w = widget;
     final igual = w.rend.abs() < .005;
     final cor = igual ? S.ink2 : (w.rend > 0 ? S.pos : S.neg);
-    final fundo = igual ? S.surface2 : (w.rend > 0 ? S.posSoft : S.negSoft);
     final dias = DateTime.parse(w.data).difference(DateTime.parse(w.dAnt)).inDays;
     final varia = w.saldo - w.ant;
     Widget passo(String r, String v, {Color? c}) => Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(r, style: TextStyle(fontSize: 11.5, color: S.muted)),
-            FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text(v, style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: c ?? S.ink))),
+            Text(r, style: TextStyle(fontSize: 13, color: S.muted)),
+            FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text(v, style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600, color: c ?? S.ink))),
           ]),
         );
     final seta = Padding(padding: const EdgeInsets.symmetric(horizontal: 4), child: Icon(Icons.arrow_forward_rounded, size: 15, color: S.muted));
-    return Container(
-      margin: const EdgeInsets.only(top: 8),
-      decoration: BoxDecoration(color: fundo, borderRadius: BorderRadius.circular(12)),
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          borderRadius: BorderRadius.circular(12),
-          onTap: () => setState(() => aberto = !aberto),
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(12, 9, 8, 9),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              Row(children: [
-                Icon(igual ? Icons.remove_rounded : (w.rend > 0 ? Icons.trending_up_rounded : Icons.trending_down_rounded), color: cor, size: 19),
-                const SizedBox(width: 7),
-                Expanded(
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    alignment: Alignment.centerLeft,
-                    child: Text(igual ? 'Não rendeu nada' : '${w.rend > 0 ? 'Rendeu' : 'Perdeu'} ${brl(w.rend, sinal: true)}', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: cor)),
-                  ),
-                ),
-                const SizedBox(width: 6),
-                Text(
-                  '${w.pc != null ? '${pct(w.pc!, sinal: true)} · ' : ''}${dias <= 0 ? 'no dia' : 'em $dias dia${dias == 1 ? '' : 's'}'}',
-                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: cor),
-                ),
-                AnimatedRotation(turns: aberto ? .5 : 0, duration: const Duration(milliseconds: 200), child: Icon(Icons.expand_more_rounded, color: S.muted, size: 20)),
-              ]),
-              AnimatedSize(
-                duration: const Duration(milliseconds: 200),
-                alignment: Alignment.topCenter,
-                child: !aberto
-                    ? const SizedBox(width: double.infinity)
-                    : Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                        Divider(height: 16, color: cor.withValues(alpha: .18)),
-                        Row(children: [
-                          passo('Em ${dataCurta(w.dAnt)}', brl(w.ant)),
-                          if (w.aporte != 0) ...[seta, passo(w.aporte > 0 ? 'Colocou' : 'Tirou', brl(w.aporte, sinal: true), c: S.accent)],
-                          seta,
-                          passo('Agora', brl(w.saldo)),
-                        ]),
-                        const SizedBox(height: 6),
-                        Text(
-                          'O saldo ${varia >= 0 ? 'subiu' : 'caiu'} ${brl(varia.abs())}${w.aporte != 0 ? ': ${brl(w.aporte.abs())} foi dinheiro que você ${w.aporte > 0 ? 'colocou' : 'tirou'} e ${brl(w.rend.abs())} foi ${w.rend >= 0 ? 'rendimento' : 'perda'}' : ''}.',
-                          style: TextStyle(fontSize: 12, color: S.ink2, height: 1.35),
-                        ),
-                      ]),
+    return Padding(
+      padding: const EdgeInsets.only(top: 12),
+      child: Vidro(
+        tipo: TipoVidro.poco,
+        raio: 18,
+        cor: igual ? null : cor.withValues(alpha: .10),
+        onTap: () => setState(() => aberto = !aberto),
+        padding: const EdgeInsets.fromLTRB(14, 12, 10, 13),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Row(children: [
+            Icon(igual ? Icons.remove_rounded : (w.rend > 0 ? Icons.trending_up_rounded : Icons.trending_down_rounded), color: cor, size: 20),
+            const SizedBox(width: 9),
+            Expanded(
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Text(igual ? 'Não rendeu nada' : '${w.rend > 0 ? 'Rendeu' : 'Perdeu'} ${brl(w.rend, sinal: true)}', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: cor)),
               ),
-            ]),
+            ),
+            const SizedBox(width: 8),
+            Text(
+              w.pc != null ? pct(w.pc!, sinal: true) : '',
+              style: TextStyle(fontSize: 14.5, color: S.ink2),
+            ),
+            AnimatedRotation(turns: aberto ? .5 : 0, duration: const Duration(milliseconds: 200), child: Icon(Icons.expand_more_rounded, color: S.muted, size: 21)),
+          ]),
+          AnimatedSize(
+            duration: const Duration(milliseconds: 200),
+            alignment: Alignment.topCenter,
+            child: !aberto
+                ? const SizedBox(width: double.infinity)
+                : Padding(
+                    padding: const EdgeInsets.only(right: 4),
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                      const Padding(padding: EdgeInsets.symmetric(vertical: 11), child: Sulco()),
+                      Row(children: [
+                        passo('Em ${dataCurta(w.dAnt)}', brl(w.ant)),
+                        if (w.aporte != 0) ...[seta, passo(w.aporte > 0 ? 'Colocou' : 'Tirou', brl(w.aporte, sinal: true), c: S.accent)],
+                        seta,
+                        passo('Agora', brl(w.saldo)),
+                      ]),
+                      const SizedBox(height: 9),
+                      Text(
+                        'O saldo ${varia >= 0 ? 'subiu' : 'caiu'} ${brl(varia.abs())}${dias <= 0 ? '' : ' em $dias dia${dias == 1 ? '' : 's'}'}${w.aporte != 0 ? ': ${brl(w.aporte.abs())} foi dinheiro que você ${w.aporte > 0 ? 'colocou' : 'tirou'} e ${brl(w.rend.abs())} foi ${w.rend >= 0 ? 'rendimento' : 'perda'}' : ''}.',
+                        style: TextStyle(fontSize: 14, color: S.ink2, height: 1.4),
+                      ),
+                    ]),
+                  ),
           ),
-        ),
+        ]),
       ),
     );
   }
@@ -1256,21 +1195,17 @@ class _Aviso extends StatelessWidget {
   const _Aviso({required this.texto, required this.botao, required this.aoTocar});
   @override
   Widget build(BuildContext context) => Container(
-        margin: const EdgeInsets.only(top: 8),
-        padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
-        decoration: BoxDecoration(color: S.second.withValues(alpha: .12), borderRadius: BorderRadius.circular(12), border: Border.all(color: S.second.withValues(alpha: .35))),
+        margin: const EdgeInsets.only(top: 12),
+        padding: const EdgeInsets.fromLTRB(14, 13, 14, 15),
+        decoration: S.poco(raio: 20, cor: S.second.withValues(alpha: .11)),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Icon(Icons.info_outline_rounded, size: 18, color: S.second),
-            const SizedBox(width: 8),
-            Expanded(child: Text(texto, style: TextStyle(fontSize: 13, color: S.ink, height: 1.4))),
+            Icon(Icons.info_outline_rounded, size: 20, color: S.second),
+            const SizedBox(width: 10),
+            Expanded(child: Text(texto, style: TextStyle(fontSize: 14.5, color: S.ink, height: 1.4))),
           ]),
-          const SizedBox(height: 8),
-          OutlinedButton(
-            onPressed: aoTocar,
-            style: OutlinedButton.styleFrom(foregroundColor: S.ink, side: BorderSide(color: S.second.withValues(alpha: .6)), padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10)),
-            child: Text(botao, textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w700)),
-          ),
+          const SizedBox(height: 12),
+          BotaoPilula(botao, primario: false, altura: 48, onTap: aoTocar),
         ]),
       );
 }
@@ -1301,11 +1236,10 @@ class _InvestSoltos extends StatelessWidget {
   (String, IconData, Color) _destino(Investido i) {
     final id = escolha(i.id);
     if (id == null) return ('Toque no investimento para onde foi esse dinheiro.', Icons.touch_app_outlined, S.muted);
-    final nome = ativos.where((p) => p.a.id == id).firstOrNull?.a.nome ?? '';
     final sug = sugestao(i);
     final prefixo = sug != null && sug.id == id ? 'Sugerido ${sug.motivo}. ' : '';
     if (vaiProDia(i, id)) {
-      return ('${prefixo}Vai para o dia ${dataCurta(i.data)} em $nome e corrige o rendimento daquela época.', Icons.event_available_rounded, S.ink2);
+      return ('${prefixo}Entra no dia ${dataCurta(i.data)} e corrige aquela época.', Icons.event_available_rounded, S.ink2);
     }
     final hoje = data == hojeIso();
     return ('${prefixo}Entra no lançamento ${hoje ? 'de hoje' : 'de ${dataCurta(data)}'} como dinheiro que você ${i.resgate ? 'tirou' : 'colocou'}.', Icons.check_circle_outline_rounded, S.ink2);
@@ -1314,70 +1248,55 @@ class _InvestSoltos extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final temSugestao = itens.any((i) => sugestao(i) != null);
-    final tintaOn = S.c('accent-ink');
     return CartaoSite(
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Row(children: [
-          Icon(Icons.link_rounded, size: 20, color: S.accent),
-          const SizedBox(width: 8),
-          Expanded(child: Text('Do Extrato: para qual investimento foi?', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: S.ink))),
-        ]),
-        const SizedBox(height: 6),
+        Text('Do Extrato: para qual investimento foi?', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w600, letterSpacing: -.2, color: S.ink, height: 1.3)),
+        const SizedBox(height: 5),
         Text(
           temSugestao
               ? 'Já marquei o que o nome indica. Confira e toque em Salvar para ligar. Para trocar, toque em outro investimento.'
               : 'Toque no investimento certo e depois em Salvar. O valor entra como dinheiro que você colocou ou tirou, e não como rendimento.',
-          style: TextStyle(fontSize: 13.5, color: S.ink2, height: 1.4),
+          style: TextStyle(fontSize: 14.5, color: S.ink2, height: 1.42),
         ),
         for (final i in itens) ...[
-          Divider(height: 26, color: S.line),
+          const Padding(padding: EdgeInsets.symmetric(vertical: 16), child: Sulco()),
           Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(i.desc, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: S.ink, height: 1.25)),
+                Text(i.desc, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w500, color: S.ink, height: 1.3)),
                 const SizedBox(height: 2),
-                Text('${dataCurta(i.data)} · ${i.resgate ? 'tirou (voltou para a conta)' : 'colocou (saiu da conta)'}', style: TextStyle(fontSize: 13, color: S.muted)),
+                Text('${dataCurta(i.data)} · ${i.resgate ? 'voltou para a conta' : 'saiu da conta'}', style: TextStyle(fontSize: 14, color: S.muted)),
               ]),
             ),
             const SizedBox(width: 10),
-            Text(brl(i.liquido, sinal: true), style: TextStyle(fontFamily: S.fonteNum, fontSize: 15.5, fontWeight: FontWeight.w700, color: S.ink)),
+            Text(brl(i.liquido, sinal: true), style: TextStyle(fontSize: 16.5, fontWeight: FontWeight.w600, color: S.ink)),
           ]),
-          const SizedBox(height: 10),
-          Wrap(spacing: 8, runSpacing: 8, children: [
+          const SizedBox(height: 13),
+          Wrap(spacing: 8, runSpacing: 10, children: [
             for (final p in ativos)
               Builder(builder: (context) {
                 final on = escolha(i.id) == p.a.id;
-                return Material(
-                  color: on ? S.accent : S.tile,
-                  shape: StadiumBorder(side: BorderSide(color: on ? S.accent : S.bordaTile)),
-                  child: InkWell(
-                    customBorder: const StadiumBorder(),
-                    onTap: () => aoEscolher(i, p),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
-                      child: Row(mainAxisSize: MainAxisSize.min, children: [
-                        if (on) ...[Icon(Icons.check_rounded, size: 17, color: tintaOn), const SizedBox(width: 5)],
-                        Text(p.a.nome, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: on ? tintaOn : S.ink)),
-                      ]),
-                    ),
-                  ),
+                return ChipVidro(
+                  selected: on,
+                  avatar: on ? const Icon(Icons.check_rounded) : null,
+                  label: Text(p.a.nome),
+                  onPressed: () => aoEscolher(i, p),
                 );
               }),
           ]),
-          const SizedBox(height: 8),
+          const SizedBox(height: 12),
           Builder(builder: (context) {
             final (txt, ic, cor) = _destino(i);
             return Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Padding(padding: const EdgeInsets.only(top: 1), child: Icon(ic, size: 16, color: cor)),
-              const SizedBox(width: 6),
-              Expanded(child: Text(txt, style: TextStyle(fontSize: 13, color: cor, height: 1.35))),
+              Padding(padding: const EdgeInsets.only(top: 1.5), child: Icon(ic, size: 17, color: cor)),
+              const SizedBox(width: 8),
+              Expanded(child: Text(txt, style: TextStyle(fontSize: 14, color: cor, height: 1.4))),
             ]);
           }),
         ],
         if (resto > 0) ...[
-          Divider(height: 26, color: S.line),
-          Text('Depois de salvar, aparecem mais $resto ${resto == 1 ? 'movimentação' : 'movimentações'} para ligar.', style: TextStyle(fontSize: 13, color: S.muted)),
+          const Padding(padding: EdgeInsets.symmetric(vertical: 16), child: Sulco()),
+          Text('Depois de salvar, aparecem mais $resto ${resto == 1 ? 'movimentação' : 'movimentações'} para ligar.', style: TextStyle(fontSize: 14, color: S.muted)),
         ],
       ]),
     );
@@ -1391,31 +1310,30 @@ class _Suspeitos extends StatelessWidget {
   const _Suspeitos({required this.itens, required this.corrigir, required this.estaCerto});
   @override
   Widget build(BuildContext context) => CartaoSite(
-        padding: const EdgeInsets.all(14),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Text('Rendimentos para conferir', style: TextStyle(fontFamily: S.fonteNum, fontSize: 16, fontWeight: FontWeight.w700, color: S.ink)),
+          Text('Rendimentos para conferir', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w600, letterSpacing: -.2, color: S.ink)),
           const SizedBox(height: 4),
-          Text('Variações acima de 2% num lançamento costumam ser dinheiro que você colocou ou tirou e não informou.', style: TextStyle(fontSize: 12.5, color: S.ink2, height: 1.4)),
+          Text('Variações acima de 2% num lançamento costumam ser dinheiro que você colocou ou tirou e não informou.', style: TextStyle(fontSize: 14.5, color: S.ink2, height: 1.42)),
           for (final x in itens.take(8)) ...[
-            Divider(height: 20, color: S.line),
+            const Padding(padding: EdgeInsets.symmetric(vertical: 15), child: Sulco()),
             Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(x.a.nome, style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: S.ink)),
-                  Text('Lançamento de ${dataBr(x.l.data)}', style: TextStyle(fontSize: 12, color: S.muted)),
+                  Text(x.a.nome, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w500, color: S.ink)),
+                  Text('Lançamento de ${dataBr(x.l.data)}', style: TextStyle(fontSize: 14, color: S.muted)),
                 ]),
               ),
               const SizedBox(width: 8),
               Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-                Text('${x.rend >= 0 ? 'Rendeu' : 'Perdeu'} ${brl(x.rend, sinal: true)}', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, color: x.rend >= 0 ? S.pos : S.neg)),
-                Text(pct(x.pc, sinal: true), style: TextStyle(fontSize: 12, color: S.muted)),
+                Text(brl(x.rend, sinal: true), style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: x.rend >= 0 ? S.pos : S.neg)),
+                Text(pct(x.pc, sinal: true), style: TextStyle(fontSize: 14, color: S.muted)),
               ]),
             ]),
-            const SizedBox(height: 8),
+            const SizedBox(height: 13),
             Row(children: [
-              Expanded(child: OutlinedButton(onPressed: () => corrigir(x.l), child: const Text('Corrigir este dia', textAlign: TextAlign.center))),
-              const SizedBox(width: 8),
-              Expanded(child: TextButton(onPressed: () => estaCerto(x.l), child: const Text('Está certo', textAlign: TextAlign.center))),
+              Expanded(child: BotaoPilula('Corrigir', primario: false, altura: 48, onTap: () => corrigir(x.l))),
+              const SizedBox(width: 10),
+              Expanded(child: BotaoPilula('Está certo', primario: false, altura: 48, onTap: () => estaCerto(x.l))),
             ]),
           ],
         ]),
@@ -1436,38 +1354,17 @@ class _SeletorPeriodo extends StatelessWidget {
   const _SeletorPeriodo({required this.valor, required this.aoMudar});
   @override
   Widget build(BuildContext context) {
-    const nomes = ['Dia', 'Semana', 'Mês'];
     const dicas = ['desde o último lançamento', 'desde segunda-feira', 'desde o dia 1º'];
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      Row(children: [
-        Text('Ver resultado por', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: S.ink2)),
-        const Spacer(),
-        Text(dicas[valor], style: TextStyle(fontSize: 12, color: S.muted)),
-      ]),
-      const SizedBox(height: 8),
-      Container(
-        padding: const EdgeInsets.all(4),
-        decoration: BoxDecoration(color: S.c('tabs-bg'), borderRadius: BorderRadius.circular(99), border: Border.all(color: S.line)),
+      Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 6),
         child: Row(children: [
-          for (var i = 0; i < 3; i++)
-            Expanded(
-              child: GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onTap: () => aoMudar(i),
-                child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 180),
-                  padding: const EdgeInsets.symmetric(vertical: 9),
-                  decoration: BoxDecoration(
-                    color: i == valor ? S.pilula : Colors.transparent,
-                    borderRadius: BorderRadius.circular(99),
-                    boxShadow: i == valor ? [BoxShadow(color: Colors.black.withValues(alpha: .08), blurRadius: 6, offset: const Offset(0, 2))] : null,
-                  ),
-                  child: Text(nomes[i], textAlign: TextAlign.center, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: i == valor ? S.pilulaInk : S.muted)),
-                ),
-              ),
-            ),
+          Expanded(child: Text('Resultado por', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w500, color: S.muted))),
+          Text(dicas[valor], style: TextStyle(fontSize: 14, color: S.muted)),
         ]),
       ),
+      const SizedBox(height: 10),
+      SegmentoMinimal<int>(compacto: true, opcoes: const [(0, 'Dia'), (1, 'Semana'), (2, 'Mês')], valor: valor, onMudar: aoMudar),
     ]);
   }
 }
@@ -1484,29 +1381,28 @@ class _ResumoLanc extends StatelessWidget {
     final cor = rendeu.abs() < .005 ? S.ink2 : (rendeu > 0 ? S.pos : S.neg);
     final pc = antes + peso > 0 ? rendeu / (antes + peso) : null;
     Widget lin(String r, String v, {Color? c, bool forte = false}) => Padding(
-          padding: const EdgeInsets.symmetric(vertical: 3),
+          padding: const EdgeInsets.symmetric(vertical: 5),
           child: Row(children: [
-            Expanded(child: Text(r, style: TextStyle(fontSize: 13, color: S.ink2))),
-            Text(v, style: TextStyle(fontSize: forte ? 14.5 : 13.5, fontWeight: FontWeight.w700, color: c ?? S.ink)),
+            Expanded(child: Text(r, style: TextStyle(fontSize: 15, color: S.ink2))),
+            Text(v, style: TextStyle(fontSize: forte ? 17 : 15, fontWeight: FontWeight.w600, color: c ?? S.ink)),
           ]),
         );
     return CartaoSite(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.fromLTRB(20, 18, 20, 18),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Text(periodo == 0 ? 'Resultado deste lançamento' : 'Resultado${_noPeriodo(periodo, data)}', style: TextStyle(fontFamily: S.fonteNum, fontSize: 16.5, fontWeight: FontWeight.w700, color: S.ink)),
-        Text('$n investimento${n == 1 ? '' : 's'} com saldo preenchido', style: TextStyle(fontSize: 12.5, color: S.muted)),
-        const SizedBox(height: 10),
-        Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
-          Expanded(
+        Text('${rendeu >= 0 ? 'Rendeu' : 'Perdeu'}${periodo == 0 ? ' neste lançamento' : _noPeriodo(periodo, data)}', style: TextStyle(fontSize: 16, color: S.muted)),
+        Row(crossAxisAlignment: CrossAxisAlignment.baseline, textBaseline: TextBaseline.alphabetic, children: [
+          Flexible(
             child: FittedBox(
               fit: BoxFit.scaleDown,
               alignment: Alignment.centerLeft,
-              child: Text('${rendeu >= 0 ? 'Rendeu' : 'Perdeu'} ${brl(rendeu, sinal: true)}', style: TextStyle(fontFamily: S.fonteNum, fontSize: 24, fontWeight: FontWeight.w800, color: cor)),
+              child: Text(brl(rendeu, sinal: true), style: TextStyle(fontSize: 36, fontWeight: FontWeight.w600, letterSpacing: -1, height: 1.2, color: cor)),
             ),
           ),
-          if (pc != null) Text(pct(pc, sinal: true), style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: cor)),
+          if (pc != null) ...[const SizedBox(width: 10), Text(pct(pc, sinal: true), style: TextStyle(fontSize: 16, fontWeight: FontWeight.w500, color: cor))],
         ]),
-        Divider(height: 20, color: S.line),
+        Text('$n investimento${n == 1 ? '' : 's'} com saldo preenchido', style: TextStyle(fontSize: 14, color: S.muted)),
+        const Padding(padding: EdgeInsets.symmetric(vertical: 13), child: Sulco()),
         lin('Antes', brl(antes)),
         if (aportes != 0) lin(aportes > 0 ? 'Você colocou' : 'Você tirou', brl(aportes, sinal: true), c: S.accent),
         lin(rendeu >= 0 ? 'Rendimento' : 'Perda', brl(rendeu, sinal: true), c: cor),

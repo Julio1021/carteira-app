@@ -19,7 +19,6 @@ const _menta = Color(0xFF5EDB8A);
 const _ouro = Color(0xFFF7C948);
 const _ouroClaro = Color(0xFFFFE08A);
 const _ouroEsc = Color(0xFFC99A1E);
-const _branco = Color(0xFFF4F4F5);
 const _escuro = Color(0xFF131416);
 
 /// Cor de destaque de cada faixa de 100 mil (as cenas voltam com cores novas).

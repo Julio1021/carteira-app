@@ -1,6 +1,6 @@
 // Aba "Análise" do Patrimônio, no visual do site: números do período,
 // comparação com CDI/poupança/inflação, renda passiva mês a mês, desempenho
-// por ativo, diversificação e destaques — tudo empilhado, sem carrossel.
+// por ativo, diversificação e destaques.
 import 'dart:math' as math;
 
 import 'package:fl_chart/fl_chart.dart';
@@ -12,8 +12,10 @@ import '../dados/patrimonio.dart';
 import '../tema.dart';
 import '../util/fmt.dart';
 import '../widgets/comum.dart';
+import '../widgets/minimal.dart';
 import '../widgets/rosca.dart';
 import '../widgets/site.dart';
+import '../widgets/vidro.dart';
 import 'patrimonio_site.dart' show EvolucaoAtivoSite, amostrarDias;
 
 String _mesAno(String ym) => '${_abr(ym)}/${ym.substring(2, 4)}';
@@ -36,8 +38,9 @@ double _passo(double bruto) {
 /// Espaços não separáveis: "R$ 1.234,56" nunca quebra no meio.
 String _nb(String t) => t.replaceAll(' ', '\u00A0');
 
-TextStyle _tit() => TextStyle(fontFamily: S.fonteNum, fontSize: 17, fontWeight: FontWeight.w700, color: S.ink, height: 1.3);
-TextStyle _sub() => TextStyle(fontSize: 13, color: S.muted, height: 1.4);
+TextStyle _tit() => TextStyle(fontFamily: S.fonteNum, fontSize: 19, fontWeight: FontWeight.w600, letterSpacing: -.2, color: S.ink, height: 1.35);
+TextStyle _sub() => TextStyle(fontSize: 14, color: S.muted, height: 1.4);
+TextStyle _eixo([bool on = false]) => TextStyle(fontSize: 11.5, color: on ? S.ink : S.muted, fontWeight: on ? FontWeight.w600 : FontWeight.w500);
 
 /// Cores para linhas que aparecem junto com a da carteira (cor principal do
 /// tema): escolhidas pelo tom mais distante dela e entre si, para nenhuma
@@ -70,9 +73,7 @@ List<Color> coresComparacao([int n = 3]) {
 
 class AnaliseInvest extends StatefulWidget {
   final Carteira c;
-  /// Dentro de outra lista (aba Desempenho): sem rolagem própria.
-  final bool embutido;
-  const AnaliseInvest({super.key, required this.c, this.embutido = false});
+  const AnaliseInvest({super.key, required this.c});
   @override
   State<AnaliseInvest> createState() => _AnaliseInvestState();
 }
@@ -92,10 +93,7 @@ class _AnaliseInvestState extends State<AnaliseInvest> {
     final c = widget.c;
     if (c.vazia) {
       return ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 120), children: [
-        CartaoSite(
-          padding: const EdgeInsets.all(18),
-          child: Text('Lance o saldo dos seus investimentos (aba Lançar valores) para ver a análise da evolução.', style: TextStyle(color: S.ink2, fontSize: 14, height: 1.45)),
-        ),
+        CartaoSite(child: Text('Lance o saldo dos seus investimentos para ver a análise da evolução.', style: TextStyle(color: S.ink2, fontSize: 15, height: 1.45))),
       ]);
     }
     return ValueListenableBuilder<Indices>(
@@ -114,58 +112,43 @@ class _AnaliseInvestState extends State<AnaliseInvest> {
         final melhor = noPer.isEmpty ? null : noPer.reduce((a, b) => a.rent >= b.rent ? a : b);
         final p = cmp?.pctCdi;
         final filhos = <Widget>[
-            _SeletorPer(valor: periodo, aoMudar: (v) => setState(() => periodo = v)),
-            const SizedBox(height: 12),
-            _Grade([
-              _Num(
-                rotulo: 'Rendeu',
-                valor: brl(rendeu, sinal: true),
-                sub: cmp == null ? 'no período' : 'rentabilidade de ${_pct1(cmp.carteira)}',
-                cor: rendeu >= 0 ? S.pos : S.neg,
-              ),
-              _Num(
-                rotulo: 'Comparado ao CDI',
-                valor: p == null ? 'Sem dados' : '${(p * 100).round()}%',
-                sub: p == null ? 'índice ainda não carregado' : (p >= 1 ? 'do CDI · acima' : 'do CDI · abaixo'),
-                cor: p == null ? S.muted : (p >= 1 ? S.pos : (p >= .85 ? S.second : S.neg)),
-              ),
-              _Num(
-                rotulo: 'Renda passiva',
-                valor: rp == null ? 'Sem dados' : brl(rp.media),
-                sub: rp == null ? 'falta 1 mês fechado' : 'em média por mês',
-                cor: rp == null ? S.muted : S.ink,
-              ),
-              if (cmp?.real != null)
+            SegmentoMinimal<String>(compacto: true, opcoes: const [('12m', '12 meses'), ('ano', 'Este ano'), ('tudo', 'Tudo')], valor: periodo, onMudar: (v) => setState(() => periodo = v)),
+            const SizedBox(height: 18),
+            _CardResumo(
+              rendeu: rendeu,
+              cmp: cmp,
+              itens: [
                 _Num(
-                  rotulo: 'Acima da inflação',
-                  valor: _pct1(cmp!.real!),
-                  sub: 'ganho real no período',
-                  cor: cmp.real! >= 0 ? S.pos : S.neg,
-                )
-              else
-                _Num(
-                  rotulo: 'Melhor mês',
-                  valor: melhor == null ? 'Sem dados' : _pct1(melhor.rent),
-                  sub: melhor == null ? '' : mesesLongos[int.parse(melhor.ym.substring(5)) - 1],
-                  cor: melhor == null ? S.muted : S.pos,
+                  rotulo: 'Do CDI',
+                  valor: p == null ? '—' : '${(p * 100).round()}%',
+                  sub: p == null ? 'sem índice ainda' : (p >= 1 ? 'rendeu acima dele' : 'rendeu abaixo dele'),
+                  cor: p == null ? null : (p >= 1 ? S.pos : (p >= .85 ? S.second : S.neg)),
                 ),
-            ]),
-            const SizedBox(height: 14),
+                _Num(
+                  rotulo: 'Por mês',
+                  valor: rp == null ? '—' : brl(rp.media),
+                  sub: rp == null ? 'falta 1 mês fechado' : 'em média',
+                ),
+                if (cmp?.real != null)
+                  _Num(rotulo: 'Acima da inflação', valor: _pct1(cmp!.real!), sub: 'ganho real', cor: cmp.real! >= 0 ? S.pos : S.neg),
+                if (melhor != null) _Num(rotulo: 'Melhor mês', valor: _pct1(melhor.rent), sub: mesesLongos[int.parse(melhor.ym.substring(5)) - 1].toLowerCase()),
+              ],
+            ),
+            const SizedBox(height: 18),
             _CardIndices(cmp: cmp, idx: idx),
-            if (rp != null) ...[const SizedBox(height: 14), _CardRenda(rp: rp)],
-            if (ativos.isNotEmpty) ...[const SizedBox(height: 14), _CardAtivos(lista: ativos)],
+            if (rp != null) ...[const SizedBox(height: 18), _CardRenda(rp: rp)],
+            if (ativos.isNotEmpty) ...[const SizedBox(height: 18), _CardAtivos(lista: ativos)],
             if (c.dias.length >= 2 && c.posicoes.where((p) => p.valor > 0.005).length > 1) ...[
-              const SizedBox(height: 14),
+              const SizedBox(height: 18),
               EvolucaoAtivoSite(amostra: amostrarDias(c.dias, 90), posicoes: c.posicoes.where((p) => p.valor > 0.005).toList()),
             ],
             if (inst.isNotEmpty) ...[
-              const SizedBox(height: 14),
+              const SizedBox(height: 18),
               _CardDiversificacao(fatias: porClasse ? cls : inst, porClasse: porClasse, onTrocar: (v) => setState(() => porClasse = v)),
             ],
-            if (dest.isNotEmpty) ...[const SizedBox(height: 14), _CardDestaques(lista: dest)],
+            if (dest.isNotEmpty) ...[const SizedBox(height: 18), _CardDestaques(lista: dest)],
         ];
-        if (widget.embutido) return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: filhos);
-        return ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 130), children: filhos);
+        return ListView(padding: const EdgeInsets.fromLTRB(16, 6, 16, 44), children: filhos);
       },
     );
   }
@@ -173,78 +156,80 @@ class _AnaliseInvestState extends State<AnaliseInvest> {
 
 // ───────────────────────── período e números ─────────────────────────
 
-class _SeletorPer extends StatelessWidget {
-  final String valor;
-  final ValueChanged<String> aoMudar;
-  const _SeletorPer({required this.valor, required this.aoMudar});
+class _Num {
+  final String rotulo, valor, sub;
+  final Color? cor;
+  const _Num({required this.rotulo, required this.valor, required this.sub, this.cor});
+}
+
+/// Quanto rendeu no período, em destaque, e os números de apoio em rebaixos.
+class _CardResumo extends StatelessWidget {
+  final double rendeu;
+  final Comparacao? cmp;
+  final List<_Num> itens;
+  const _CardResumo({required this.rendeu, required this.cmp, required this.itens});
   @override
   Widget build(BuildContext context) {
-    const ops = [('12m', '12 meses'), ('ano', 'Este ano'), ('tudo', 'Tudo')];
-    return Container(
-      padding: const EdgeInsets.all(4),
-      decoration: BoxDecoration(color: S.c('tabs-bg'), borderRadius: BorderRadius.circular(99), border: Border.all(color: S.line)),
-      child: Row(children: [
-        for (final (v, t) in ops)
-          Expanded(
-            child: GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTap: () => aoMudar(v),
-              child: AnimatedContainer(
-                duration: const Duration(milliseconds: 180),
-                padding: const EdgeInsets.symmetric(vertical: 9),
-                decoration: BoxDecoration(
-                  color: v == valor ? S.pilula : Colors.transparent,
-                  borderRadius: BorderRadius.circular(99),
-                  boxShadow: v == valor ? [BoxShadow(color: Colors.black.withValues(alpha: .08), blurRadius: 6, offset: const Offset(0, 2))] : null,
-                ),
-                child: Text(t, textAlign: TextAlign.center, style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: v == valor ? S.pilulaInk : S.muted)),
-              ),
+    Widget poco(_Num n) => Vidro(
+          tipo: TipoVidro.poco,
+          raio: 20,
+          padding: const EdgeInsets.fromLTRB(15, 13, 12, 14),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text(n.rotulo, maxLines: 1, style: TextStyle(fontSize: 14, color: S.muted, height: 1.3))),
+            const SizedBox(height: 3),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Text(n.valor, maxLines: 1, style: TextStyle(fontSize: 21, fontWeight: FontWeight.w600, letterSpacing: -.3, color: n.cor ?? S.ink, height: 1.25)),
             ),
+            FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text(n.sub, maxLines: 1, style: TextStyle(fontSize: 13, color: S.muted, height: 1.35))),
+          ]),
+        );
+    final m = cmp;
+    return Vidro(
+      esp: 5,
+      padding: const EdgeInsets.fromLTRB(16, 18, 16, 17),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 4),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text('Rendeu no período', style: TextStyle(fontSize: 16, color: S.muted)),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Text(brl(rendeu, sinal: true), style: TextStyle(fontSize: 42, fontWeight: FontWeight.w600, letterSpacing: -1.2, height: 1.15, color: rendeu >= 0 ? S.pos : S.neg)),
+            ),
+            if (m != null) Text('Rentabilidade de ${_pct1(m.carteira)}', style: TextStyle(fontSize: 15, color: S.ink2, height: 1.4)),
+          ]),
+        ),
+        const SizedBox(height: 16),
+        for (var i = 0; i < itens.length; i += 2) ...[
+          if (i > 0) const SizedBox(height: 10),
+          IntrinsicHeight(
+            child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              Expanded(child: poco(itens[i])),
+              if (i + 1 < itens.length) ...[const SizedBox(width: 10), Expanded(child: poco(itens[i + 1]))],
+            ]),
           ),
+        ],
       ]),
     );
   }
 }
 
-class _Num {
-  final String rotulo, valor, sub;
-  final Color cor;
-  const _Num({required this.rotulo, required this.valor, required this.sub, required this.cor});
-}
-
-/// Grade 2×2 de números, com altura igual em cada linha e textos sem corte.
-class _Grade extends StatelessWidget {
-  final List<_Num> itens;
-  const _Grade(this.itens);
+/// Recado dentro de um cartão: um rebaixo com um toque de cor.
+class _Recado extends StatelessWidget {
+  final Widget child;
+  final Color? cor;
+  final double topo;
+  const _Recado({required this.child, this.cor, this.topo = 0});
   @override
-  Widget build(BuildContext context) {
-    Widget caixa(_Num n) => CartaoSite(
-          padding: const EdgeInsets.fromLTRB(14, 13, 14, 13),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(n.rotulo, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: S.muted)),
-            const SizedBox(height: 4),
-            FittedBox(
-              fit: BoxFit.scaleDown,
-              alignment: Alignment.centerLeft,
-              child: Text(n.valor, style: TextStyle(fontFamily: S.fonteNum, fontSize: 21, fontWeight: FontWeight.w800, color: n.cor)),
-            ),
-            const SizedBox(height: 2),
-            Text(n.sub, style: TextStyle(fontSize: 12, color: S.muted, height: 1.3)),
-          ]),
-        );
-    return Column(children: [
-      for (var i = 0; i < itens.length; i += 2) ...[
-        if (i > 0) const SizedBox(height: 10),
-        IntrinsicHeight(
-          child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            Expanded(child: caixa(itens[i])),
-            const SizedBox(width: 10),
-            Expanded(child: i + 1 < itens.length ? caixa(itens[i + 1]) : const SizedBox()),
-          ]),
-        ),
-      ],
-    ]);
-  }
+  Widget build(BuildContext context) => Container(
+        margin: EdgeInsets.only(top: topo),
+        padding: const EdgeInsets.fromLTRB(15, 12, 15, 13),
+        decoration: S.poco(raio: 18, cor: cor?.withValues(alpha: .11)),
+        child: DefaultTextStyle.merge(style: TextStyle(fontSize: 14.5, color: S.ink2, height: 1.42), child: child),
+      );
 }
 
 // ───────────────────────── comparação com índices ─────────────────────────
@@ -267,12 +252,11 @@ class _CardIndices extends StatelessWidget {
     final m = cmp;
     if (m == null) {
       return CartaoSite(
-        padding: const EdgeInsets.all(16),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Text('Comparado com o CDI', style: _tit()),
           const SizedBox(height: 6),
           Text(idx.temDados ? 'Ainda não há meses com rendimento e índice publicados neste período.' : 'Assim que o app conseguir buscar os índices na internet, a comparação aparece aqui.',
-              style: TextStyle(color: S.ink2, fontSize: 13.5, height: 1.45)),
+              style: TextStyle(color: S.ink2, fontSize: 14.5, height: 1.45)),
         ]),
       );
     }
@@ -289,40 +273,37 @@ class _CardIndices extends StatelessWidget {
     final p = m.pctCdi;
     final dif = m.cdi == null ? null : m.carteira - m.cdi!;
     return CartaoSite(
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 14),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Text('Sua carteira x índices', style: _tit()),
         Text('Rendimento acumulado de ${_mesAno(m.meses.first)} a ${_mesAno(m.meses.last)} (${m.meses.length} ${m.meses.length == 1 ? 'mês' : 'meses'}), sem contar aportes.', style: _sub()),
-        const SizedBox(height: 12),
+        const SizedBox(height: 14),
         if (p != null && dif != null)
-          Container(
-            padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
-            decoration: BoxDecoration(color: (dif >= 0 ? S.pos : S.neg).withValues(alpha: .10), borderRadius: BorderRadius.circular(12)),
+          _Recado(
+            cor: dif >= 0 ? S.pos : S.neg,
             child: Text.rich(
               TextSpan(children: [
                 const TextSpan(text: 'Sua carteira rendeu '),
-                TextSpan(text: '${(p * 100).round()}% do CDI', style: TextStyle(fontWeight: FontWeight.w800, color: dif >= 0 ? S.pos : S.neg)),
-                TextSpan(text: dif >= 0 ? ' — ${_pct1(dif, sinal: false)} a mais que o CDI no período.' : ' — ${_pct1(-dif, sinal: false)} a menos que o CDI no período.'),
+                TextSpan(text: '${(p * 100).round()}% do CDI', style: TextStyle(fontWeight: FontWeight.w600, color: dif >= 0 ? S.pos : S.neg)),
+                TextSpan(text: dif >= 0 ? ': ${_pct1(dif, sinal: false)} a mais que ele no período.' : ': ${_pct1(-dif, sinal: false)} a menos que ele no período.'),
               ]),
-              style: TextStyle(fontSize: 13.5, color: S.ink, height: 1.4),
             ),
           ),
-        const SizedBox(height: 14),
+        const SizedBox(height: 18),
         _GraficoComparacao(meses: m.meses, series: series),
-        const SizedBox(height: 12),
+        const SizedBox(height: 14),
         for (final s in [series.last, ...series.take(series.length - 1)])
           Padding(
-            padding: const EdgeInsets.symmetric(vertical: 5),
+            padding: const EdgeInsets.symmetric(vertical: 5.5),
             child: Row(children: [
               _Marca(s.cor, tracejada: s.tracejada, grossa: s.principal),
               const SizedBox(width: 10),
-              Expanded(child: Text(s.nome, style: TextStyle(fontSize: 14, fontWeight: s.principal ? FontWeight.w700 : FontWeight.w500, color: S.ink))),
-              Text(s.total == null ? '—' : _pct1(s.total!), style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: s.principal ? s.cor : S.ink)),
+              Expanded(child: Text(s.nome, style: TextStyle(fontSize: 15, fontWeight: s.principal ? FontWeight.w600 : FontWeight.w400, color: s.principal ? S.ink : S.ink2))),
+              Text(s.total == null ? '—' : _pct1(s.total!), style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: s.principal ? s.cor : S.ink)),
             ]),
           ),
-        const SizedBox(height: 6),
+        const SizedBox(height: 8),
         Text(idx.exemplo ? 'Índices de exemplo (demonstração).' : 'Fonte dos índices: Banco Central${idx.ultimo(idx.cdi) == null ? '' : ', até ${_mesAno(idx.ultimo(idx.cdi)!)}'}.',
-            style: TextStyle(fontSize: 12, color: S.muted)),
+            style: TextStyle(fontSize: 13, color: S.muted)),
       ]),
     );
   }
@@ -366,13 +347,15 @@ class _GraficoComparacao extends StatelessWidget {
     final ordem = [...series.where((s) => !s.principal), ...series.where((s) => s.principal)];
     return SizedBox(
       height: 230,
+      child: Padding(
+      padding: const EdgeInsets.only(right: 7),
       child: LineChart(
         LineChartData(
           minX: 0,
           maxX: (n - 1).toDouble(),
           minY: base,
           maxY: topo <= base ? base + passo : topo,
-          clipData: const FlClipData.all(),
+          clipData: const FlClipData(top: true, bottom: true, left: true, right: false),
           borderData: FlBorderData(show: true, border: Border(bottom: BorderSide(color: S.line))),
           gridData: FlGridData(
             drawVerticalLine: false,
@@ -391,7 +374,7 @@ class _GraficoComparacao extends StatelessWidget {
                     ? const SizedBox()
                     : Padding(
                         padding: const EdgeInsets.only(right: 6),
-                        child: Text('${v.toStringAsFixed(passo < 1 ? 1 : 0).replaceAll('.', ',')}%', textAlign: TextAlign.right, style: TextStyle(fontSize: 11, color: S.muted)),
+                        child: Text('${v.toStringAsFixed(passo < 1 ? 1 : 0).replaceAll('.', ',')}%', textAlign: TextAlign.right, style: _eixo()),
                       ),
               ),
             ),
@@ -408,7 +391,7 @@ class _GraficoComparacao extends StatelessWidget {
                   return SideTitleWidget(
                     meta: meta,
                     space: 6,
-                    child: Text(rot(i), style: TextStyle(fontSize: 11, color: S.muted)),
+                    child: Text(rot(i), style: _eixo()),
                   );
                 },
               ),
@@ -424,10 +407,13 @@ class _GraficoComparacao extends StatelessWidget {
                 ),
             ],
             touchTooltipData: LineTouchTooltipData(
-              getTooltipColor: (_) => S.ink,
+              getTooltipColor: (_) => G.dica,
+              tooltipBorderRadius: BorderRadius.circular(16),
+              tooltipBorder: const BorderSide(color: Color(0x33FFFFFF)),
+              maxContentWidth: 210,
               fitInsideHorizontally: true,
               fitInsideVertically: true,
-              tooltipPadding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
+              tooltipPadding: const EdgeInsets.fromLTRB(13, 10, 13, 11),
               getTooltipItems: (spots) {
                 final ord = [...spots]..sort((a, b) => a.barIndex.compareTo(b.barIndex));
                 return [
@@ -435,13 +421,13 @@ class _GraficoComparacao extends StatelessWidget {
                     s == ord.first
                         ? LineTooltipItem(
                             '${s.x.round() == 0 ? 'Início' : _mesAno(meses[s.x.round() - 1])}\n',
-                            TextStyle(color: S.solido, fontWeight: FontWeight.w700, fontSize: 12, fontFamily: 'Outfit'),
+                            const TextStyle(color: Colors.white, fontWeight: FontWeight.w600, fontSize: 13.5, fontFamily: 'Outfit'),
                             textAlign: TextAlign.left,
                             children: [
                               for (final t in ord)
                                 TextSpan(
                                   text: '${ordem[t.barIndex].nome}: ${_pct1(t.y / 100)}${t == ord.last ? '' : '\n'}',
-                                  style: TextStyle(color: S.solido.withValues(alpha: .92), fontWeight: FontWeight.w500, fontSize: 12, fontFamily: 'Outfit'),
+                                  style: TextStyle(color: Color.lerp(ordem[t.barIndex].cor, Colors.white, .45), fontWeight: FontWeight.w500, fontSize: 13.5, height: 1.45, fontFamily: 'Outfit'),
                                 ),
                             ],
                           )
@@ -455,7 +441,8 @@ class _GraficoComparacao extends StatelessWidget {
               LineChartBarData(
                 spots: [for (var i = 0; i < s.pontos.length; i++) FlSpot(i.toDouble(), s.pontos[i])],
                 color: s.cor,
-                barWidth: s.principal ? 3.2 : (s.tracejada ? 1.8 : 2.2),
+                barWidth: s.principal ? 3.6 : (s.tracejada ? 1.8 : 2.2),
+                shadow: s.principal ? sombraLinha(s.cor) : const Shadow(color: Colors.transparent),
                 isCurved: true,
                 curveSmoothness: .2,
                 preventCurveOverShooting: true,
@@ -467,11 +454,12 @@ class _GraficoComparacao extends StatelessWidget {
                 ),
                 belowBarData: BarAreaData(
                   show: s.principal,
-                  gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [s.cor.withValues(alpha: .16), s.cor.withValues(alpha: 0)]),
+                  gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [s.cor.withValues(alpha: .26), s.cor.withValues(alpha: .06), s.cor.withValues(alpha: 0)], stops: const [0, .6, 1]),
                 ),
               ),
           ],
         ),
+      ),
       ),
     );
   }
@@ -499,23 +487,22 @@ class _CardRendaState extends State<_CardRenda> {
     final base = (minV / passo).floor() * passo;
     final cada = math.max(1, (rp.meses.length / 6).ceil());
     return CartaoSite(
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 14),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Text('Renda passiva', style: _tit()),
         Text('Quanto os investimentos renderam em cada mês, sem contar aportes. Toque numa barra para ver o valor.', style: _sub()),
-        const SizedBox(height: 12),
+        const SizedBox(height: 14),
         Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(s == null ? 'Média por mês' : 'Em ${mesesLongos[int.parse(rp.meses[s].substring(5)) - 1].toLowerCase()} de ${rp.meses[s].substring(0, 4)}',
-                  style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: S.muted)),
+                  style: TextStyle(fontSize: 14.5, color: S.muted)),
               Text(brl(s == null ? rp.media : rp.ganhos[s], sinal: s != null),
-                  style: TextStyle(fontFamily: S.fonteNum, fontSize: 24, fontWeight: FontWeight.w800, color: s != null && rp.ganhos[s] < 0 ? S.neg : S.pos)),
+                  style: TextStyle(fontSize: 28, fontWeight: FontWeight.w600, letterSpacing: -.6, height: 1.2, color: s != null && rp.ganhos[s] < 0 ? S.neg : S.pos)),
             ]),
           ),
-          if (s != null) TextButton(onPressed: () => setState(() => sel = null), child: const Text('Ver média')),
+          if (s != null) BotaoSm('Ver média', seta: false, onTap: () => setState(() => sel = null)),
         ]),
-        const SizedBox(height: 12),
+        const SizedBox(height: 16),
         SizedBox(
           height: 200,
           child: BarChart(BarChartData(
@@ -553,7 +540,7 @@ class _CardRendaState extends State<_CardRenda> {
                   reservedSize: 52,
                   getTitlesWidget: (v, meta) => Padding(
                     padding: const EdgeInsets.only(right: 6),
-                    child: Text(_curtoR(v), textAlign: TextAlign.right, style: TextStyle(fontSize: 11, color: S.muted)),
+                    child: Text(_curtoR(v), textAlign: TextAlign.right, style: _eixo()),
                   ),
                 ),
               ),
@@ -568,7 +555,7 @@ class _CardRendaState extends State<_CardRenda> {
                     return SideTitleWidget(
                       meta: meta,
                       space: 6,
-                      child: Text(_abr(rp.meses[i]), style: TextStyle(fontSize: 11, color: i == sel ? S.ink : S.muted, fontWeight: i == sel ? FontWeight.w700 : FontWeight.w400)),
+                      child: Text(_abr(rp.meses[i]), style: _eixo(i == sel)),
                     );
                   },
                 ),
@@ -579,9 +566,9 @@ class _CardRendaState extends State<_CardRenda> {
                 BarChartGroupData(x: i, barRods: [
                   BarChartRodData(
                     toY: rp.ganhos[i],
-                    width: rp.ganhos.length > 10 ? 12 : 18,
-                    color: (rp.ganhos[i] < 0 ? S.neg : S.pos).withValues(alpha: s == null || s == i ? 1 : .35),
-                    borderRadius: rp.ganhos[i] < 0 ? const BorderRadius.vertical(bottom: Radius.circular(4)) : const BorderRadius.vertical(top: Radius.circular(4)),
+                    width: rp.ganhos.length > 10 ? 14 : 20,
+                    gradient: gelBarra(rp.ganhos[i] < 0 ? S.neg : S.pos, alfa: s == null || s == i ? 1 : .35),
+                    borderRadius: rp.ganhos[i] < 0 ? const BorderRadius.vertical(bottom: Radius.circular(7)) : const BorderRadius.vertical(top: Radius.circular(7)),
                   ),
                 ]),
             ],
@@ -592,34 +579,30 @@ class _CardRendaState extends State<_CardRenda> {
             padding: const EdgeInsets.only(top: 8),
             child: Row(children: [
               _Marca(S.ink2, tracejada: true),
-              const SizedBox(width: 8),
-              Text('Linha tracejada: média de ${brl(rp.media)} por mês', style: TextStyle(fontSize: 12.5, color: S.muted)),
+              const SizedBox(width: 9),
+              Expanded(child: Text('Tracejado: a média de cada mês', style: TextStyle(fontSize: 14, color: S.muted))),
             ]),
           ),
         if (rp.pctSalario != null || rp.pagaConta != null) ...[
-          const SizedBox(height: 12),
-          Container(
-            padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
-            decoration: BoxDecoration(color: S.surface2, borderRadius: BorderRadius.circular(12)),
+          _Recado(
+            topo: 16,
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               if (rp.pctSalario != null)
                 Text.rich(
                   TextSpan(children: [
                     const TextSpan(text: 'A média equivale a '),
-                    TextSpan(text: '${(rp.pctSalario! * 100).toStringAsFixed(1).replaceAll('.', ',')}% da sua renda', style: TextStyle(fontWeight: FontWeight.w800, color: S.ink)),
+                    TextSpan(text: '${(rp.pctSalario! * 100).toStringAsFixed(1).replaceAll('.', ',')}% da sua renda', style: TextStyle(fontWeight: FontWeight.w600, color: S.ink)),
                     const TextSpan(text: ' mensal.'),
                   ]),
-                  style: TextStyle(fontSize: 13.5, color: S.ink2, height: 1.4),
                 ),
               if (rp.pagaConta != null) ...[
                 if (rp.pctSalario != null) const SizedBox(height: 4),
                 Text.rich(
                   TextSpan(children: [
                     const TextSpan(text: 'Já paga sozinha a conta '),
-                    TextSpan(text: rp.pagaConta!, style: TextStyle(fontWeight: FontWeight.w800, color: S.ink)),
+                    TextSpan(text: rp.pagaConta!, style: TextStyle(fontWeight: FontWeight.w600, color: S.ink)),
                     const TextSpan(text: '.'),
                   ]),
-                  style: TextStyle(fontSize: 13.5, color: S.ink2, height: 1.4),
                 ),
               ],
             ]),
@@ -647,66 +630,47 @@ class _CardAtivos extends StatelessWidget {
     final fracos = lista.where((d) => d.pctCdi != null && d.pctCdi! < .7 && d.saldo > 100).toList();
     final maxR = lista.fold<double>(0, (a, d) => math.max(a, d.rent.abs()));
     return CartaoSite(
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Text('Por investimento', style: _tit()),
         Text('Quanto cada um rendeu no período, sem contar aportes.', style: _sub()),
         const SizedBox(height: 6),
         for (var i = 0; i < lista.length; i++) ...[
-          if (i > 0) Divider(height: 1, color: S.line),
+          if (i > 0) const Sulco(),
           Padding(
-            padding: const EdgeInsets.symmetric(vertical: 12),
+            padding: const EdgeInsets.symmetric(vertical: 15),
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Container(margin: const EdgeInsets.only(top: 5), width: 10, height: 10, decoration: BoxDecoration(color: lista[i].a.cor(lista[i].indice), borderRadius: BorderRadius.circular(3))),
-                const SizedBox(width: 10),
+                Padding(padding: const EdgeInsets.only(top: 6), child: PontoLuz(lista[i].a.cor(lista[i].indice), tam: 11)),
+                const SizedBox(width: 11),
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text(lista[i].a.nome, style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700, color: S.ink)),
-                    Text('Saldo ${_nb(brl(lista[i].saldo))}', style: TextStyle(color: S.muted, fontSize: 12.5, height: 1.35)),
-                    Text('Rendeu ${_nb(brl(lista[i].ganho, sinal: true))}', style: TextStyle(color: lista[i].ganho >= 0 ? S.pos : S.neg, fontSize: 12.5, fontWeight: FontWeight.w600, height: 1.35)),
+                    Text(lista[i].a.nome, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w500, color: S.ink, height: 1.35)),
+                    Text('Saldo ${_nb(brl(lista[i].saldo))}', style: TextStyle(color: S.muted, fontSize: 14, height: 1.4)),
+                    Text('Rendeu ${_nb(brl(lista[i].ganho, sinal: true))}', style: TextStyle(color: lista[i].ganho >= 0 ? S.pos : S.neg, fontSize: 14, height: 1.4)),
                   ]),
                 ),
                 const SizedBox(width: 8),
                 Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-                  Text(_pct1(lista[i].rent), style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: lista[i].rent >= 0 ? S.pos : S.neg)),
+                  Text(_pct1(lista[i].rent), style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600, color: lista[i].rent >= 0 ? S.pos : S.neg)),
                   if (lista[i].pctCdi != null)
                     Builder(builder: (_) {
                       final q = lista[i].pctCdi!;
                       final cor = q >= 1 ? S.pos : (q >= .7 ? S.second : S.neg);
                       return Container(
-                        margin: const EdgeInsets.only(top: 3),
-                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                        decoration: BoxDecoration(color: cor.withValues(alpha: .13), borderRadius: BorderRadius.circular(99)),
-                        child: Text('${(q * 100).round()}% do CDI', style: TextStyle(color: cor, fontSize: 11.5, fontWeight: FontWeight.w700)),
+                        margin: const EdgeInsets.only(top: 5),
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                        decoration: S.poco(raio: 99, cor: cor.withValues(alpha: .13)),
+                        child: Text('${(q * 100).round()}% do CDI', style: TextStyle(color: cor, fontSize: 13, fontWeight: FontWeight.w500, height: 1.2)),
                       );
                     }),
                 ]),
               ]),
-              const SizedBox(height: 8),
-              ClipRRect(
-                borderRadius: BorderRadius.circular(4),
-                child: Container(
-                  height: 6,
-                  color: S.surface2,
-                  alignment: Alignment.centerLeft,
-                  child: FractionallySizedBox(
-                    widthFactor: maxR <= 0 ? 0 : (lista[i].rent.abs() / maxR).clamp(0, 1).toDouble(),
-                    child: Container(decoration: BoxDecoration(color: lista[i].rent >= 0 ? S.pos : S.neg, borderRadius: BorderRadius.circular(4))),
-                  ),
-                ),
-              ),
+              const SizedBox(height: 12),
+              TuboVidro(maxR <= 0 ? 0 : lista[i].rent.abs() / maxR, cor: lista[i].rent >= 0 ? S.pos : S.neg, altura: 10),
             ]),
           ),
         ],
-        if (fracos.isNotEmpty)
-          Container(
-            margin: const EdgeInsets.only(top: 4),
-            padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
-            decoration: BoxDecoration(color: S.second.withValues(alpha: .12), borderRadius: BorderRadius.circular(12)),
-            child: Text('${fracos.map((d) => d.a.nome).join(', ')} ${fracos.length > 1 ? 'renderam' : 'rendeu'} menos de 70% do CDI no período.',
-                style: TextStyle(fontSize: 13, color: S.ink, height: 1.4)),
-          ),
+        if (fracos.isNotEmpty) _Recado(topo: 4, cor: S.second, child: Text('${fracos.map((d) => d.a.nome).join(', ')} ${fracos.length > 1 ? 'renderam' : 'rendeu'} menos de 70% do CDI no período.')),
       ]),
     );
   }
@@ -735,34 +699,20 @@ class _CardDiversificacaoState extends State<_CardDiversificacao> {
     final conc = maior != null && tot > 0 && maior.valor / tot > .6 && fatias.length > 1;
     final t = toque != null && toque! < fatias.length ? toque : null;
     return CartaoSite(
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 14),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Text('Diversificação', style: _tit()),
         Text(widget.porClasse ? 'Como o patrimônio está dividido por tipo de investimento.' : 'Como o patrimônio está dividido por instituição.', style: _sub()),
-        const SizedBox(height: 12),
-        Container(
-          padding: const EdgeInsets.all(4),
-          decoration: BoxDecoration(color: S.c('tabs-bg'), borderRadius: BorderRadius.circular(99), border: Border.all(color: S.line)),
-          child: Row(children: [
-            for (final (v, txt) in const [(false, 'Instituição'), (true, 'Tipo')])
-              Expanded(
-                child: GestureDetector(
-                  behavior: HitTestBehavior.opaque,
-                  onTap: () {
-                    setState(() => toque = null);
-                    widget.onTrocar(v);
-                  },
-                  child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 180),
-                    padding: const EdgeInsets.symmetric(vertical: 8),
-                    decoration: BoxDecoration(color: widget.porClasse == v ? S.pilula : Colors.transparent, borderRadius: BorderRadius.circular(99)),
-                    child: Text(txt, textAlign: TextAlign.center, style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5, color: widget.porClasse == v ? S.pilulaInk : S.muted)),
-                  ),
-                ),
-              ),
-          ]),
-        ),
         const SizedBox(height: 16),
+        SegmentoMinimal<bool>(
+          compacto: true,
+          opcoes: const [(false, 'Instituição'), (true, 'Tipo')],
+          valor: widget.porClasse,
+          onMudar: (v) {
+            setState(() => toque = null);
+            widget.onTrocar(v);
+          },
+        ),
+        const SizedBox(height: 22),
         Center(
           child: RoscaModerna(
             key: ValueKey(widget.porClasse),
@@ -777,39 +727,31 @@ class _CardDiversificacaoState extends State<_CardDiversificacao> {
                 : CentroRosca(rotulo: fatias[sel].nome, valor: '${(fatias[sel].valor / tot * 100).toStringAsFixed(1).replaceAll('.', ',')}%', sub: brl(fatias[sel].valor), cor: cores[sel]),
           ),
         ),
-        const SizedBox(height: 14),
+        const SizedBox(height: 18),
         for (var i = 0; i < fatias.length; i++)
           InkWell(
-            borderRadius: BorderRadius.circular(8),
+            borderRadius: BorderRadius.circular(14),
             onTap: () => setState(() => toque = toque == i ? null : i),
             child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 7, horizontal: 2),
-              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                Row(children: [
-                  Container(width: 10, height: 10, decoration: BoxDecoration(color: cores[i], borderRadius: BorderRadius.circular(3))),
-                  const SizedBox(width: 10),
-                  Expanded(child: Text(fatias[i].nome, style: TextStyle(fontWeight: t == i ? FontWeight.w800 : FontWeight.w600, fontSize: 14, color: S.ink))),
-                  Text(brl(fatias[i].valor), style: TextStyle(fontSize: 13, color: S.muted)),
-                  const SizedBox(width: 10),
-                  SizedBox(
-                    width: 50,
-                    child: Text('${(fatias[i].valor / tot * 100).toStringAsFixed(1).replaceAll('.', ',')}%', textAlign: TextAlign.right, style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13.5, color: S.ink)),
-                  ),
-                ]),
+              padding: const EdgeInsets.symmetric(vertical: 9, horizontal: 4),
+              child: Row(children: [
+                PontoLuz(cores[i], tam: 11),
+                const SizedBox(width: 11),
+                Expanded(child: Text(fatias[i].nome, style: TextStyle(fontWeight: t == i ? FontWeight.w600 : FontWeight.w400, fontSize: 15.5, color: S.ink, height: 1.3))),
+                const SizedBox(width: 8),
+                Text(brl(fatias[i].valor), style: TextStyle(fontSize: 14, color: S.muted)),
+                SizedBox(
+                  width: 62,
+                  child: Text('${(fatias[i].valor / tot * 100).toStringAsFixed(1).replaceAll('.', ',')}%', textAlign: TextAlign.right, style: TextStyle(fontWeight: FontWeight.w600, fontSize: 15, color: S.ink)),
+                ),
               ]),
             ),
           ),
-        if (conc)
-          Container(
-            margin: const EdgeInsets.only(top: 8),
-            padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
-            decoration: BoxDecoration(color: S.second.withValues(alpha: .12), borderRadius: BorderRadius.circular(12)),
-            child: Text('${(maior.valor / tot * 100).round()}% do patrimônio está em ${maior.nome}. Espalhar entre mais lugares diminui o risco.', style: TextStyle(fontSize: 13, color: S.ink, height: 1.4)),
-          ),
+        if (conc) _Recado(topo: 12, cor: S.second, child: Text('${(maior.valor / tot * 100).round()}% do patrimônio está em ${maior.nome}. Espalhar entre mais lugares diminui o risco.')),
         if (!widget.porClasse && fatias.any((f) => f.nome == 'Outras'))
           Padding(
-            padding: const EdgeInsets.only(top: 8),
-            child: Text('Preencha a instituição de cada investimento (aba Ativos) para a divisão ficar exata.', style: TextStyle(fontSize: 12, color: S.muted, height: 1.4)),
+            padding: const EdgeInsets.only(top: 12),
+            child: Text('Preencha o banco de cada investimento (toque nele em Investimentos e no lápis) para a divisão ficar exata.', style: TextStyle(fontSize: 14, color: S.muted, height: 1.4)),
           ),
       ]),
     );
@@ -833,33 +775,25 @@ class _CardDestaques extends StatelessWidget {
         };
     Color cor(int tom) => tom > 0 ? S.pos : (tom < 0 ? S.second : S.accent);
     return CartaoSite(
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+      padding: const EdgeInsets.fromLTRB(18, 18, 18, 10),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Text('Destaques', style: _tit()),
         const SizedBox(height: 4),
         for (var i = 0; i < lista.length; i++) ...[
-          if (i > 0) Divider(height: 1, color: S.line),
+          if (i > 0) const Sulco(antes: 54),
           Padding(
-            padding: const EdgeInsets.symmetric(vertical: 11),
-            child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Container(
-                width: 34,
-                height: 34,
-                decoration: BoxDecoration(color: cor(lista[i].tom).withValues(alpha: .13), borderRadius: BorderRadius.circular(10)),
-                child: Icon(ic(lista[i].tipo), size: 18, color: cor(lista[i].tom)),
-              ),
-              const SizedBox(width: 12),
+            padding: const EdgeInsets.symmetric(vertical: 13),
+            child: Row(children: [
+              PastilhaVidro(cor: cor(lista[i].tom), tam: 40, child: Icon(ic(lista[i].tipo), size: 20, color: PastilhaVidro.tinta(cor(lista[i].tom)))),
+              const SizedBox(width: 14),
               Expanded(
-                child: Padding(
-                  padding: const EdgeInsets.only(top: 6),
-                  child: Text.rich(
-                    TextSpan(children: [
-                      TextSpan(text: lista[i].antes),
-                      TextSpan(text: lista[i].forte, style: TextStyle(fontWeight: FontWeight.w800, color: lista[i].tom == 0 ? S.ink : cor(lista[i].tom))),
-                      TextSpan(text: lista[i].depois),
-                    ]),
-                    style: TextStyle(color: S.ink2, fontSize: 14, height: 1.4),
-                  ),
+                child: Text.rich(
+                  TextSpan(children: [
+                    TextSpan(text: lista[i].antes),
+                    TextSpan(text: lista[i].forte, style: TextStyle(fontWeight: FontWeight.w600, color: lista[i].tom == 0 ? S.ink : cor(lista[i].tom))),
+                    TextSpan(text: lista[i].depois),
+                  ]),
+                  style: TextStyle(color: S.ink2, fontSize: 15, height: 1.4),
                 ),
               ),
             ]),

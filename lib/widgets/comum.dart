@@ -1,14 +1,15 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import 'site.dart';
-import 'minimal.dart';
+import 'vidro.dart';
 
 import '../dados/categorias.dart';
 import '../dados/repo.dart';
 import '../dados/resumo.dart';
 import '../tema.dart';
 import '../util/fmt.dart';
-import 'movimento.dart';
 
 /// Dá acesso ao repositório em qualquer tela e redesenha quando os dados mudam.
 class RepoScope extends InheritedNotifier<Repo> {
@@ -17,30 +18,25 @@ class RepoScope extends InheritedNotifier<Repo> {
   static Repo ler(BuildContext c) => (c.getElementForInheritedWidgetOfExactType<RepoScope>()!.widget as RepoScope).notifier!;
 }
 
-/// Cartão do visual Minimal (grafite, cantos bem redondos, borda fininha).
+/// Cartão padrão das telas: uma placa de vidro. Tocável, afunda no toque.
 class Cartao extends StatelessWidget {
   final Widget child;
   final EdgeInsetsGeometry padding;
-  final Gradient? gradiente;
+  /// Cartão de resumo da tela: um pouco mais alto que os outros.
+  final bool destaque;
   final double raio;
   final VoidCallback? onTap;
-  const Cartao({super.key, required this.child, this.padding = const EdgeInsets.all(18), this.gradiente, this.raio = 20, this.onTap});
+  const Cartao({super.key, required this.child, this.padding = const EdgeInsets.all(18), this.destaque = false, this.raio = 20, this.onTap});
 
   @override
-  Widget build(BuildContext context) {
-    // raio 20 é o padrão antigo: vira o canto do visual Minimal
-    final r = BorderRadius.circular(raio == 20 ? S.raio : raio);
-    final caixa = DecoratedBox(
-      decoration: gradiente == null
-          ? S.caixa(raio: r.topLeft.x)
-          : BoxDecoration(gradient: gradiente, borderRadius: r, border: Border.all(color: S.bordaCartao)),
-      child: Material(
-        type: MaterialType.transparency,
-        child: InkWell(borderRadius: r, onTap: onTap, child: Padding(padding: padding, child: _DentroDeCartao(child: child))),
-      ),
-    );
-    return onTap == null ? caixa : Toque(escala: .99, child: caixa);
-  }
+  Widget build(BuildContext context) => Vidro(
+        // raio 20 é o padrão antigo: vira o canto do visual Minimal
+        raio: raio == 20 ? S.raio : raio,
+        esp: destaque ? 5 : 4,
+        padding: padding,
+        onTap: onTap,
+        child: _DentroDeCartao(child: child),
+      );
 }
 
 /// Cabeçalho de seção dentro de um cartão: título, subtítulo e ação à direita.
@@ -61,12 +57,7 @@ class CabecalhoCartao extends StatelessWidget {
             if (sub != null) Padding(padding: const EdgeInsets.only(top: 3), child: Text(sub!, style: TextStyle(color: S.muted, fontSize: 14, height: 1.4))),
           ]),
         ),
-        if (acao != null)
-          TextButton(
-            onPressed: onAcao,
-            style: TextButton.styleFrom(foregroundColor: S.ink2, minimumSize: const Size(10, 30), padding: const EdgeInsets.symmetric(horizontal: 6), visualDensity: VisualDensity.compact),
-            child: Text(acao!, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
-          ),
+        if (acao != null) ...[const SizedBox(width: 10), BotaoSm(acao!, onTap: onAcao, seta: false)],
       ]),
     );
   }
@@ -76,29 +67,11 @@ class CabecalhoCartao extends StatelessWidget {
 class IconeCategoria extends StatelessWidget {
   final Categoria cat;
   final double tam;
-  /// Bloco cheio em degradê (para destaques). O padrão, usado nas listas, é
-  /// suave: fundo claro na cor da categoria e o ícone colorido.
-  final bool forte;
-  const IconeCategoria(this.cat, {super.key, this.tam = 36, this.forte = false});
+  const IconeCategoria(this.cat, {super.key, this.tam = 42});
   @override
-  Widget build(BuildContext context) {
-    final c = cat.cor;
-    // nas listas, o ícone do site (traço fino num quadrado claro da cor da categoria)
-    if (!forte) return IconeCatSite(cat, tam: tam);
-    return Container(
-      width: tam,
-      height: tam,
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(tam * .36),
-        gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color.lerp(c, Colors.white, .18)!, Color.lerp(c, Colors.black, .10)!]),
-        boxShadow: [BoxShadow(color: c.withValues(alpha: .28), blurRadius: 10, offset: const Offset(0, 4), spreadRadius: -4)],
-      ),
-      child: Icon(cat.icone, color: Colors.white, size: tam * .5),
-    );
-  }
+  Widget build(BuildContext context) => IconeCatSite(cat, tam: tam);
 }
 
-/// Uma linha de lançamento (gasto, entrada ou investido).
 class LinhaLanc extends StatelessWidget {
   final Lanc l;
   final VoidCallback? onTap;
@@ -155,91 +128,46 @@ class CaixaLista extends StatelessWidget {
     final plana = _DentroDeCartao.dentro(context);
     final col = Column(children: [
       for (var i = 0; i < filhos.length; i++) ...[
-        if (i > 0) Divider(indent: plana ? 0 : 12, endIndent: plana ? 0 : 12, height: 1),
+        if (i > 0) Sulco(antes: plana ? 0 : 14, depois: plana ? 0 : 14),
         filhos[i],
       ],
     ]);
     if (plana) return col;
-    return Container(
-      decoration: S.caixa(raio: 24),
-      clipBehavior: Clip.antiAlias,
-      child: col,
-    );
+    return Vidro(raio: 24, recortar: true, child: col);
   }
 }
 
-/// Seletor de mês: ‹ Novembro 2026 › (botões redondos e o mês grande).
-class SeletorMes extends StatelessWidget {
-  final String ym;
-  final ValueChanged<String> onMudar;
-  final bool escuro;
-  const SeletorMes({super.key, required this.ym, required this.onMudar, this.escuro = false});
-  @override
-  Widget build(BuildContext context) => TrocaMesMinimal(ym: ym, onMes: onMudar, compacto: true);
-}
-
-/// Barra de progresso fininha.
+/// Barra de progresso: um tubo de vidro com gel colorido.
 class Barra extends StatelessWidget {
   final double valor; // 0..1 (pode passar de 1)
-  final Color? _cor;
-  final Color? _trilho;
+  final Color? cor, resto;
   final double altura;
-  const Barra(this.valor, {super.key, Color? cor, Color? trilho, this.altura = 7})
-      : _cor = cor,
-        _trilho = trilho;
-  Color get cor => _cor ?? G.branco;
-  Color get trilho => _trilho ?? G.v(0x1F);
+  const Barra(this.valor, {super.key, this.cor, this.resto, this.altura = 9});
   @override
-  Widget build(BuildContext context) {
-    final f = valor.isNaN ? 0.0 : valor.clamp(0, 1).toDouble();
-    return LayoutBuilder(builder: (context, c) {
-      final w = c.maxWidth.isFinite ? c.maxWidth : 200.0;
-      return Container(
-        height: altura,
-        width: w,
-        alignment: Alignment.centerLeft,
-        decoration: BoxDecoration(color: trilho, borderRadius: BorderRadius.circular(altura)),
-        child: TweenAnimationBuilder<double>(
-          tween: Tween<double>(begin: 0, end: f),
-          duration: const Duration(milliseconds: 700),
-          curve: Curves.easeOutCubic,
-          builder: (_, v, __) => AnimatedContainer(
-            duration: const Duration(milliseconds: 300),
-            width: w * v,
-            height: altura,
-            decoration: BoxDecoration(color: cor, borderRadius: BorderRadius.circular(altura)),
-          ),
-        ),
-      );
-    });
-  }
+  Widget build(BuildContext context) => SizedBox(width: double.infinity, child: TuboVidro(valor, cor: cor ?? S.accent, resto: resto, altura: math.max(8, altura), duracao: const Duration(milliseconds: 700)));
 }
 
-void avisar(BuildContext context, String msg) {
-  ScaffoldMessenger.of(context)
-    ..hideCurrentSnackBar()
-    ..showSnackBar(SnackBar(content: Text(msg)));
-}
+void avisar(BuildContext context, String msg) => avisarEm(ScaffoldMessenger.of(context), msg);
 
-
-/// Força o visual escuro (grafite) num trecho da tela, como o cartão principal.
-class Escuro extends StatelessWidget {
-  final Widget child;
-  const Escuro({super.key, required this.child});
-  static ThemeData? _t;
-  @override
-  Widget build(BuildContext context) {
-    final t = _t ??= temaDe(false);
-    return Theme(
-      data: t,
-      child: DefaultTextStyle.merge(
-        style: const TextStyle(color: GE.texto),
-        child: IconTheme.merge(data: const IconThemeData(color: GE.texto), child: child),
-      ),
-    );
-  }
-}
-
+/// Aviso rápido: uma pílula branca com relevo, acima do menu.
+void avisarEm(ScaffoldMessengerState ms, String msg) => ms
+  ..hideCurrentSnackBar()
+  ..showSnackBar(SnackBar(
+    behavior: SnackBarBehavior.floating,
+    backgroundColor: Colors.transparent,
+    elevation: 0,
+    clipBehavior: Clip.none,
+    padding: EdgeInsets.zero,
+    margin: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+    content: Vidro(
+      tipo: TipoVidro.gema,
+      raio: 24,
+      esp: 3.5,
+      cor: S.cta,
+      padding: const EdgeInsets.fromLTRB(20, 15, 20, 15),
+      child: Text(msg, style: TextStyle(fontFamily: 'Outfit', fontSize: 15.5, height: 1.35, fontWeight: FontWeight.w500, color: S.ctaInk)),
+    ),
+  ));
 
 /// true quando o widget está dentro de um [Cartao].
 bool dentroDeCartao(BuildContext c) => _DentroDeCartao.dentro(c);

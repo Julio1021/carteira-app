@@ -6,6 +6,11 @@ import '../tema.dart';
 import '../util/fmt.dart';
 import '../widgets/comum.dart';
 import '../widgets/formulario.dart';
+import '../widgets/pecas.dart';
+import '../widgets/vidro.dart';
+import '../widgets/site.dart';
+import '../widgets/minimal.dart';
+import '../widgets/painel.dart';
 
 class TelaEmprestimos extends StatelessWidget {
   const TelaEmprestimos({super.key});
@@ -14,25 +19,26 @@ class TelaEmprestimos extends StatelessWidget {
     final repo = RepoScope.of(context);
     final l = emprestimos(repo);
     return Scaffold(
-      appBar: AppBar(title: const Text('Dinheiro emprestado', style: TextStyle(fontWeight: FontWeight.w700))),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => abrirFolha(context, const FormEmprestimo()),
-        backgroundColor: G.branco,
-        foregroundColor: G.tinta,
-        icon: const Icon(Icons.add_rounded),
-        label: const Text('Novo empréstimo', style: TextStyle(fontWeight: FontWeight.w700)),
-      ),
+      appBar: BarraTopo(titulo: 'Dinheiro emprestado', acoes: [
+        if (l.isNotEmpty) BotaoRedondo(icone: Ico.mais, tam: 44, cheio: true, tooltip: 'Novo empréstimo', onTap: () => abrirFolha(context, const FormEmprestimo())),
+      ]),
       body: l.isEmpty
           ? Center(
-              child: Padding(
-                padding: EdgeInsets.all(30),
-                child: Text('Emprestou dinheiro para alguém? Cadastre o valor, quando a pessoa começa a pagar e em quantas parcelas. O app mostra quanto falta e avisa parcela atrasada.',
-                    textAlign: TextAlign.center, style: TextStyle(color: G.texto2, height: 1.4)),
+              child: SingleChildScrollView(
+                child: Vazio(
+                  icone: Icons.handshake_outlined,
+                  titulo: 'Emprestou dinheiro para alguém?',
+                  texto: 'Cadastre o valor e em quantas parcelas a pessoa vai pagar. O app mostra quanto falta e avisa parcela atrasada.',
+                  acao: 'Novo empréstimo',
+                  onAcao: () => abrirFolha(context, const FormEmprestimo()),
+                ),
               ),
             )
-          : ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 100), children: [
-              for (final e in l) ...[_CartaoEmp(e), const SizedBox(height: 12)],
-            ]),
+          : ComNevoa(
+              child: ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 44), children: [
+                for (final e in l) ...[_CartaoEmp(e), const SizedBox(height: 16)],
+              ]),
+            ),
     );
   }
 }
@@ -55,49 +61,46 @@ class _CartaoEmpState extends State<_CartaoEmp> {
     return Cartao(
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Row(children: [
-          Container(
-            width: 42,
-            height: 42,
-            decoration: BoxDecoration(color: G.lavandaFundo, borderRadius: BorderRadius.circular(14)),
-            child: Center(child: Text(e.pessoa.isEmpty ? '?' : e.pessoa[0].toUpperCase(), style: TextStyle(fontWeight: FontWeight.w700, fontSize: 17, color: G.lavandaIcone))),
+          PastilhaVidro(
+            cor: G.lavanda,
+            tam: 46,
+            child: Text(e.pessoa.isEmpty ? '?' : e.pessoa[0].toUpperCase(), style: TextStyle(fontWeight: FontWeight.w700, fontSize: 19, color: PastilhaVidro.tinta(G.lavanda))),
           ),
-          const SizedBox(width: 12),
+          const SizedBox(width: 13),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(e.pessoa, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 17)),
-              Text('${brl(e.valor)} em ${dataBr(e.data)}${e.obs.isNotEmpty ? ' · ${e.obs}' : ''}', style: TextStyle(color: G.apagado, fontSize: 12.5)),
+              Text(e.pessoa, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 18, height: 1.3)),
+              Text('${brl(e.valor)} em ${e.data.substring(0, 4) == hojeIso().substring(0, 4) ? dataCurta(e.data) : dataBr(e.data)}${e.obs.isNotEmpty ? ' · ${e.obs}' : ''}', style: TextStyle(color: G.apagado, fontSize: 14, height: 1.35)),
             ]),
           ),
-          IconButton(tooltip: 'Editar', onPressed: () => abrirFolha(context, FormEmprestimo(doc: e.d)), icon: const Icon(Icons.edit_outlined, size: 20)),
+          const SizedBox(width: 8),
+          BotaoRedondo(iconData: Icons.edit_outlined, tam: 40, corIcone: S.muted, tooltip: 'Editar', onTap: () => abrirFolha(context, FormEmprestimo(doc: e.d))),
         ]),
-        const SizedBox(height: 12),
-        Barra(e.valor > 0 ? d.recebido / e.valor : 0, cor: G.pos),
-        const SizedBox(height: 6),
+        const SizedBox(height: 16),
+        Barra(e.valor > 0 ? d.recebido / e.valor : 0, cor: G.pos, altura: 12),
+        const SizedBox(height: 10),
         Row(children: [
-          Expanded(child: Text('Recebido ${brl(d.recebido)}', style: TextStyle(color: G.pos, fontWeight: FontWeight.w600, fontSize: 12.5))),
-          Text(d.quitado ? 'Quitado 🎉' : 'Falta ${brl(d.falta)}', style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 12.5)),
+          Expanded(child: Text('Recebido ${brl(d.recebido)}', style: TextStyle(color: G.pos, fontWeight: FontWeight.w600, fontSize: 14.5))),
+          Text(d.quitado ? 'Quitado' : 'Falta ${brl(d.falta)}', style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14.5)),
         ]),
         if (!d.quitado && d.prox != null) ...[
-          const SizedBox(height: 8),
+          const SizedBox(height: 6),
           Text(
             atr.isNotEmpty
                 ? '${atr.length} parcela${atr.length > 1 ? 's' : ''} atrasada${atr.length > 1 ? 's' : ''} · próxima era ${dataCurta(d.prox!.venc)}'
                 : 'Próxima parcela: ${brl(d.prox!.valor - d.prox!.coberto)} em ${dataCurta(d.prox!.venc)}',
-            style: TextStyle(color: atr.isNotEmpty ? G.neg : G.texto2, fontSize: 12.5, fontWeight: FontWeight.w600),
+            style: TextStyle(color: atr.isNotEmpty ? G.neg : G.texto2, fontSize: 14.5, height: 1.4),
           ),
         ],
-        const SizedBox(height: 12),
+        const SizedBox(height: 16),
         Row(children: [
-          if (!d.quitado)
+          if (!d.quitado) ...[
             Expanded(
-              child: FilledButton.icon(
-                onPressed: () => abrirFolha(context, FolhaReceber(e: e, sugestao: d.prox == null ? d.falta : d.prox!.valor - d.prox!.coberto)),
-                icon: const Icon(Icons.call_received_rounded, size: 18),
-                label: const Text('Recebi um pagamento'),
-              ),
+              child: BotaoPilula('Recebi', icone: Ico.entrou, altura: 50, onTap: () => abrirFolha(context, FolhaReceber(e: e, sugestao: d.prox == null ? d.falta : d.prox!.valor - d.prox!.coberto))),
             ),
-          if (!d.quitado) const SizedBox(width: 8),
-          OutlinedButton(onPressed: () => setState(() => aberto = !aberto), child: Text(aberto ? 'Fechar' : 'Detalhes')),
+            const SizedBox(width: 10),
+          ],
+          Expanded(child: BotaoPilula(aberto ? 'Fechar' : 'Detalhes', primario: false, altura: 50, onTap: () => setState(() => aberto = !aberto))),
         ]),
         if (aberto) ...[
           if (d.agenda.isNotEmpty) ...[
@@ -105,7 +108,7 @@ class _CartaoEmpState extends State<_CartaoEmp> {
             CaixaLista([
               for (final p in d.agenda)
                 Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
                   child: Row(children: [
                     SizedBox(width: 36, child: Text('${p.k}ª', style: TextStyle(color: G.apagado, fontWeight: FontWeight.w600))),
                     Expanded(child: Text(dataBr(p.venc))),
@@ -125,13 +128,13 @@ class _CartaoEmpState extends State<_CartaoEmp> {
             CaixaLista([
               for (final r in d.recebimentos.reversed)
                 ListTile(
-                  dense: true,
                   title: Text(brl(numD(r['valor'])), style: TextStyle(fontWeight: FontWeight.w600, color: G.pos)),
                   subtitle: Text('em ${dataBr(str(r['data'], hojeIso()))}', style: TextStyle(color: G.apagado)),
-                  trailing: IconButton(
+                  trailing: BotaoRedondo(
                     tooltip: 'Desfazer',
-                    icon: const Icon(Icons.undo_rounded, size: 20),
-                    onPressed: () async {
+                    iconData: Icons.undo_rounded,
+                    tam: 38,
+                    onTap: () async {
                       if (!await confirmar(context, 'Desfazer este pagamento?', 'O valor volta a faltar${r['criouEntrada'] == true ? ' e a entrada lançada junto é apagada' : ''}.', sim: 'Desfazer')) return;
                       await repo.apagarVarios([str(r['id']), if (r['criouEntrada'] == true && r['entrada'] is String) r['entrada'] as String]);
                     },
@@ -172,15 +175,16 @@ class _FolhaReceberState extends State<FolhaReceber> {
       CampoValor(valorC, rotulo: 'Valor recebido', grande: true),
       const Rotulo('Quando'),
       CampoData(data: data, onMudar: (v) => setState(() => data = v)),
-      SwitchListTile(
+      LinhaChave(
         contentPadding: EdgeInsets.zero,
         value: lancar,
         onChanged: (v) => setState(() => lancar = v),
-        title: const Text('Lançar também nas entradas', style: TextStyle(fontWeight: FontWeight.w600)),
-        subtitle: Text('Desligue se o Pix já veio no extrato importado.', style: TextStyle(color: G.apagado, fontSize: 12.5)),
+        title: const Text('Lançar também nas entradas'),
+        subtitle: const Text('Desligue se o Pix já veio no extrato importado.'),
       ),
       const SizedBox(height: 12),
       FilledButton(
+        clipBehavior: Clip.none,
         onPressed: () async {
           final v = lerValor(valorC.text);
           if (v == null || v <= 0) return avisar(context, 'Informe o valor recebido.');
@@ -257,6 +261,7 @@ class _FormEmprestimoState extends State<FormEmprestimo> {
       TextField(controller: obsC, decoration: const InputDecoration(labelText: 'Observação (opcional)')),
       const SizedBox(height: 16),
       FilledButton(
+        clipBehavior: Clip.none,
         onPressed: () async {
           final pessoa = pessoaC.text.trim(), val = lerValor(valorC.text);
           if (pessoa.isEmpty) return avisar(context, 'Informe para quem você emprestou.');

@@ -1,17 +1,7 @@
-// Peças do Início: luz de fundo e linha do mês no cartão principal, e a
-// faixa "Para você" (retrospectiva + descobertas automáticas sobre o mês).
-import 'dart:math' as math;
+// Contas usadas no Início: a sobra acumulada dia a dia e a saudação.
 
-import 'package:flutter/material.dart';
-
-import '../dados/analise.dart';
 import '../dados/resumo.dart';
-import '../tema.dart';
 import '../util/fmt.dart';
-import '../widgets/comum.dart';
-import '../widgets/movimento.dart';
-import '../widgets/painel.dart';
-import 'retro.dart';
 
 /// Sobra acumulada dia a dia (entrou − saiu) até hoje ou até o fim do mês.
 List<double> sobraDiaADia(ResumoMes r, {String? hoje}) {

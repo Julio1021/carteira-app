@@ -132,13 +132,13 @@ String ligarAoPatrimonio(Mudancas m, Doc inv, String ativoId) {
     final ant = anteriorDe(c, ativoId, data);
     final base = ant?.saldo ?? 0;
     final saldo = base + liq;
-    if (saldo < -.005) return 'O resgate é maior que o saldo do ativo; não lancei no Patrimônio.';
+    if (saldo < -.005) return 'O resgate é maior que o saldo do ativo; não lancei nos investimentos.';
     m.poe({...docLanc(ativoId, data, saldo < 0 ? 0 : saldo, liq, movs: [mov]), 'auto': true});
     inv['patNovo'] = true;
   }
   inv['pat'] = id;
   inv['patV'] = liq;
-  return 'Lançado no Patrimônio.';
+  return 'Lançado nos investimentos.';
 }
 
 /// Investidos que ainda não foram para nenhum ativo do Patrimônio.

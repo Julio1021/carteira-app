@@ -13,6 +13,10 @@ import '../tema.dart';
 import '../util/fmt.dart';
 import '../widgets/comum.dart';
 import '../widgets/formulario.dart';
+import '../widgets/pecas.dart';
+import '../widgets/vidro.dart';
+import '../widgets/site.dart';
+import '../widgets/minimal.dart';
 
 Future<Uint8List?> _escolherArquivo() async {
   final f = await FilePicker.pickFile(type: FileType.any);
@@ -97,10 +101,15 @@ class _TelaImportarExtratoState extends State<TelaImportarExtrato> {
       builder: (c) => SafeArea(
         child: ConstrainedBox(
           constraints: BoxConstraints(maxHeight: MediaQuery.of(c).size.height * .75),
-          child: ListView(shrinkWrap: true, children: [
-            ListTile(title: Text(x.desc, style: const TextStyle(fontWeight: FontWeight.w700)), subtitle: const Text('Vale para todos deste estabelecimento, agora e nas próximas importações.')),
-            for (final cat in cats) ListTile(leading: Icon(cat.icone, color: cat.cor), title: Text(cat.nome), selected: cat.id == x.cat, onTap: () => Navigator.pop(c, cat.id)),
-            ListTile(leading: Icon(Icons.block_rounded, color: G.apagado), title: const Text('Não é gasto (ignorar)'), onTap: () => Navigator.pop(c, 'ignorar')),
+          child: ListView(shrinkWrap: true, padding: const EdgeInsets.fromLTRB(14, 0, 14, 20), children: [
+            Padding(padding: const EdgeInsets.symmetric(horizontal: 4), child: TituloFolha(x.desc)),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(4, 3, 4, 12),
+              child: Text('Vale para todos deste estabelecimento, agora e nas próximas importações.', style: TextStyle(fontSize: 14.5, color: S.muted, height: 1.4)),
+            ),
+            for (final cat in cats)
+              OpcaoFolha(frente: IconeCatSite(cat, entrada: entrada, tam: 42), titulo: cat.nome, fim: cat.id == x.cat ? IconeSite(Ico.certo, tam: 19, cor: S.accent) : null, onTap: () => Navigator.pop(c, cat.id)),
+            OpcaoFolha(iconData: Icons.block_rounded, titulo: 'Não é gasto (ignorar)', onTap: () => Navigator.pop(c, 'ignorar')),
           ]),
         ),
       ),
@@ -113,23 +122,23 @@ class _TelaImportarExtratoState extends State<TelaImportarExtrato> {
     final repo = RepoScope.of(context);
     final o = ofx;
     return Scaffold(
-      appBar: AppBar(title: const Text('Importar extrato', style: TextStyle(fontWeight: FontWeight.w700))),
-      body: o == null ? _inicio(repo) : _previa(repo, o),
+      appBar: const BarraTopo(titulo: 'Importar extrato'),
+      body: ComNevoa(child: o == null ? _inicio(repo) : _previa(repo, o)),
     );
   }
 
   Widget _inicio(dynamic repo) {
     final feitas = importacoesFeitas(RepoScope.of(context));
-    return ListView(padding: const EdgeInsets.fromLTRB(14, 4, 14, 40), children: [
+    return ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 44), children: [
       Cartao(
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          const Text('Traga os gastos e entradas do banco de uma vez', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+          const Text('Traga os gastos e entradas do banco de uma vez', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w600, height: 1.3)),
           const SizedBox(height: 6),
           Text(
               'No app do banco (Inter, Nubank, Mercado Pago…), exporte o extrato da conta no formato OFX e escolha o arquivo aqui. O app separa gastos e entradas, sugere a categoria, reconhece salário e vale, pagamento de fatura e transferências entre suas contas, e não duplica o que já foi importado ou lançado à mão.',
-              style: TextStyle(color: G.texto2, height: 1.4)),
-          const SizedBox(height: 14),
-          FilledButton.icon(onPressed: _abrir, icon: const Icon(Icons.file_open_outlined), label: const Text('Escolher arquivo OFX')),
+              style: TextStyle(fontSize: 15, color: G.texto2, height: 1.45)),
+          const SizedBox(height: 18),
+          FilledButton.icon(clipBehavior: Clip.none, onPressed: _abrir, icon: const Icon(Icons.file_open_outlined), label: const Text('Escolher arquivo OFX')),
         ]),
       ),
       if (feitas.isNotEmpty) ...[
@@ -139,15 +148,12 @@ class _TelaImportarExtratoState extends State<TelaImportarExtrato> {
             ListTile(
               title: Text('${f.n} lançamento(s)', style: const TextStyle(fontWeight: FontWeight.w600)),
               subtitle: Text('${dataBr(f.ini)} a ${dataBr(f.fim)}${f.quando > 0 ? ' · importado em ${dataBr(isoDe(DateTime.fromMillisecondsSinceEpoch(f.quando)))}' : ''}', style: TextStyle(color: G.apagado, fontSize: 12.5)),
-              trailing: TextButton(
-                onPressed: () async {
+              trailing: BotaoSm('Desfazer', seta: false, onTap: () async {
                   final r = RepoScope.ler(context);
                   if (!await confirmar(context, 'Desfazer esta importação?', 'Apaga os ${f.n} lançamentos que vieram desse arquivo. O que você lançou à mão continua.', sim: 'Desfazer')) return;
                   await r.apagarVarios([for (final d in [...r.doTipo('gasto'), ...r.doTipo('entrada'), ...r.doTipo('invest'), ...r.doTipo('cpag')]) if (d['imp'] == f.id) str(d['id'])]);
                   if (mounted) avisar(this.context, 'Importação desfeita.');
-                },
-                child: Text('Desfazer', style: TextStyle(color: G.neg)),
-              ),
+                }),
             ),
         ]),
       ],
@@ -164,15 +170,15 @@ class _TelaImportarExtratoState extends State<TelaImportarExtrato> {
     final props = p.entradas.where((x) => x.cat == 'proprias').toList();
     final candidatos = candidatosDono(o.tx);
     return Stack(children: [
-      ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 110), children: [
+      ListView(padding: EdgeInsets.fromLTRB(16, 4, 16, 118 + MediaQuery.paddingOf(context).bottom), children: [
         Cartao(
-          gradiente: G.gradHero,
+          destaque: true,
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(nomeBanco(o), style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
-            Text('${o.inicio != null ? dataBr(o.inicio!) : '?'} a ${o.fim != null ? dataBr(o.fim!) : '?'} · ${o.tx.length} movimentações', style: TextStyle(color: G.texto2)),
-            if (o.saldo != null) Text('Saldo em ${dataBr(o.saldoData!)}: ${brl(o.saldo!)} (atualiza "Em conta")', style: TextStyle(color: G.texto2, fontSize: 12.5)),
-            const SizedBox(height: 12),
-            Row(children: [
+            Text('${o.inicio != null ? dataBr(o.inicio!) : '?'} a ${o.fim != null ? dataBr(o.fim!) : '?'} · ${o.tx.length} movimentações', style: TextStyle(fontSize: 14.5, color: G.texto2, height: 1.4)),
+            if (o.saldo != null) Text('Saldo em ${dataBr(o.saldoData!)}: ${brl(o.saldo!)} (atualiza "Em conta")', style: TextStyle(color: G.texto2, fontSize: 14, height: 1.4)),
+            const SizedBox(height: 16),
+            Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Expanded(child: _Num('${entram.length}', 'gastos novos')),
               Expanded(child: _Num('${ents.length}', 'entradas')),
               if (props.isNotEmpty) Expanded(child: _Num('${props.length}', 'entre contas')),
@@ -181,21 +187,21 @@ class _TelaImportarExtratoState extends State<TelaImportarExtrato> {
             ]),
           ]),
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: 16),
         Cartao(
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            const Text('Seu nome no extrato', style: TextStyle(fontWeight: FontWeight.w700)),
-            Text('Pix entre suas próprias contas aparecem separados e não contam como gasto nem entrada. Depois você confere se algum foi salário, vale ou 13º.', style: TextStyle(color: G.apagado, fontSize: 12.5)),
-            const SizedBox(height: 10),
+            const Text('Seu nome no extrato', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600)),
+            const SizedBox(height: 3),
+            Text('Pix entre suas próprias contas aparecem separados e não contam como gasto nem entrada. Depois você confere se algum foi salário, vale ou 13º.', style: TextStyle(color: G.apagado, fontSize: 14, height: 1.4)),
+            const SizedBox(height: 14),
             TextField(controller: donoC, decoration: const InputDecoration(hintText: 'Nome completo, como aparece no Pix'), onSubmitted: (v) => setState(() => dono = v.trim())),
             if (candidatos.isNotEmpty) ...[
-              const SizedBox(height: 8),
-              Wrap(spacing: 8, runSpacing: 8, children: [
+              const SizedBox(height: 14),
+              Wrap(spacing: 8, runSpacing: 10, children: [
                 for (final c in candidatos)
-                  ChoiceChip(
+                  ChipVidro(
                     selected: nomeIgual(c.nome, dono),
                     label: Text(c.nome),
-                    labelStyle: TextStyle(fontFamily: 'Outfit', fontWeight: FontWeight.w600, color: nomeIgual(c.nome, dono) ? G.tinta : G.texto2),
                     onSelected: (_) => setState(() {
                       dono = c.nome;
                       donoC.text = c.nome;
@@ -206,13 +212,13 @@ class _TelaImportarExtratoState extends State<TelaImportarExtrato> {
           ]),
         ),
         if (p.duplicados > 0) ...[
-          const SizedBox(height: 12),
-          SwitchListTile(
+          const SizedBox(height: 14),
+          Cartao(padding: const EdgeInsets.symmetric(vertical: 6), child: LinhaChave(
             value: pularDup,
             onChanged: (v) => setState(() => pularDup = v),
-            title: Text('Pular ${p.duplicados} que parecem já lançados à mão', style: const TextStyle(fontWeight: FontWeight.w600)),
-            subtitle: Text('Mesmo dia e mesmo valor de um gasto que você já tinha lançado.', style: TextStyle(color: G.apagado, fontSize: 12.5)),
-          ),
+            title: Text('Pular ${p.duplicados} que parecem já lançados à mão'),
+            subtitle: const Text('Mesmo dia e mesmo valor de um gasto que você já tinha lançado.'),
+          )),
         ],
         if (gastos.isNotEmpty) ...[
           const Rotulo('Gastos (toque para trocar a categoria)'),
@@ -220,10 +226,10 @@ class _TelaImportarExtratoState extends State<TelaImportarExtrato> {
             for (final x in gastos)
               ListTile(
                 onTap: () => _trocarCat(x, false),
-                leading: IconeCategoria(catGasto(x.cat), tam: 36),
-                title: Text(x.desc, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontWeight: FontWeight.w600, color: x.dup && pularDup ? G.apagado : G.texto)),
-                subtitle: Text('${dataCurta(x.t.data)} · ${catGasto(x.cat).nome}${x.dup ? ' · já lançado?' : ''}', style: TextStyle(color: x.dup ? G.alerta : G.apagado, fontSize: 12.5)),
-                trailing: Text(brl(-x.valor), style: TextStyle(fontWeight: FontWeight.w700, decoration: x.dup && pularDup ? TextDecoration.lineThrough : null)),
+                leading: IconeCategoria(catGasto(x.cat), tam: 40),
+                title: Text(x.desc, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(color: x.dup && pularDup ? G.apagado : G.texto)),
+                subtitle: Text('${dataCurta(x.t.data)} · ${catGasto(x.cat).nome}${x.dup ? ' · já lançado?' : ''}', style: TextStyle(color: x.dup ? G.alerta : G.apagado, fontSize: 13.5)),
+                trailing: Text(brl(-x.valor), style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w600, decoration: x.dup && pularDup ? TextDecoration.lineThrough : null)),
               ),
           ]),
         ],
@@ -233,10 +239,10 @@ class _TelaImportarExtratoState extends State<TelaImportarExtrato> {
             for (final x in ents)
               ListTile(
                 onTap: x.ch.startsWith('__') ? null : () => _trocarCat(x, true),
-                leading: IconeCategoria(catEntrada(x.cat), tam: 36),
-                title: Text(x.desc, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w600)),
-                subtitle: Text('${dataCurta(x.t.data)} · ${catEntrada(x.cat).nome}', style: TextStyle(color: G.apagado, fontSize: 12.5)),
-                trailing: Text(brl(x.valor, sinal: true), style: TextStyle(fontWeight: FontWeight.w700, color: G.pos)),
+                leading: IconeCategoria(catEntrada(x.cat), tam: 40),
+                title: Text(x.desc, maxLines: 2, overflow: TextOverflow.ellipsis),
+                subtitle: Text('${dataCurta(x.t.data)} · ${catEntrada(x.cat).nome}', style: TextStyle(color: G.apagado, fontSize: 13.5)),
+                trailing: Text(brl(x.valor, sinal: true), style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w600, color: G.pos)),
               ),
           ]),
         ],
@@ -245,31 +251,31 @@ class _TelaImportarExtratoState extends State<TelaImportarExtrato> {
           CaixaLista([
             for (final x in props)
               ListTile(
-                leading: IconeCategoria(catEntrada('proprias'), tam: 36),
+                leading: IconeCategoria(catEntrada('proprias'), tam: 40),
                 title: Text(x.valor >= 0 ? 'De outra conta sua' : 'Para outra conta sua', style: const TextStyle(fontWeight: FontWeight.w600)),
-                subtitle: Text('${dataCurta(x.t.data)} · não conta como ${x.valor >= 0 ? 'entrada' : 'gasto'}', style: TextStyle(color: G.apagado, fontSize: 12.5)),
-                trailing: Text('${x.valor >= 0 ? '+' : '−'} ${brl(x.valor.abs())}', style: TextStyle(fontWeight: FontWeight.w700, color: G.apagado)),
+                subtitle: Text('${dataCurta(x.t.data)} · não conta como ${x.valor >= 0 ? 'entrada' : 'gasto'}', style: TextStyle(color: G.apagado, fontSize: 13.5)),
+                trailing: Text('${x.valor >= 0 ? '+' : '−'} ${brl(x.valor.abs())}', style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w600, color: G.apagado)),
               ),
           ]),
         ],
         if (p.propSaidas > 0) ...[
-          const SizedBox(height: 12),
-          SwitchListTile(
+          const SizedBox(height: 14),
+          Cartao(padding: const EdgeInsets.symmetric(vertical: 6), child: LinhaChave(
             value: propInv,
             onChanged: (v) => rp.salvar(docPropriasInvest(rp, v)),
-            title: Text('Os ${p.propSaidas} Pix para suas próprias contas foram para investir', style: const TextStyle(fontWeight: FontWeight.w600)),
-            subtitle: Text('Ex.: mandar dinheiro para o Nubank ou o Mercado Pago para aplicar. Ligado, eles aparecem como Investido. A escolha fica salva para as próximas importações.', style: TextStyle(color: G.apagado, fontSize: 12.5)),
-          ),
+            title: Text('Os ${p.propSaidas} Pix para suas próprias contas foram para investir'),
+            subtitle: const Text('Ex.: mandar dinheiro para o Nubank ou o Mercado Pago para aplicar. Ligado, eles aparecem como Investido. A escolha fica salva para as próximas importações.'),
+          )),
         ],
         if (p.invest.isNotEmpty) ...[
           const Rotulo('Investido (não conta como gasto)'),
           CaixaLista([
             for (final x in p.invest)
               ListTile(
-                leading: IconeCategoria(x.cat == 'resgate' ? catResgate : catInvestido, tam: 36),
-                title: Text(x.desc, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w600)),
-                subtitle: Text('${dataCurta(x.t.data)} · ${x.cat == 'resgate' ? 'Resgate' : 'Aplicação'}', style: TextStyle(color: G.apagado, fontSize: 12.5)),
-                trailing: Text('${x.cat == 'resgate' ? '←' : '→'} ${brl(x.valor)}', style: TextStyle(fontWeight: FontWeight.w700, color: G.lavanda)),
+                leading: IconeCategoria(x.cat == 'resgate' ? catResgate : catInvestido, tam: 40),
+                title: Text(x.desc, maxLines: 2, overflow: TextOverflow.ellipsis),
+                subtitle: Text('${dataCurta(x.t.data)} · ${x.cat == 'resgate' ? 'Resgate' : 'Aplicação'}', style: TextStyle(color: G.apagado, fontSize: 13.5)),
+                trailing: Text('${x.cat == 'resgate' ? '←' : '→'} ${brl(x.valor)}', style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w600, color: G.lavanda)),
               ),
           ]),
         ],
@@ -281,21 +287,35 @@ class _TelaImportarExtratoState extends State<TelaImportarExtrato> {
           ]),
         ],
       ]),
+      // a lista passa por trás da barra de vidro
       Positioned(
-        left: 14,
-        right: 14,
-        bottom: 16,
-        child: SafeArea(
-          child: Row(children: [
-            OutlinedButton(onPressed: ocupado ? null : () => setState(() => ofx = null), child: const Text('Cancelar')),
-            const SizedBox(width: 10),
-            Expanded(
-              child: FilledButton(
-                onPressed: ocupado || (entram.isEmpty && ents.isEmpty && p.invest.isEmpty && p.pagFatura.isEmpty) ? null : () => _importar(p),
-                child: Text(ocupado ? 'Importando…' : 'Importar ${entram.length + ents.length + p.invest.length} lançamento(s)'),
-              ),
+        left: 0,
+        right: 0,
+        bottom: 0,
+        child: VidroFlutuante(
+          folha: true,
+          raio: 30,
+          alfa: S.escuro ? .74 : .82,
+          desfoque: 20,
+          child: SafeArea(
+            top: false,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
+              child: Row(children: [
+                Expanded(flex: 2, child: BotaoPilula('Cancelar', primario: false, altura: 54, onTap: ocupado ? null : () => setState(() => ofx = null))),
+                const SizedBox(width: 10),
+                Expanded(
+                  flex: 3,
+                  child: BotaoPilula(
+                    ocupado ? 'Importando…' : 'Importar ${entram.length + ents.length + p.invest.length}',
+                    altura: 54,
+                    carregando: ocupado,
+                    onTap: ocupado || (entram.isEmpty && ents.isEmpty && p.invest.isEmpty && p.pagFatura.isEmpty) ? null : () => _importar(p),
+                  ),
+                ),
+              ]),
             ),
-          ]),
+          ),
         ),
       ),
     ]);
@@ -307,8 +327,8 @@ class _Num extends StatelessWidget {
   const _Num(this.n, this.t);
   @override
   Widget build(BuildContext context) => Column(children: [
-        Text(n, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700)),
-        Text(t, style: TextStyle(color: G.texto2, fontSize: 12.5)),
+        Text(n, style: const TextStyle(fontSize: 23, fontWeight: FontWeight.w600)),
+        Text(t, textAlign: TextAlign.center, style: TextStyle(color: G.apagado, fontSize: 13, height: 1.25)),
       ]);
 }
 
@@ -375,12 +395,12 @@ class _TelaImportarInterState extends State<TelaImportarInter> {
       final c = TextEditingController();
       final v = await showDialog<String>(
         context: context,
-        builder: (d) => AlertDialog(
+        builder: (d) => JanelaVidro(
           title: Text(s.errada ? 'Senha incorreta' : 'PDF com senha'),
           content: TextField(controller: c, autofocus: true, obscureText: true, decoration: const InputDecoration(labelText: 'Senha do arquivo', helperText: 'No Inter, costuma ser parte do seu CPF.')),
           actions: [
             TextButton(onPressed: () => Navigator.pop(d), child: const Text('Cancelar')),
-            FilledButton(onPressed: () => Navigator.pop(d, c.text), child: const Text('Abrir')),
+            FilledButton(clipBehavior: Clip.none, onPressed: () => Navigator.pop(d, c.text), child: const Text('Abrir')),
           ],
         ),
       );
@@ -413,17 +433,17 @@ class _TelaImportarInterState extends State<TelaImportarInter> {
     final feitas = importacoesInter(repo);
     final topos = repo.doTipo('ativo').where((a) => a['oculto'] != true && a['pai'] == null).toList();
     return Scaffold(
-      appBar: AppBar(title: const Text('Investimentos do Inter', style: TextStyle(fontWeight: FontWeight.w700))),
-      body: ListView(padding: const EdgeInsets.fromLTRB(14, 4, 14, 40), children: [
+      appBar: const BarraTopo(titulo: 'Investimentos do Inter'),
+      body: ComNevoa(child: ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 44), children: [
         if (e == null) ...[
           Cartao(
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              const Text('Importe o extrato de movimentações', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+              const Text('Importe o extrato de movimentações', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w600, height: 1.3)),
               const SizedBox(height: 6),
               Text('No app do Inter: Investimentos → Extrato de movimentações → escolha o período → exportar PDF. O app lê as aplicações e os resgates e monta o histórico de cada tipo (CDB, LCI/LCA, Tesouro…).',
-                  style: TextStyle(color: G.texto2, height: 1.4)),
-              const SizedBox(height: 14),
-              FilledButton.icon(onPressed: ocupado ? null : _abrir, icon: const Icon(Icons.picture_as_pdf_outlined), label: Text(ocupado ? 'Lendo o PDF…' : 'Escolher PDF')),
+                  style: TextStyle(fontSize: 15, color: G.texto2, height: 1.45)),
+              const SizedBox(height: 18),
+              FilledButton.icon(clipBehavior: Clip.none, onPressed: ocupado ? null : _abrir, icon: const Icon(Icons.picture_as_pdf_outlined), label: Text(ocupado ? 'Lendo o PDF…' : 'Escolher PDF')),
               if (erro != null) Padding(padding: const EdgeInsets.only(top: 10), child: Text(erro!, style: TextStyle(color: G.neg))),
             ]),
           ),
@@ -434,19 +454,16 @@ class _TelaImportarInterState extends State<TelaImportarInter> {
                 ListTile(
                   title: Text('${f.lanc} lançamento(s)', style: const TextStyle(fontWeight: FontWeight.w600)),
                   subtitle: Text(f.quando > 0 ? 'em ${dataBr(isoDe(DateTime.fromMillisecondsSinceEpoch(f.quando)))}' : '', style: TextStyle(color: G.apagado)),
-                  trailing: TextButton(
-                    onPressed: () async {
+                  trailing: BotaoSm('Desfazer', seta: false, onTap: () async {
                       if (!await confirmar(context, 'Desfazer esta importação?', 'Apaga os ativos e lançamentos que vieram desse PDF.', sim: 'Desfazer')) return;
                       await repo.apagarVarios(idsDaImportacaoInter(repo, f.id));
-                    },
-                    child: Text('Desfazer', style: TextStyle(color: G.neg)),
-                  ),
+                    }),
                 ),
             ]),
           ],
         ] else ...[
           Cartao(
-            gradiente: G.gradHero,
+            destaque: true,
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text('${e.rows.length} movimentações', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
               Text('${e.inicio != null ? dataBr(e.inicio!) : '?'} a ${e.fim != null ? dataBr(e.fim!) : '?'}${e.posicaoTotal != null && e.posicaoTotal!.isFinite ? ' · posição total ${brl(e.posicaoTotal!)}' : ''}',
@@ -457,8 +474,8 @@ class _TelaImportarInterState extends State<TelaImportarInter> {
           CaixaLista([
             for (final g in grupos)
               ListTile(
-                title: Text(g.tipo.nome, style: const TextStyle(fontWeight: FontWeight.w600)),
-                subtitle: Text('Aplicado ${brl(g.aplicado)} · resgatado ${brl(g.resgatado)}${g.ganho != 0 ? ' · rendeu ${brl(g.ganho, sinal: true)}' : ''}', style: TextStyle(color: G.apagado, fontSize: 12.5)),
+                title: Text(g.tipo.nome),
+                subtitle: Text('Aplicado ${brl(g.aplicado)} · resgatado ${brl(g.resgatado)}${g.ganho != 0 ? ' · rendeu ${brl(g.ganho, sinal: true)}' : ''}', style: TextStyle(color: G.apagado, fontSize: 13.5)),
                 trailing: Text(brl(g.saldoFinal), style: const TextStyle(fontWeight: FontWeight.w700)),
               ),
           ]),
@@ -479,16 +496,16 @@ class _TelaImportarInterState extends State<TelaImportarInter> {
           if (modo == 'junto') ...[
             const SizedBox(height: 12),
             CampoValor(saldoC, rotulo: 'Saldo no fim do período (opcional)'),
-            Text('Com o saldo atual do app do Inter, o rendimento do período fica certo.', style: TextStyle(color: G.apagado, fontSize: 12.5)),
+            Text('Com o saldo atual do app do Inter, o rendimento do período fica certo.', style: TextStyle(color: G.apagado, fontSize: 14, height: 1.4)),
           ],
           const SizedBox(height: 16),
-          FilledButton(onPressed: ocupado ? null : _importar, child: Text(ocupado ? 'Importando…' : 'Importar')),
-          const SizedBox(height: 8),
-          OutlinedButton(onPressed: ocupado ? null : () => setState(() => ex = null), child: const Text('Cancelar')),
-          const SizedBox(height: 8),
-          Text('Dias em que você já lançou um saldo à mão não são sobrescritos.', style: TextStyle(color: G.apagado, fontSize: 12.5)),
+          FilledButton(clipBehavior: Clip.none, onPressed: ocupado ? null : _importar, child: Text(ocupado ? 'Importando…' : 'Importar')),
+          const SizedBox(height: 12),
+          OutlinedButton(clipBehavior: Clip.none, onPressed: ocupado ? null : () => setState(() => ex = null), child: const Text('Cancelar')),
+          const SizedBox(height: 14),
+          Text('Dias em que você já lançou um saldo à mão não são sobrescritos.', style: TextStyle(color: G.apagado, fontSize: 14, height: 1.4)),
         ],
-      ]),
+      ])),
     );
   }
 }

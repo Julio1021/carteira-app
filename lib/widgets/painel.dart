@@ -1,85 +1,16 @@
-// Peças da organização "combinada": quadradinhos de números (2 por linha),
-// chips que mostram um assunto por vez (com deslize) e o botão de período.
+// Peças de organização: abas, chips que mostram um assunto por vez (com deslize),
+// botão de período, faixa de números, dica e tela vazia.
 import 'package:flutter/material.dart';
 import 'site.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 
 import '../tema.dart';
-import 'comum.dart';
 import 'movimento.dart';
+import 'vidro.dart';
 
-/// Um quadradinho de número.
-class Kpi {
-  final IconData icone;
-  final String rotulo;
-  final double? valor; // anima de um número para outro
-  final String Function(double)? formato;
-  final String? texto; // use quando não for número
-  final String sub;
-  final Color? cor;
-  final VoidCallback? onTap;
-  const Kpi({required this.icone, required this.rotulo, this.valor, this.formato, this.texto, this.sub = '', this.cor, this.onTap});
-}
-
-class KpiTile extends StatelessWidget {
-  final Kpi k;
-  const KpiTile(this.k, {super.key});
-  @override
-  Widget build(BuildContext context) {
-    final cor = k.cor ?? G.texto;
-    // a cor fica no ícone; o número só ganha cor quando pede atenção
-    final alerta = k.cor == G.neg || k.cor == G.alerta;
-    final estilo = TextStyle(fontSize: 22, fontWeight: FontWeight.w700, letterSpacing: -.5, color: alerta ? cor : G.texto);
-    return Cartao(
-      onTap: k.onTap,
-      padding: const EdgeInsets.fromLTRB(13, 12, 13, 12),
-      raio: 20,
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Row(children: [
-          Icon(k.icone, size: 15, color: cor),
-          const SizedBox(width: 5),
-          Expanded(child: Text(k.rotulo, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: G.apagado, fontSize: 12.5, fontWeight: FontWeight.w600))),
-          if (k.onTap != null) Icon(Icons.chevron_right_rounded, size: 16, color: G.apagado),
-        ]),
-        const SizedBox(height: 4),
-        FittedBox(
-          fit: BoxFit.scaleDown,
-          alignment: Alignment.centerLeft,
-          child: k.valor != null ? ValorAnimado(k.valor!, formato: k.formato, estilo: estilo) : Text(k.texto ?? '—', style: estilo),
-        ),
-        if (k.sub.isNotEmpty) Text(k.sub, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: G.apagado, fontSize: 11)),
-      ]),
-    );
-  }
-}
-
-/// Quadradinhos de 2 em 2 (de 4 em 4 quando há espaço, no computador).
-class GradeKpi extends StatelessWidget {
-  final List<Kpi> itens;
-  const GradeKpi(this.itens, {super.key});
-  @override
-  Widget build(BuildContext context) {
-    return LayoutBuilder(builder: (context, cons) {
-      final porLinha = cons.maxWidth >= 640 ? 4 : 2;
-      final linhas = <Widget>[];
-      for (var i = 0; i < itens.length; i += porLinha) {
-        if (i > 0) linhas.add(const SizedBox(height: 8));
-        linhas.add(IntrinsicHeight(
-          child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            for (var j = 0; j < porLinha; j++) ...[
-              if (j > 0) const SizedBox(width: 8),
-              Expanded(child: i + j < itens.length ? KpiTile(itens[i + j]) : const SizedBox()),
-            ],
-          ]),
-        ));
-      }
-      return Column(children: linhas);
-    });
-  }
-}
-
-/// Barra de abas simples (ex.: Lançamentos | Contas | Gastos).
+/// Barra de abas simples (ex.: Lançamentos | Contas | Gastos): um trilho cavado
+/// no vidro com a pílula branca que desliza até a aba escolhida.
 class Segmentos extends StatelessWidget {
   final List<String> nomes;
   final List<String?>? marcas; // número pequeno ao lado do nome (ex.: atrasadas)
@@ -89,40 +20,61 @@ class Segmentos extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.all(5),
-      decoration: BoxDecoration(color: G.abasFundo, borderRadius: BorderRadius.circular(99), border: Border.all(color: G.borda)),
-      child: Row(children: [
-        for (var i = 0; i < nomes.length; i++)
-          Expanded(
-            child: MouseRegion(
-              cursor: SystemMouseCursors.click,
-              child: GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTap: () {
-                HapticFeedback.selectionClick();
-                onSel(i);
-              },
-              child: AnimatedContainer(
-                duration: const Duration(milliseconds: 220),
-                curve: Curves.easeOutCubic,
-                padding: const EdgeInsets.symmetric(vertical: 12),
-                decoration: BoxDecoration(color: sel == i ? G.branco : Colors.transparent, borderRadius: BorderRadius.circular(99)),
-                child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                  Flexible(child: Text(nomes[i], maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontWeight: sel == i ? FontWeight.w600 : FontWeight.w500, fontSize: 14.5, color: sel == i ? G.tinta : G.texto2))),
-                  if (marcas != null && i < marcas!.length && marcas![i] != null) ...[
-                    const SizedBox(width: 5),
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
-                      decoration: BoxDecoration(color: G.neg, borderRadius: BorderRadius.circular(99)),
-                      child: Text(marcas![i]!, style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w700)),
-                    ),
-                  ],
-                ]),
-              ),
-            ),
-            ),
+      height: 53,
+      padding: const EdgeInsets.fromLTRB(5, 4, 5, 6),
+      decoration: S.poco(raio: 99),
+      child: LayoutBuilder(builder: (context, c) {
+        final w = c.maxWidth / nomes.length;
+        return Stack(children: [
+          AnimatedPositioned(
+            duration: semAnimacao(context) ? Duration.zero : const Duration(milliseconds: 260),
+            curve: Curves.easeOutCubic,
+            left: sel * w,
+            top: 0,
+            bottom: 0,
+            width: w,
+            child: DecoratedBox(decoration: gemaVidro(S.pilula, esp: 2.5, forca: .6)),
           ),
-      ]),
+          Row(children: [
+            for (var i = 0; i < nomes.length; i++)
+              Expanded(
+                child: Semantics(
+                  selected: sel == i,
+                  button: true,
+                  child: MouseRegion(
+                    cursor: SystemMouseCursors.click,
+                    child: GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      onTap: () {
+                        HapticFeedback.selectionClick();
+                        onSel(i);
+                      },
+                      child: Center(
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 8),
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Row(mainAxisSize: MainAxisSize.min, children: [
+                              Text(nomes[i], maxLines: 1, style: TextStyle(fontWeight: sel == i ? FontWeight.w600 : FontWeight.w500, fontSize: 15, color: sel == i ? S.pilulaInk : S.ink2)),
+                              if (marcas != null && i < marcas!.length && marcas![i] != null) ...[
+                                const SizedBox(width: 6),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                                  decoration: gemaVidro(S.neg, esp: 1.5),
+                                  child: Text(marcas![i]!, style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w700, height: 1.2)),
+                                ),
+                              ],
+                            ]),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+          ]),
+        ]);
+      }),
     );
   }
 }
@@ -299,23 +251,16 @@ class _ChipsAssuntoState extends State<ChipsAssunto> with SingleTickerProviderSt
               for (var i = 0; i < n; i++)
                 Padding(
                   key: chaves.putIfAbsent(i, GlobalKey.new),
-                  padding: EdgeInsets.only(right: i < n - 1 ? 6 : 0),
-                  child: Toque(
-                    escala: .93,
-                    child: GestureDetector(
-                      onTap: () => _irPara(i),
-                      behavior: HitTestBehavior.opaque,
-                      child: AnimatedContainer(
-                        duration: const Duration(milliseconds: 200),
-                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                        decoration: BoxDecoration(
-                          color: i == mostrado ? _chipSel : G.fundo2,
-                          borderRadius: BorderRadius.circular(99),
-                          border: Border.all(color: i == mostrado ? _chipSel : G.borda),
-                        ),
-                        child: Text(widget.nomes[i], style: TextStyle(fontWeight: FontWeight.w700, fontSize: 12.5, color: i == mostrado ? _chipTexto : G.texto2)),
-                      ),
-                    ),
+                  padding: EdgeInsets.only(right: i < n - 1 ? 7 : 0),
+                  child: Vidro(
+                    tipo: i == mostrado ? TipoVidro.gema : TipoVidro.botao,
+                    raio: 99,
+                    esp: i == mostrado ? 2.5 : 2,
+                    forca: .6,
+                    cor: i == mostrado ? S.pilula : S.vidroBotao,
+                    onTap: () => _irPara(i),
+                    padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 9),
+                    child: Text(widget.nomes[i], style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13.5, color: i == mostrado ? S.pilulaInk : S.ink2)),
                   ),
                 ),
             ]),
@@ -400,15 +345,9 @@ class _ChipsAssuntoState extends State<ChipsAssunto> with SingleTickerProviderSt
 
 /// Corta embaixo (para a página mais alta não passar por cima do resto) mas deixa
 /// sobrar dos lados e em cima (sombra dos cartões e a página que entra).
-/// Chip escolhido com a mesma cor da aba escolhida (Segmentos), para o tema
-/// falar uma língua só. Nos temas Nuvem a aba é branca sobre trilho cinza, então
-/// o chip fica na cor do texto.
-Color get _chipSel => G.branco;
-Color get _chipTexto => G.tinta;
-
 class _CorteLateral extends CustomClipper<Rect> {
   @override
-  Rect getClip(Size s) => Rect.fromLTRB(-60, -24, s.width + 60, s.height + 2);
+  Rect getClip(Size s) => Rect.fromLTRB(-60, -24, s.width + 60, s.height + 10);
   @override
   bool shouldReclip(_CorteLateral o) => false;
 }
@@ -449,7 +388,6 @@ class BotaoPeriodo extends StatelessWidget {
         onMudar(v);
       },
       position: PopupMenuPosition.under,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
       itemBuilder: (_) => [
         for (final o in opcoes)
           PopupMenuItem(
@@ -461,11 +399,11 @@ class BotaoPeriodo extends StatelessWidget {
           ),
       ],
       child: Container(
-        padding: const EdgeInsets.fromLTRB(11, 5, 7, 5),
-        decoration: BoxDecoration(color: G.lavandaFundo, borderRadius: BorderRadius.circular(99), border: Border.all(color: G.lavanda.withValues(alpha: .3))),
+        padding: const EdgeInsets.fromLTRB(13, 7, 9, 7),
+        decoration: botaoVidro(esp: 2, forca: .6),
         child: Row(mainAxisSize: MainAxisSize.min, children: [
-          Text(nome, style: TextStyle(color: G.lavanda, fontWeight: FontWeight.w700, fontSize: 12.5)),
-          Icon(Icons.expand_more_rounded, size: 18, color: G.lavanda),
+          Text(nome, style: TextStyle(color: S.accent, fontWeight: FontWeight.w600, fontSize: 13.5, height: 1.2)),
+          Icon(Icons.expand_more_rounded, size: 18, color: S.accent),
         ]),
       ),
     );
@@ -482,14 +420,26 @@ class TituloSecao extends StatelessWidget {
         // mesmo estilo do título dentro dos cartões (CabecalhoCartao): um padrão só
         padding: const EdgeInsets.fromLTRB(4, 6, 2, 10),
         child: Row(children: [
-          Expanded(child: Text(texto, style: TextStyle(fontFamily: S.fonteNum, fontSize: 17, fontWeight: FontWeight.w700, letterSpacing: -.15, color: S.ink))),
+          Expanded(child: Text(texto, style: TextStyle(fontFamily: S.fonteNum, fontSize: 18, fontWeight: FontWeight.w600, letterSpacing: -.2, color: S.ink))),
           if (direita != null) direita!,
         ]),
       );
 }
 
-/// Faixa de 2–3 números no rodapé de um cartão: rótulo pequeno em cima,
-/// valor embaixo, separados por uma linha fina.
+/// Maior tamanho de letra (até [max]) em que todos os [textos] cabem em [largura].
+double tamanhoQueCabe(BuildContext context, List<String> textos, TextStyle estilo, double largura, {required double max}) {
+  final esc = MediaQuery.textScalerOf(context);
+  var maior = 0.0;
+  for (final t in textos) {
+    final p = TextPainter(text: TextSpan(text: t, style: estilo.copyWith(fontSize: max, letterSpacing: estilo.letterSpacing ?? 0)), textDirection: TextDirection.ltr, textScaler: esc, maxLines: 1)..layout();
+    if (p.width > maior) maior = p.width;
+    p.dispose();
+  }
+  return maior <= largura || maior == 0 ? max : max * .985 * largura / maior;
+}
+
+/// Faixa de 2–3 números num rebaixo, lado a lado e todos do mesmo tamanho. Se
+/// não couberem com folga, viram uma lista: um por linha, sem espremer nada.
 class FaixaNumeros extends StatelessWidget {
   final List<(String, String, Color?)> itens;
   const FaixaNumeros(this.itens, {super.key});
@@ -497,28 +447,51 @@ class FaixaNumeros extends StatelessWidget {
   static Color _cor(Color? c) => (c == null || c == G.pos) ? G.texto : c;
   @override
   Widget build(BuildContext context) {
-    return Container(
-      margin: const EdgeInsets.only(top: 12),
-      padding: const EdgeInsets.only(top: 12),
-      decoration: BoxDecoration(border: Border(top: BorderSide(color: G.borda))),
-      child: IntrinsicHeight(
-        child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          for (var i = 0; i < itens.length; i++) ...[
-            if (i > 0) VerticalDivider(width: 20, thickness: 1, color: G.borda),
-            Expanded(
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(itens[i].$1, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: G.apagado, fontSize: 11, fontWeight: FontWeight.w600)),
-                const SizedBox(height: 3),
-                FittedBox(
-                  fit: BoxFit.scaleDown,
-                  alignment: Alignment.centerLeft,
-                  child: Text(itens[i].$2, style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14, color: _cor(itens[i].$3))),
+    // sem espaço extra entre as letras (o do tema faria o texto passar do medido)
+    const num = TextStyle(fontFamily: 'Outfit', fontWeight: FontWeight.w600, letterSpacing: 0);
+    return Padding(
+      padding: const EdgeInsets.only(top: 16),
+      child: LayoutBuilder(builder: (context, c) {
+        final n = itens.length;
+        final celula = ((c.maxWidth.isFinite ? c.maxWidth : 300.0) - 32 - 25 * (n - 1)) / n;
+        final tam = tamanhoQueCabe(context, [for (final i in itens) i.$2], num, celula, max: 17.5);
+        if (tam < 15) {
+          return Container(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 5),
+            decoration: S.poco(raio: 20),
+            child: Column(children: [
+              for (var i = 0; i < n; i++) ...[
+                if (i > 0) const Sulco(),
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 10),
+                  child: Row(children: [
+                    Expanded(child: Text(itens[i].$1, style: TextStyle(color: G.apagado, fontSize: 15))),
+                    const SizedBox(width: 10),
+                    Text(itens[i].$2, style: num.copyWith(fontSize: 16.5, color: _cor(itens[i].$3))),
+                  ]),
                 ),
-              ]),
-            ),
-          ],
-        ]),
-      ),
+              ],
+            ]),
+          );
+        }
+        return Container(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
+          decoration: S.poco(raio: 20),
+          child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            for (var i = 0; i < n; i++) ...[
+              if (i > 0) Container(width: 1, height: 40, margin: const EdgeInsets.symmetric(horizontal: 12), color: G.borda),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  // rótulo inteiro: encolhe um pouco se precisar
+                  FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text(itens[i].$1, maxLines: 1, style: TextStyle(color: G.apagado, fontSize: 14))),
+                  const SizedBox(height: 3),
+                  Text(itens[i].$2, maxLines: 1, style: num.copyWith(fontSize: tam, color: _cor(itens[i].$3))),
+                ]),
+              ),
+            ],
+          ]),
+        );
+      }),
     );
   }
 }
@@ -534,12 +507,12 @@ class Dica extends StatelessWidget {
     final c = cor ?? G.alerta;
     return Container(
       margin: const EdgeInsets.only(top: 12),
-      padding: const EdgeInsets.fromLTRB(10, 8, 12, 8),
-      decoration: BoxDecoration(color: c.withValues(alpha: .10), borderRadius: BorderRadius.circular(12)),
+      padding: const EdgeInsets.fromLTRB(14, 11, 14, 11),
+      decoration: S.poco(raio: 18, cor: c.withValues(alpha: .10)),
       child: Row(children: [
-        Icon(icone, size: 17, color: c),
-        const SizedBox(width: 8),
-        Expanded(child: Text(texto, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(color: G.texto2, fontSize: 12.5, height: 1.3))),
+        Icon(icone, size: 18, color: c),
+        const SizedBox(width: 10),
+        Expanded(child: Text(texto, style: TextStyle(color: G.texto2, fontSize: 13.5, height: 1.35))),
       ]),
     );
   }
@@ -552,7 +525,7 @@ class Rodape extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
         padding: const EdgeInsets.only(top: 10),
-        child: Text(texto, style: TextStyle(color: G.apagado, fontSize: 11)),
+        child: Text(texto, style: TextStyle(color: G.apagado, fontSize: 12, height: 1.35)),
       );
 }
 
@@ -570,25 +543,23 @@ class Vazio extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 26, horizontal: 20),
       child: Column(mainAxisSize: MainAxisSize.min, children: [
-        SizedBox(
-          width: 86,
-          height: 86,
-          child: Stack(alignment: Alignment.center, children: [
-            Container(decoration: BoxDecoration(shape: BoxShape.circle, color: G.lavanda.withValues(alpha: .10))),
-            Positioned(right: 6, top: 8, child: Container(width: 14, height: 14, decoration: BoxDecoration(shape: BoxShape.circle, color: G.lavanda.withValues(alpha: .22)))),
-            Positioned(left: 10, bottom: 12, child: Container(width: 9, height: 9, decoration: BoxDecoration(shape: BoxShape.circle, color: G.pos.withValues(alpha: .35)))),
-            Icon(icone, size: 36, color: G.lavanda),
-          ]),
+        // o ícone numa lente de vidro pousada num rebaixo
+        Container(
+          width: 92,
+          height: 92,
+          padding: const EdgeInsets.fromLTRB(10, 9, 10, 11),
+          decoration: S.poco(raio: 46),
+          child: DecoratedBox(decoration: botaoVidro(esp: 3), child: Center(child: Icon(icone, size: 32, color: S.accent))),
         ),
-        const SizedBox(height: 14),
+        const SizedBox(height: 16),
         Text(titulo, textAlign: TextAlign.center, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
         if (texto != null) ...[
           const SizedBox(height: 4),
-          Text(texto!, textAlign: TextAlign.center, style: TextStyle(color: G.apagado, fontSize: 12.5, height: 1.35)),
+          Text(texto!, textAlign: TextAlign.center, style: TextStyle(color: G.apagado, fontSize: 14, height: 1.4)),
         ],
         if (acao != null && onAcao != null) ...[
           const SizedBox(height: 16),
-          FilledButton.icon(onPressed: onAcao, icon: const Icon(Icons.add_rounded), label: Text(acao!)),
+          FilledButton.icon(clipBehavior: Clip.none, onPressed: onAcao, icon: const Icon(Icons.add_rounded), label: Text(acao!)),
         ],
       ]),
     );

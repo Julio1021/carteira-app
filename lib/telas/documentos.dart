@@ -23,20 +23,15 @@ import '../widgets/formulario.dart';
 import '../widgets/largo.dart';
 import '../widgets/minimal.dart';
 import '../widgets/site.dart';
-import '../widgets/vidro_minimal.dart';
+import '../widgets/movimento.dart' show semAnimacao;
+import '../widgets/pecas.dart';
+import '../widgets/vidro.dart';
 
-/// Verdes do visual novo nesta tela: borda (fio) e texto/ícone. No claro, um
-/// verde mais fechado para dar leitura no fundo branco.
+/// Verdes desta tela: borda das miniaturas (fio) e ícones. No claro, um verde mais
+/// fechado para dar leitura no fundo branco.
 Color get _verde => S.escuro ? S.limao : const Color(0xFF3F6212);
 Color get _fioVerde => S.escuro ? S.limao.withValues(alpha: .55) : const Color(0xFF65A30D).withValues(alpha: .55);
-Color get _fundoVerde => S.escuro ? S.limao.withValues(alpha: .10) : const Color(0xFF84CC16).withValues(alpha: .14);
-
-/// Tamanho do arquivo para mostrar ("850 KB", "1,2 MB").
-String _tamanho(int b) {
-  if (b <= 0) return '';
-  if (b < 1024 * 1024) return '${(b / 1024).ceil()} KB';
-  return '${(b / (1024 * 1024)).toStringAsFixed(1).replaceAll('.', ',')} MB';
-}
+Color get _vidroVerde => S.escuro ? const Color(0xFF8FC63A).withValues(alpha: .30) : const Color(0xFFBFE58A).withValues(alpha: .55);
 
 /// Ícone de documento (carteirinha), usado no Início e no menu.
 const icoDocumentos = '<rect x="3" y="5" width="18" height="14" rx="2.5"/><circle cx="8.5" cy="11" r="2"/><path d="M5.5 16c.7-1.3 1.7-2 3-2s2.3.7 3 2M14 10h4M14 13.5h3"/>';
@@ -47,6 +42,7 @@ const _icoArquivo = '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 
 const _icoCompart = '<circle cx="18" cy="5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="M8.2 10.8l7.6-4.4M8.2 13.2l7.6 4.4"/>';
 const _icoScan = '<path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2"/><path d="M7 12h10"/>';
 const _icoGirar = '<path d="M20 12a8 8 0 1 1-2.3-5.7"/><path d="M20 4v5h-5"/>';
+const _icoAbrir = '<path d="M14 4h6v6M20 4l-9 9"/><path d="M18 14v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4"/>';
 const _icoAtualizar = '<path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/>';
 
 Future<void> abrirDocumentos(BuildContext context) => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const TelaDocumentos()));
@@ -89,21 +85,19 @@ class _TelaDocumentosState extends State<TelaDocumentos> {
                   : _Conectar(onConectou: () => setState(() {}));
           return Scaffold(
             backgroundColor: S.fundoTela,
-            appBar: AppBar(
-              backgroundColor: S.fundoTela,
-              surfaceTintColor: Colors.transparent,
-              title: const Text('Documentos'),
-              actions: [
+            appBar: BarraTopo(
+              titulo: 'Documentos',
+              acoes: [
                 if (pc.conectado) ...[
-                  if (pc.precisaEntrar)
-                    const SizedBox()
-                  else if (pc.atualizando)
-                    const Padding(padding: EdgeInsets.all(16), child: SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)))
-                  else
-                    IconButton(tooltip: 'Atualizar', onPressed: pc.atualizar, icon: IconeSite(_icoAtualizar, tam: 20, cor: S.ink)),
+                  if (pc.atualizando && !pc.precisaEntrar)
+                    const SizedBox.square(dimension: 44, child: Center(child: SizedBox.square(dimension: 18, child: CircularProgressIndicator(strokeWidth: 2))))
+                  else if (!pc.precisaEntrar)
+                    BotaoRedondo(icone: _icoAtualizar, tam: 44, tooltip: 'Atualizar', onTap: pc.atualizar),
                   PopupMenuButton<String>(
                     tooltip: 'Mais opções',
-                    icon: Icon(Icons.more_vert_rounded, color: S.ink),
+                    position: PopupMenuPosition.under,
+                    offset: const Offset(0, 8),
+                    borderRadius: BorderRadius.circular(22),
                     onSelected: (v) async {
                       if (v == 'pasta') {
                         final p = await _pedirNomePasta(context);
@@ -120,11 +114,12 @@ class _TelaDocumentosState extends State<TelaDocumentos> {
                       const PopupMenuItem(value: 'pasta', child: Text('Nova pasta')),
                       PopupMenuItem(value: 'sair', child: Text(pc.demo ? 'Desconectar (exemplo)' : 'Desconectar ${pc.email ?? ''}'.trim(), maxLines: 1, overflow: TextOverflow.ellipsis)),
                     ],
+                    child: const BotaoRedondo(iconData: Icons.more_vert_rounded, tam: 44),
                   ),
                 ],
               ],
             ),
-            body: telaLarga(context) ? Center(child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 720), child: corpo)) : corpo,
+            body: ComNevoa(child: telaLarga(context) ? Center(child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 720), child: corpo)) : corpo),
           );
         },
       );
@@ -233,11 +228,11 @@ class _Conectar extends StatelessWidget {
         children: [
           Center(
             child: Container(
-              width: 76,
-              height: 76,
-              decoration: BoxDecoration(color: S.accentSoft, shape: BoxShape.circle),
-              alignment: Alignment.center,
-              child: IconeSite(icoDocumentos, tam: 34, cor: S.accent, traco: 1.8),
+              width: 104,
+              height: 104,
+              padding: const EdgeInsets.fromLTRB(11, 10, 11, 12),
+              decoration: S.poco(raio: 52),
+              child: DecoratedBox(decoration: botaoVidro(esp: 3.5, cor: _vidroVerde), child: Center(child: IconeSite(icoDocumentos, tam: 36, cor: _verde, traco: 1.8))),
             ),
           ),
           const SizedBox(height: 22),
@@ -247,8 +242,8 @@ class _Conectar extends StatelessWidget {
           Text('CNH, RG, CPF, comprovantes, contratos. Guarde fotos ou PDFs no seu pCloud e abra aqui no app, até sem internet.',
               textAlign: TextAlign.center, style: TextStyle(fontSize: 15, color: S.muted, height: 1.5)),
           const SizedBox(height: 26),
-          _BotaoGrande(
-            texto: 'Conectar ao pCloud',
+          BotaoPilula(
+            'Conectar ao pCloud',
             onTap: () async {
               final ok = await abrirFolha<bool>(context, const _FolhaEntrar());
               if (ok == true) onConectou();
@@ -343,40 +338,18 @@ class _FolhaEntrarState extends State<_FolhaEntrar> with WidgetsBindingObserver 
   }
 
   Widget _passo(String n, String t) => Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Container(
-          width: 26,
-          height: 26,
-          decoration: BoxDecoration(color: S.accentSoft, shape: BoxShape.circle),
-          alignment: Alignment.center,
-          child: Text(n, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: S.accent)),
-        ),
+        PastilhaVidro(cor: S.accent, tam: 28, child: Text(n, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: PastilhaVidro.tinta(S.accent)))),
         const SizedBox(width: 12),
         Expanded(child: Padding(padding: const EdgeInsets.only(top: 3), child: Text(t, style: TextStyle(fontSize: 14.5, color: G.texto, height: 1.4)))),
       ]);
 
   @override
   Widget build(BuildContext context) => CorpoFolha([
-        const SizedBox(height: 18),
         const TituloFolha('Conectar ao pCloud'),
         const SizedBox(height: 16),
         _passo('1', 'Abra o pCloud, entre na sua conta (se pedir) e toque em Permitir.'),
         const SizedBox(height: 12),
-        Material(
-          color: S.surface,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14), side: BorderSide(color: S.line)),
-          child: InkWell(
-            borderRadius: BorderRadius.circular(14),
-            onTap: _abrir,
-            child: SizedBox(
-              height: 50,
-              child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                Text('Abrir o pCloud', style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700, color: S.ink)),
-                const SizedBox(width: 8),
-                Icon(Icons.open_in_new_rounded, size: 18, color: S.ink),
-              ]),
-            ),
-          ),
-        ),
+        BotaoPilula('Abrir o pCloud', icone: _icoAbrir, primario: false, altura: 52, onTap: _abrir),
         const SizedBox(height: 20),
         _passo('2', 'O pCloud mostra um código. Copie e volte para cá: ele aparece aqui sozinho.'),
         const SizedBox(height: 12),
@@ -394,7 +367,7 @@ class _FolhaEntrarState extends State<_FolhaEntrar> with WidgetsBindingObserver 
           Text(erro!, style: TextStyle(color: G.neg, fontWeight: FontWeight.w600, fontSize: 13.5, height: 1.4)),
         ],
         const SizedBox(height: 20),
-        _BotaoGrande(texto: indo ? 'Conectando…' : 'Conectar', carregando: indo, onTap: indo ? null : _conectar),
+        BotaoPilula(indo ? 'Conectando…' : 'Conectar', carregando: indo, onTap: indo ? null : _conectar),
         const SizedBox(height: 14),
         Text('Sua senha fica só no site do pCloud. O app recebe uma chave de acesso que fica só neste celular.',
             style: TextStyle(fontSize: 12.5, color: G.apagado, height: 1.45)),
@@ -414,10 +387,7 @@ class _CampoBusca extends StatelessWidget {
           hintText: 'Buscar documento',
           prefixIcon: Padding(padding: const EdgeInsets.all(13), child: IconeSite(Ico.buscar, tam: 18, cor: S.muted)),
           suffixIcon: c.text.isEmpty ? null : IconButton(tooltip: 'Limpar', onPressed: c.clear, icon: Icon(Icons.close_rounded, color: S.muted, size: 20)),
-          fillColor: S.caixinha,
           contentPadding: const EdgeInsets.symmetric(vertical: 16),
-          enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(18), borderSide: BorderSide(color: S.bordaCaixinha)),
-          focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(18), borderSide: BorderSide(color: _fioVerde, width: 1.6)),
         ),
       );
 }
@@ -432,40 +402,12 @@ class _Pastas extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     Widget chip(String t, int n, bool on, VoidCallback f) => _Visivel(
-        ligado: on,
-        child: Padding(
-          padding: const EdgeInsets.only(right: 8),
-          child: Material(
-            color: on ? _fundoVerde : S.tile,
-            shape: StadiumBorder(side: BorderSide(color: on ? _fioVerde : S.bordaTile, width: on ? 1.4 : 1)),
-            child: InkWell(
-              customBorder: const StadiumBorder(),
-              onTap: () {
-                HapticFeedback.selectionClick();
-                f();
-              },
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(16, 9, 9, 9),
-                child: Row(mainAxisSize: MainAxisSize.min, children: [
-                  Text(t, style: TextStyle(fontFamily: 'Outfit', fontSize: 15, fontWeight: FontWeight.w600, color: on ? _verde : S.ink)),
-                  const SizedBox(width: 8),
-                  Container(
-                    constraints: const BoxConstraints(minWidth: 24),
-                    padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-                    decoration: BoxDecoration(
-                      color: on ? _verde : (S.escuro ? Colors.white.withValues(alpha: .08) : Colors.black.withValues(alpha: .06)),
-                      borderRadius: BorderRadius.circular(99),
-                    ),
-                    alignment: Alignment.center,
-                    child: Text('$n', style: TextStyle(fontFamily: 'Outfit', fontSize: 12.5, fontWeight: FontWeight.w700, color: on ? (S.escuro ? const Color(0xFF131416) : Colors.white) : S.muted)),
-                  ),
-                ]),
-              ),
-            ),
-          ),
-        ));
+          ligado: on,
+          child: Padding(padding: const EdgeInsets.only(right: 8, bottom: 3), child: ChipVidro(label: Text(t), numero: n, selected: on, onPressed: f)),
+        );
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
+      clipBehavior: Clip.none, // a fileira vai até a beirada da tela
       child: Row(children: [
         chip('Todos', total, sel == null, () => onSel(null)),
         for (final p in pastas) chip(p.nome, contar(p.id), sel == p.id, () => onSel(p.id)),
@@ -513,44 +455,36 @@ class _LinhaDoc extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tipo = d.pdf ? 'PDF' : (d.imagem ? 'Foto' : d.ext.toUpperCase());
-    final sub = [tipo, if (mostrarPasta && d.pastaNome.isNotEmpty) d.pastaNome, if (_tamanho(d.tamanho).isNotEmpty) _tamanho(d.tamanho), if (d.data.isNotEmpty) d.data].join(' · ');
+    final sub = [tipo, if (mostrarPasta && d.pastaNome.isNotEmpty) d.pastaNome, if (d.data.isNotEmpty) d.data].join(' · ');
     return Padding(
-      padding: const EdgeInsets.only(bottom: 10),
-      child: Material(
-        type: MaterialType.transparency,
-        child: Ink(
-          decoration: S.caixa(raio: 24),
-          child: InkWell(
-            borderRadius: BorderRadius.circular(24),
-            onTap: () => abrirDocumento(context, d),
-            onLongPress: () {
-              HapticFeedback.mediumImpact();
-              _opcoesDoc(context, d);
-            },
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(12, 12, 8, 12),
-              child: Row(children: [
-                _Miniatura(d: d),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text(d.titulo, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontFamily: 'Outfit', fontSize: 17, fontWeight: FontWeight.w600, color: S.ink, height: 1.25)),
-                    const SizedBox(height: 4),
-                    Row(children: [
-                      if (noCelular) ...[
-                        Tooltip(message: 'Já está neste celular: abre sem internet', child: Icon(Icons.offline_pin_rounded, size: 15, color: _verde)),
-                        const SizedBox(width: 5),
-                      ],
-                      Expanded(child: Text(sub, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontFamily: 'Outfit', fontSize: 13.5, color: S.muted))),
-                    ]),
-                  ]),
-                ),
-                const SizedBox(width: 6),
-                BotaoRedondo(iconData: Icons.more_horiz_rounded, tam: 42, tooltip: 'Opções', onTap: () => _opcoesDoc(context, d)),
+      padding: const EdgeInsets.only(bottom: 13),
+      child: Vidro(
+        raio: 24,
+        onTap: () => abrirDocumento(context, d),
+        onLongPress: () {
+          HapticFeedback.mediumImpact();
+          _opcoesDoc(context, d);
+        },
+        padding: const EdgeInsets.fromLTRB(12, 12, 12, 13),
+        child: Row(children: [
+          _Miniatura(d: d),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(d.titulo, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontFamily: 'Outfit', fontSize: 17, fontWeight: FontWeight.w600, color: S.ink, height: 1.25)),
+              const SizedBox(height: 4),
+              Row(children: [
+                if (noCelular) ...[
+                  Tooltip(message: 'Já está neste celular: abre sem internet', child: Icon(Icons.offline_pin_rounded, size: 15, color: _verde)),
+                  const SizedBox(width: 5),
+                ],
+                Expanded(child: Text(sub, style: TextStyle(fontFamily: 'Outfit', fontSize: 14, color: S.muted, height: 1.3))),
               ]),
-            ),
+            ]),
           ),
-        ),
+          const SizedBox(width: 8),
+          BotaoRedondo(iconData: Icons.more_horiz_rounded, tam: 40, tooltip: 'Opções', onTap: () => _opcoesDoc(context, d)),
+        ]),
       ),
     );
   }
@@ -564,14 +498,12 @@ class _Miniatura extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     const lado = 60.0;
-    Widget caixa(Widget filho, {bool foto = false}) => Container(
+    Widget caixa(Widget filho) => Container(
           width: lado,
           height: lado,
-          clipBehavior: Clip.antiAlias,
-          decoration: BoxDecoration(color: foto ? S.tile : _fundoVerde, borderRadius: BorderRadius.circular(17)),
-          foregroundDecoration: BoxDecoration(borderRadius: BorderRadius.circular(17), border: Border.all(color: _fioVerde, width: 1.4)),
-          alignment: Alignment.center,
-          child: filho,
+          decoration: botaoVidro(raio: 18, esp: 2.5, cor: _vidroVerde),
+          foregroundDecoration: BoxDecoration(borderRadius: BorderRadius.circular(18), border: Border.all(color: _fioVerde, width: 1.4)),
+          child: ClipRRect(borderRadius: BorderRadius.circular(18), child: Center(child: filho)),
         );
     if (d.pdf) {
       return caixa(Column(mainAxisSize: MainAxisSize.min, children: [
@@ -584,7 +516,7 @@ class _Miniatura extends StatelessWidget {
     if (!d.imagem) return icone;
     return FutureBuilder<Uint8List?>(
       future: PCloud.i.local(d),
-      builder: (_, s) => s.data == null ? icone : caixa(Image.memory(s.data!, width: lado, height: lado, fit: BoxFit.cover, cacheWidth: 180, gaplessPlayback: true), foto: true),
+      builder: (_, s) => s.data == null ? icone : caixa(Image.memory(s.data!, width: lado, height: lado, fit: BoxFit.cover, cacheWidth: 180, gaplessPlayback: true)),
     );
   }
 }
@@ -612,13 +544,14 @@ class _Topo extends StatelessWidget {
                         : ('No seu pCloud. $noCel de $n já estão neste celular para abrir sem internet.', true);
     final corPonto = ok ? _verde : (S.escuro ? const Color(0xFFF5B544) : const Color(0xFFB45309));
     return CartaoVidro(
-      raio: 28,
+      esp: 5,
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Row(children: [
           Container(
-            width: 54,
-            height: 54,
-            decoration: BoxDecoration(color: _fundoVerde, borderRadius: BorderRadius.circular(18), border: Border.all(color: _fioVerde, width: 1.4)),
+            width: 56,
+            height: 56,
+            decoration: botaoVidro(raio: 18, esp: 3, cor: _vidroVerde),
+            foregroundDecoration: BoxDecoration(borderRadius: BorderRadius.circular(18), border: Border.all(color: _fioVerde, width: 1.4)),
             alignment: Alignment.center,
             child: IconeSite(icoDocumentos, tam: 27, cor: _verde),
           ),
@@ -639,7 +572,7 @@ class _Topo extends StatelessWidget {
         Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Padding(
             padding: const EdgeInsets.only(top: 5),
-            child: Container(width: 8, height: 8, decoration: BoxDecoration(color: corPonto, shape: BoxShape.circle)),
+            child: PontoLuz(corPonto),
           ),
           const SizedBox(width: 9),
           Expanded(child: Text(txt, style: TextStyle(fontFamily: 'Outfit', fontSize: 14, color: S.ink2, height: 1.4))),
@@ -657,27 +590,25 @@ class _Topo extends StatelessWidget {
   }
 }
 
-/// Botão em pílula de vidro com borda verde (ação secundária do topo).
+/// Botão em pílula de vidro verde (ação secundária do topo).
 class _BotaoVerde extends StatelessWidget {
   final String texto, icone;
   final VoidCallback onTap;
   const _BotaoVerde({required this.texto, required this.icone, required this.onTap});
   @override
-  Widget build(BuildContext context) => Material(
-        type: MaterialType.transparency,
-        child: InkWell(
-          customBorder: const StadiumBorder(),
-          onTap: onTap,
-          child: Ink(
-            height: 52,
-            decoration: ShapeDecoration(color: _fundoVerde, shape: StadiumBorder(side: BorderSide(color: _fioVerde, width: 1.4))),
-            child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-              IconeSite(icone, tam: 19, cor: _verde),
-              const SizedBox(width: 9),
-              Flexible(child: FittedBox(fit: BoxFit.scaleDown, child: Text(texto, maxLines: 1, style: TextStyle(fontFamily: 'Outfit', fontSize: 16, fontWeight: FontWeight.w600, color: S.ink)))),
-            ]),
-          ),
-        ),
+  Widget build(BuildContext context) => Vidro(
+        tipo: TipoVidro.botao,
+        raio: 99,
+        esp: 3.5,
+        forca: .8,
+        cor: _vidroVerde,
+        altura: 52,
+        onTap: onTap,
+        child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+          IconeSite(icone, tam: 19, cor: _verde),
+          const SizedBox(width: 9),
+          Flexible(child: FittedBox(fit: BoxFit.scaleDown, child: Text(texto, maxLines: 1, style: TextStyle(fontFamily: 'Outfit', fontSize: 16, fontWeight: FontWeight.w600, color: S.ink)))),
+        ]),
       );
 }
 
@@ -689,11 +620,11 @@ class _Vazio extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(16, 20, 16, 20),
         child: Column(children: [
           Container(
-            width: 64,
-            height: 64,
-            decoration: BoxDecoration(color: _fundoVerde, shape: BoxShape.circle, border: Border.all(color: _fioVerde, width: 1.4)),
-            alignment: Alignment.center,
-            child: IconeSite(_icoPasta, tam: 28, cor: _verde, traco: 1.8),
+            width: 88,
+            height: 88,
+            padding: const EdgeInsets.fromLTRB(10, 9, 10, 11),
+            decoration: S.poco(raio: 44),
+            child: DecoratedBox(decoration: botaoVidro(esp: 3, cor: _vidroVerde), child: Center(child: IconeSite(_icoPasta, tam: 29, cor: _verde, traco: 1.8))),
           ),
           const SizedBox(height: 14),
           Text(texto, textAlign: TextAlign.center, style: TextStyle(fontSize: 14.5, color: S.muted, height: 1.5)),
@@ -708,44 +639,16 @@ class _Aviso extends StatelessWidget {
   const _Aviso(this.t, {this.acao, this.onAcao});
   @override
   Widget build(BuildContext context) => Container(
+        width: double.infinity,
         padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(color: S.tile, borderRadius: BorderRadius.circular(20), border: Border.all(color: S.bordaTile)),
+        decoration: S.poco(raio: 22, cor: G.alerta.withValues(alpha: .10)),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(t, style: TextStyle(fontSize: 13, color: S.ink2, height: 1.45)),
+          Text(t, style: TextStyle(fontSize: 14, color: S.ink2, height: 1.45)),
           if (acao != null) ...[
             const SizedBox(height: 10),
             BotaoSm(acao!, onTap: onAcao, primario: true, seta: false),
           ],
         ]),
-      );
-}
-
-/// Botão largo de ação principal (feito à mão para não esticar nem encolher).
-class _BotaoGrande extends StatelessWidget {
-  final String texto;
-  final String? icone;
-  final VoidCallback? onTap;
-  final bool carregando;
-  const _BotaoGrande({required this.texto, this.icone, this.onTap, this.carregando = false});
-  @override
-  Widget build(BuildContext context) => SizedBox(
-        height: 56,
-        child: Material(
-          color: onTap == null && !carregando ? S.line : S.cta,
-          shape: const StadiumBorder(),
-          child: InkWell(
-            customBorder: const StadiumBorder(),
-            onTap: onTap,
-            child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-              if (carregando)
-                SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: S.ctaInk))
-              else if (icone != null)
-                IconeSite(icone!, tam: 19, cor: S.ctaInk),
-              if (carregando || icone != null) const SizedBox(width: 10),
-              Text(texto, style: TextStyle(fontSize: 16.5, fontWeight: FontWeight.w600, color: S.ctaInk)),
-            ]),
-          ),
-        ),
       );
 }
 
@@ -759,23 +662,23 @@ Future<void> _adicionar(BuildContext context, int? pastaAtual, {String? como}) a
   como ??= await mostrarFolha<String>(
     context: context,
     useSafeArea: true,
-    fundo: S.surface,
-    forma: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(22))),
     builder: (c) => SafeArea(
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(8, 14, 8, 10),
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(14, 0, 14, 16),
+        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          const Padding(padding: EdgeInsets.fromLTRB(4, 0, 4, 14), child: TituloFolha('Adicionar documento')),
           if (!kIsWeb)
-            _Opcao(
-              ico: _icoScan,
-              t: 'Escanear documento',
+            OpcaoFolha(
+              icone: _icoScan,
+              titulo: 'Escanear documento',
+              selo: 'Melhor',
               sub: 'Corta as bordas e deixa a letra nítida. Junta frente e verso.',
               destaque: true,
               onTap: () => Navigator.pop(c, 'scan'),
             ),
-          if (!kIsWeb) _Opcao(ico: _icoCamera, t: 'Tirar foto', sub: 'Foto comum, na qualidade original', onTap: () => Navigator.pop(c, 'camera')),
-          _Opcao(ico: _icoFoto, t: 'Foto da galeria', sub: 'Uma imagem que já está no celular', onTap: () => Navigator.pop(c, 'galeria')),
-          _Opcao(ico: _icoArquivo, t: 'Arquivo PDF', sub: 'Ou outro arquivo salvo no celular', onTap: () => Navigator.pop(c, 'arquivo')),
+          if (!kIsWeb) OpcaoFolha(icone: _icoCamera, titulo: 'Tirar foto', sub: 'Foto comum, na qualidade original', onTap: () => Navigator.pop(c, 'camera')),
+          OpcaoFolha(icone: _icoFoto, titulo: 'Foto da galeria', sub: 'Uma imagem que já está no celular', onTap: () => Navigator.pop(c, 'galeria')),
+          OpcaoFolha(icone: _icoArquivo, titulo: 'Arquivo PDF', sub: 'Ou outro arquivo salvo no celular', onTap: () => Navigator.pop(c, 'arquivo')),
         ]),
       ),
     ),
@@ -841,55 +744,6 @@ Future<(Uint8List, String)?> _escanear() async {
   }
 }
 
-class _Opcao extends StatelessWidget {
-  final String ico, t, sub;
-  final VoidCallback onTap;
-  final bool destaque;
-  const _Opcao({required this.ico, required this.t, required this.sub, required this.onTap, this.destaque = false});
-  @override
-  Widget build(BuildContext context) => Padding(
-        padding: EdgeInsets.only(bottom: destaque ? 6 : 0),
-        child: Material(
-        type: MaterialType.transparency,
-        child: InkWell(
-        borderRadius: BorderRadius.circular(20),
-        onTap: onTap,
-        child: Ink(
-          decoration: destaque ? BoxDecoration(color: _fundoVerde, borderRadius: BorderRadius.circular(20), border: Border.all(color: _fioVerde, width: 1.4)) : null,
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-          child: Row(children: [
-            Container(
-              width: 46,
-              height: 46,
-              decoration: BoxDecoration(color: destaque ? _verde.withValues(alpha: .16) : S.tile, borderRadius: BorderRadius.circular(14), border: Border.all(color: destaque ? _fioVerde : S.bordaTile)),
-              alignment: Alignment.center,
-              child: IconeSite(ico, tam: 21, cor: _verde),
-            ),
-            const SizedBox(width: 14),
-            Expanded(
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Row(children: [
-                  Flexible(child: Text(t, style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700, color: S.ink))),
-                  if (destaque) ...[
-                    const SizedBox(width: 8),
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                      decoration: BoxDecoration(color: _verde, borderRadius: BorderRadius.circular(99)),
-                      child: Text('Melhor', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: S.escuro ? const Color(0xFF131416) : Colors.white)),
-                    ),
-                  ],
-                ]),
-                const SizedBox(height: 1),
-                Text(sub, style: TextStyle(fontSize: 13, color: S.muted, height: 1.35)),
-              ]),
-            ),
-          ]),
-        ),
-        ),
-        ),
-      );
-}
-
 class _FolhaSalvar extends StatefulWidget {
   final Uint8List bytes;
   final String ext, sugestao;
@@ -942,22 +796,19 @@ class _FolhaSalvarState extends State<_FolhaSalvar> {
   Widget build(BuildContext context) {
     final pastas = PCloud.i.pastas;
     return CorpoFolha([
-      const SizedBox(height: 18),
       const TituloFolha('Guardar documento'),
       const SizedBox(height: 14),
       if (imagem)
-        ClipRRect(
-          borderRadius: BorderRadius.circular(14),
-          child: Container(
-            height: 170,
-            color: S.surface2,
-            child: Image.memory(widget.bytes, fit: BoxFit.contain, errorBuilder: (_, __, ___) => const SizedBox()),
-          ),
+        Container(
+          height: 180,
+          padding: const EdgeInsets.all(8),
+          decoration: S.poco(raio: 22),
+          child: ClipRRect(borderRadius: BorderRadius.circular(15), child: Image.memory(widget.bytes, fit: BoxFit.contain, errorBuilder: (_, __, ___) => const SizedBox())),
         )
       else
         Container(
           padding: const EdgeInsets.all(14),
-          decoration: BoxDecoration(color: S.surface2, borderRadius: BorderRadius.circular(14), border: Border.all(color: S.line)),
+          decoration: S.poco(raio: 20),
           child: Row(children: [
             Text(widget.ext.toUpperCase(), style: TextStyle(fontWeight: FontWeight.w800, color: S.neg)),
             const SizedBox(width: 12),
@@ -975,13 +826,13 @@ class _FolhaSalvarState extends State<_FolhaSalvar> {
       const Rotulo('Pasta'),
       Wrap(spacing: 8, runSpacing: 8, children: [
         for (final p in pastas)
-          ChoiceChip(
+          ChipVidro(
             label: Text(p.nome),
             selected: pasta?.id == p.id,
             onSelected: (_) => setState(() => pasta = p),
           ),
-        ActionChip(
-          avatar: Icon(Icons.add_rounded, size: 18, color: G.texto2),
+        ChipVidro(
+          avatar: const Icon(Icons.add_rounded),
           label: const Text('Nova pasta'),
           onPressed: () async {
             final p = await _pedirNomePasta(context);
@@ -994,7 +845,7 @@ class _FolhaSalvarState extends State<_FolhaSalvar> {
         Text(erro!, style: TextStyle(color: G.neg, fontWeight: FontWeight.w600, fontSize: 13.5, height: 1.4)),
       ],
       const SizedBox(height: 22),
-      _BotaoGrande(texto: indo ? 'Enviando…' : 'Guardar', carregando: indo, onTap: indo ? null : _salvar),
+      BotaoPilula(indo ? 'Enviando…' : 'Guardar', carregando: indo, onTap: indo ? null : _salvar),
     ]);
   }
 }
@@ -1003,7 +854,7 @@ Future<PastaNuvem?> _pedirNomePasta(BuildContext context) async {
   final c = TextEditingController();
   final nome = await showDialog<String>(
     context: context,
-    builder: (d) => AlertDialog(
+    builder: (d) => JanelaVidro(
       title: const Text('Nova pasta'),
       content: TextField(
         controller: c,
@@ -1014,7 +865,7 @@ Future<PastaNuvem?> _pedirNomePasta(BuildContext context) async {
       ),
       actions: [
         TextButton(onPressed: () => Navigator.pop(d), child: const Text('Cancelar')),
-        FilledButton(onPressed: () => Navigator.pop(d, c.text), child: const Text('Criar')),
+        FilledButton(clipBehavior: Clip.none, onPressed: () => Navigator.pop(d, c.text), child: const Text('Criar')),
       ],
     ),
   );
@@ -1038,20 +889,15 @@ Future<void> _opcoesDoc(BuildContext context, DocNuvem d, {bool fecharAoExcluir 
   final v = await mostrarFolha<String>(
     context: context,
     useSafeArea: true,
-    fundo: S.surface,
-    forma: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(22))),
     builder: (c) => SafeArea(
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(8, 16, 8, 10),
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(14, 0, 14, 16),
         child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(14, 0, 14, 8),
-            child: Text(d.titulo, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontFamily: S.fonteNum, fontSize: 18, fontWeight: FontWeight.w700, color: S.ink)),
-          ),
-          if (!kIsWeb) ListTile(leading: IconeSite(_icoCompart, tam: 20, cor: S.ink), title: const Text('Compartilhar'), onTap: () => Navigator.pop(c, 'comp')),
-          ListTile(leading: Icon(Icons.edit_outlined, color: S.ink), title: const Text('Renomear'), onTap: () => Navigator.pop(c, 'ren')),
-          ListTile(leading: IconeSite(_icoPasta, tam: 20, cor: S.ink), title: const Text('Mudar de pasta'), onTap: () => Navigator.pop(c, 'mov')),
-          ListTile(leading: Icon(Icons.delete_outline_rounded, color: S.neg), title: Text('Excluir', style: TextStyle(color: S.neg)), onTap: () => Navigator.pop(c, 'exc')),
+          Padding(padding: const EdgeInsets.fromLTRB(4, 0, 4, 12), child: TituloFolha(d.titulo)),
+          if (!kIsWeb) OpcaoFolha(icone: _icoCompart, titulo: 'Compartilhar', onTap: () => Navigator.pop(c, 'comp')),
+          OpcaoFolha(iconData: Icons.edit_outlined, titulo: 'Renomear', onTap: () => Navigator.pop(c, 'ren')),
+          OpcaoFolha(icone: _icoPasta, titulo: 'Mudar de pasta', onTap: () => Navigator.pop(c, 'mov')),
+          OpcaoFolha(icone: Ico.lixo, titulo: 'Excluir', cor: S.neg, onTap: () => Navigator.pop(c, 'exc')),
         ]),
       ),
     ),
@@ -1069,12 +915,12 @@ Future<void> _opcoesDoc(BuildContext context, DocNuvem d, {bool fecharAoExcluir 
         final ctl = TextEditingController(text: d.titulo);
         final novo = await showDialog<String>(
           context: context,
-          builder: (x) => AlertDialog(
+          builder: (x) => JanelaVidro(
             title: const Text('Renomear'),
             content: TextField(controller: ctl, autofocus: true, textCapitalization: TextCapitalization.sentences, onSubmitted: (s) => Navigator.pop(x, s)),
             actions: [
               TextButton(onPressed: () => Navigator.pop(x), child: const Text('Cancelar')),
-              FilledButton(onPressed: () => Navigator.pop(x, ctl.text), child: const Text('Salvar')),
+              FilledButton(clipBehavior: Clip.none, onPressed: () => Navigator.pop(x, ctl.text), child: const Text('Salvar')),
             ],
           ),
         );
@@ -1085,24 +931,15 @@ Future<void> _opcoesDoc(BuildContext context, DocNuvem d, {bool fecharAoExcluir 
         final p = await mostrarFolha<PastaNuvem>(
           context: context,
           useSafeArea: true,
-          fundo: S.surface,
-          forma: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(22))),
+          isScrollControlled: true,
           builder: (c) => SafeArea(
-            child: ListView(shrinkWrap: true, padding: const EdgeInsets.fromLTRB(8, 16, 8, 10), children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(14, 0, 14, 8),
-                child: Text('Mudar “${d.titulo}” para', style: TextStyle(fontFamily: S.fonteNum, fontSize: 18, fontWeight: FontWeight.w700, color: S.ink)),
-              ),
+            child: ListView(shrinkWrap: true, padding: const EdgeInsets.fromLTRB(14, 0, 14, 16), children: [
+              Padding(padding: const EdgeInsets.fromLTRB(4, 0, 4, 12), child: TituloFolha('Mudar “${d.titulo}” para')),
               for (final x in PCloud.i.pastas)
-                ListTile(
-                  leading: IconeSite(_icoPasta, tam: 20, cor: S.accent),
-                  title: Text(x.nome),
-                  trailing: x.nome == d.pastaNome ? IconeSite(Ico.certo, tam: 18, cor: S.accent) : null,
-                  onTap: () => Navigator.pop(c, x),
-                ),
-              ListTile(
-                leading: Icon(Icons.add_rounded, color: S.ink),
-                title: const Text('Nova pasta'),
+                OpcaoFolha(icone: _icoPasta, titulo: x.nome, fim: x.nome == d.pastaNome ? IconeSite(Ico.certo, tam: 19, cor: S.accent) : null, onTap: () => Navigator.pop(c, x)),
+              OpcaoFolha(
+                icone: Ico.mais,
+                titulo: 'Nova pasta',
                 onTap: () async {
                   final nova = await _pedirNomePasta(c);
                   if (nova != null && c.mounted) Navigator.pop(c, nova);
@@ -1155,7 +992,6 @@ class TelaVerDocumento extends StatefulWidget {
 
 /// Fundo escuro do visualizador (o documento é o destaque).
 const _fundoVer = Color(0xFF111214);
-const _barraVer = Color(0xE6111214);
 
 class _TelaVerDocumentoState extends State<TelaVerDocumento> {
   Future<Uint8List>? conteudo;
@@ -1295,7 +1131,7 @@ class _TelaVerDocumentoState extends State<TelaVerDocumento> {
                   ? Column(children: [topo, Expanded(child: corpo), base])
                   : Stack(children: [
                       Positioned.fill(child: corpo),
-                      Positioned(top: 0, left: 0, right: 0, child: _Some(visivel: barras, child: topo)),
+                      Positioned(top: 0, left: 0, right: 0, child: _Some(visivel: barras, deCima: true, child: topo)),
                       Positioned(bottom: 0, left: 0, right: 0, child: _Some(visivel: barras, child: base)),
                     ]),
             ),
@@ -1304,42 +1140,58 @@ class _TelaVerDocumentoState extends State<TelaVerDocumento> {
       );
 }
 
+/// Barra que sai da tela deslizando (um toque na foto esconde e mostra).
 class _Some extends StatelessWidget {
-  final bool visivel;
+  final bool visivel, deCima;
   final Widget child;
-  const _Some({required this.visivel, required this.child});
+  const _Some({required this.visivel, required this.child, this.deCima = false});
   @override
   Widget build(BuildContext context) => IgnorePointer(
         ignoring: !visivel,
-        child: AnimatedOpacity(opacity: visivel ? 1 : 0, duration: const Duration(milliseconds: 180), child: child),
+        child: AnimatedSlide(
+          offset: visivel ? Offset.zero : Offset(0, deCima ? -1.2 : 1.3),
+          duration: Duration(milliseconds: semAnimacao(context) ? 0 : 280),
+          curve: visivel ? Curves.easeOutCubic : Curves.easeInCubic,
+          child: child,
+        ),
       );
+}
+
+/// Barras do visualizador: vidro escuro flutuando sobre o documento.
+class _VidroVer extends StatelessWidget {
+  final Widget child;
+  const _VidroVer({required this.child});
+  @override
+  Widget build(BuildContext context) => VidroFlutuante(escuro: true, raio: 27, esp: 3.5, alfa: .60, desfoque: 20, child: Material(type: MaterialType.transparency, child: child));
 }
 
 class _BarraTopoVer extends StatelessWidget {
   final String titulo, info;
   const _BarraTopoVer({required this.titulo, required this.info});
   @override
-  Widget build(BuildContext context) => Container(
-        color: _barraVer,
-        child: SafeArea(
-          bottom: false,
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(4, 6, 16, 10),
-            child: Row(children: [
-              IconButton(
-                tooltip: 'Voltar',
-                onPressed: () => Navigator.of(context).maybePop(),
-                icon: const Icon(Icons.arrow_back_rounded, color: Colors.white),
-              ),
-              const SizedBox(width: 4),
-              Expanded(
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-                  Text(titulo, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.w700)),
-                  const SizedBox(height: 2),
-                  Text(info, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white60, fontSize: 12.5)),
-                ]),
-              ),
-            ]),
+  Widget build(BuildContext context) => SafeArea(
+        bottom: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
+          child: _VidroVer(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(5, 5, 18, 6),
+              child: Row(children: [
+                IconButton(
+                  tooltip: 'Voltar',
+                  onPressed: () => Navigator.of(context).maybePop(),
+                  icon: const IconeSite(Ico.esq, tam: 22, cor: Colors.white, traco: 2.1),
+                ),
+                const SizedBox(width: 3),
+                Expanded(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+                    Text(titulo, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.w600)),
+                    const SizedBox(height: 1),
+                    Text(info, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white70, fontSize: 13)),
+                  ]),
+                ),
+              ]),
+            ),
           ),
         ),
       );
@@ -1349,14 +1201,11 @@ class _BarraBaseVer extends StatelessWidget {
   final List<Widget> children;
   const _BarraBaseVer({required this.children});
   @override
-  Widget build(BuildContext context) => Container(
-        color: _barraVer,
-        child: SafeArea(
-          top: false,
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(8, 8, 8, 8),
-            child: Row(children: [for (final c in children) Expanded(child: c)]),
-          ),
+  Widget build(BuildContext context) => SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(12, 10, 12, 14),
+          child: _VidroVer(child: Padding(padding: const EdgeInsets.fromLTRB(8, 5, 8, 6), child: Row(children: [for (final c in children) Expanded(child: c)]))),
         ),
       );
 }
@@ -1369,14 +1218,14 @@ class _AcaoVer extends StatelessWidget {
   const _AcaoVer({this.ico, this.icone, required this.t, required this.onTap});
   @override
   Widget build(BuildContext context) => InkWell(
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(22),
         onTap: onTap,
         child: Padding(
           padding: const EdgeInsets.symmetric(vertical: 8),
           child: Column(mainAxisSize: MainAxisSize.min, children: [
             ico != null ? IconeSite(ico!, tam: 22, cor: Colors.white) : Icon(icone, size: 24, color: Colors.white),
-            const SizedBox(height: 5),
-            Text(t, maxLines: 1, style: const TextStyle(color: Colors.white, fontSize: 12.5, fontWeight: FontWeight.w600)),
+            const SizedBox(height: 4),
+            Text(t, maxLines: 1, style: const TextStyle(color: Colors.white, fontSize: 12.5, fontWeight: FontWeight.w500)),
           ]),
         ),
       );
@@ -1408,8 +1257,9 @@ class _Falha extends StatelessWidget {
             if (onTentar != null) ...[
               const SizedBox(height: 18),
               OutlinedButton(
+                clipBehavior: Clip.none,
                 onPressed: onTentar,
-                style: OutlinedButton.styleFrom(foregroundColor: Colors.white, side: const BorderSide(color: Colors.white38), minimumSize: const Size(0, 44)),
+                style: botaoCor(const Color(0xFF2B2E33)),
                 child: const Text('Tentar de novo'),
               ),
             ],

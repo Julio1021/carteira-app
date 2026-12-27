@@ -8,6 +8,8 @@ import '../widgets/comum.dart';
 import '../widgets/formulario.dart';
 import '../widgets/site.dart';
 import '../widgets/minimal.dart';
+import '../widgets/pecas.dart';
+import '../widgets/vidro.dart';
 import '../dados/conferir.dart';
 import 'conferir.dart';
 import 'documentos.dart';
@@ -22,7 +24,6 @@ Future<void> abrirMenuSite(BuildContext context, String ym) => mostrarFolha(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
-      fundo: S.bg,
       builder: (c) => DraggableScrollableSheet(
         expand: false,
         initialChildSize: .82,
@@ -50,36 +51,26 @@ class _MenuState extends State<_Menu> {
       Navigator.of(context).push(MaterialPageRoute(builder: (_) => t));
     }
 
-    // um cartão com várias linhas e divisórias (como o "Seus bônus")
+    // uma placa com várias linhas e um risco entre elas
     Widget grupo(List<Widget> linhas) => Padding(
-          padding: const EdgeInsets.only(bottom: 14),
-          child: Container(
-            clipBehavior: Clip.antiAlias,
-            decoration: S.caixa(raio: 26),
-            child: Material(
-              type: MaterialType.transparency,
-              child: Column(children: [
-                for (var i = 0; i < linhas.length; i++) ...[
-                  if (i > 0) Padding(padding: const EdgeInsets.only(left: 78, right: 16), child: Divider(height: 1, color: S.line)),
-                  linhas[i],
-                ],
-              ]),
-            ),
+          padding: const EdgeInsets.only(bottom: 16),
+          child: Vidro(
+            raio: 26,
+            recortar: true,
+            child: Column(children: [
+              for (var i = 0; i < linhas.length; i++) ...[
+                if (i > 0) const Sulco(antes: 78, depois: 16),
+                linhas[i],
+              ],
+            ]),
           ),
         );
-    Widget icone(String d) => Container(
-          width: 46,
-          height: 46,
-          decoration: BoxDecoration(color: S.escuro ? const Color(0xFF17181A) : S.tile, borderRadius: BorderRadius.circular(14), border: Border.all(color: S.bordaTile)),
-          alignment: Alignment.center,
-          child: IconeSite(d, tam: 21, cor: S.accent, traco: 2),
-        );
-    Widget link(String d, String t, String sub, VoidCallback onTap) => InkWell(
+    Widget linha(String d, String t, String sub, VoidCallback onTap, Widget fim) => InkWell(
           onTap: onTap,
           child: Padding(
             padding: const EdgeInsets.fromLTRB(16, 13, 14, 13),
             child: Row(children: [
-              icone(d),
+              IconePoco(d),
               const SizedBox(width: 16),
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -89,10 +80,11 @@ class _MenuState extends State<_Menu> {
                 ]),
               ),
               const SizedBox(width: 8),
-              IconeSite(Ico.dir, tam: 18, cor: S.muted),
+              fim,
             ]),
           ),
         );
+    Widget link(String d, String t, String sub, VoidCallback onTap) => linha(d, t, sub, onTap, IconeSite(Ico.dir, tam: 18, cor: S.muted));
     return ListView(
       controller: sc,
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 34),
@@ -104,29 +96,15 @@ class _MenuState extends State<_Menu> {
         grupo([
           ValueListenableBuilder<bool>(
             valueListenable: privacidade,
-            builder: (_, o, __) => InkWell(
-              onTap: () {
+            builder: (_, o, __) => linha(
+              o ? Ico.olhoFechado : Ico.olho,
+              'Esconder valores',
+              o ? 'Os valores aparecem como •••' : 'Para usar o app em público',
+              () {
                 HapticFeedback.selectionClick();
                 definirPrivacidade(!o);
               },
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(16, 13, 14, 13),
-                child: Row(children: [
-                  icone(o ? Ico.olhoFechado : Ico.olho),
-                  const SizedBox(width: 16),
-                  Expanded(
-                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text('Esconder valores', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600, color: S.ink, height: 1.3)),
-                      const SizedBox(height: 2),
-                      Text(o ? 'Os valores aparecem como •••' : 'Para usar o app em público', style: TextStyle(fontSize: 14.5, color: S.muted, height: 1.35)),
-                    ]),
-                  ),
-                  Switch(value: o, onChanged: (v) {
-                    HapticFeedback.selectionClick();
-                    definirPrivacidade(v);
-                  }),
-                ]),
-              ),
+              Chave(value: o, onChanged: definirPrivacidade),
             ),
           ),
         ]),

@@ -22,13 +22,13 @@ class Pendencia {
 }
 
 const gruposConferir = <String, String>{
-  'transf': 'Dinheiro que chegou de outra conta sua',
-  'receber': 'Recebimentos que ainda não apareceram',
+  'transf': 'Veio de outra conta sua',
+  'receber': 'Ainda não apareceu',
   'conta': 'Contas atrasadas',
   'semcat': 'Gastos sem categoria',
-  'invsem': 'Aplicações do Extrato sem investimento',
+  'invsem': 'Aplicações para ligar',
   'confap': 'Aportes que não batem',
-  'rend': 'Rendimentos estranhos nos investimentos',
+  'rend': 'Rendimentos fora do normal',
   'fixos': 'Gastos fixos do mês passado',
   'aviso': 'Avisos do mês',
 };
@@ -136,4 +136,24 @@ Future<void> ignorarPendencia(Repo repo, Pendencia p) async {
     default:
       await repo.guardarLista('conf.ocultos', [...repo.lista('conf.ocultos'), p.k].reversed.take(400).toList());
   }
+}
+
+/// As pendências numa linha por assunto ("15 valores chegaram de outra conta
+/// sua"), para o cartão do Início não repetir a mesma frase várias vezes.
+List<String> resumoPendencias(List<Pendencia> ps) {
+  final n = <String, List<Pendencia>>{};
+  for (final p in ps) {
+    (n[p.tipo] ??= []).add(p);
+  }
+  return [
+    for (final e in n.entries)
+      switch (e.key) {
+        'transf' => e.value.length == 1 ? '1 valor chegou de outra conta sua' : '${e.value.length} valores chegaram de outra conta sua',
+        'receber' => e.value.length == 1 ? e.value.first.titulo : '${e.value.length} recebimentos ainda não apareceram',
+        'conta' => e.value.length == 1 ? '${e.value.first.titulo}: conta atrasada' : '${e.value.length} contas atrasadas',
+        'semcat' => e.value.length == 1 ? '1 gasto sem categoria' : '${e.value.length} gastos sem categoria',
+        'rend' => e.value.length == 1 ? '1 rendimento fora do normal' : '${e.value.length} rendimentos fora do normal',
+        _ => e.value.first.titulo,
+      },
+  ];
 }

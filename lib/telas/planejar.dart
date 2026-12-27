@@ -18,6 +18,8 @@ import '../widgets/site.dart';
 import 'emprestimos.dart';
 import 'classificar.dart';
 import 'objetivos.dart';
+import '../widgets/pecas.dart';
+import '../widgets/vidro.dart';
 
 class TelaPlanejar extends StatelessWidget {
   final VoidCallback irLimites;
@@ -43,7 +45,7 @@ class TelaPlanejar extends StatelessWidget {
         sub: ccs.isEmpty ? 'Cadastre seus cartões e acompanhe as faturas' : '${ccs.length} ${ccs.length == 1 ? 'cartão' : 'cartões'} · faturas e parcelas',
         onTap: () => ir(const TelaCartoes()),
       ),
-      const SizedBox(height: 10),
+      const SizedBox(height: 14),
       LinkSite(
         icone: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>',
         titulo: 'Meta de sobra do mês',
@@ -51,14 +53,14 @@ class TelaPlanejar extends StatelessWidget {
         progresso: meta > 0 ? r.sobra / meta : null,
         onTap: () => _editarMeta(context, meta),
       ),
-      const SizedBox(height: 10),
+      const SizedBox(height: 14),
       LinkSite(
         icone: Ico.ajustes,
         titulo: 'Limites de gastos',
         sub: r.limiteTotal > 0 ? '${brl(r.gastoComLimite)} de ${brl(r.limiteTotal)} em ${mesLongo(r.ym).toLowerCase()}' : 'Um teto para o mês e, se quiser, por categoria',
         onTap: irLimites,
       ),
-      const SizedBox(height: 10),
+      const SizedBox(height: 14),
       LinkSite(
         icone: '<path d="M7 12l3 3 7-7"/><circle cx="12" cy="12" r="9"/>',
         titulo: 'Dinheiro emprestado',
@@ -78,12 +80,11 @@ class TelaPlanejar extends StatelessWidget {
         context: context,
         isScrollControlled: true,
         useSafeArea: true,
-        fundo: S.bg,
         builder: (c) => DraggableScrollableSheet(
           expand: false,
           initialChildSize: .75,
           maxChildSize: .95,
-          builder: (c, sc) => ListView(controller: sc, padding: const EdgeInsets.fromLTRB(12, 0, 12, 30), children: const [CartaoRecebimentos()]),
+          builder: (c, sc) => ListView(controller: sc, padding: const EdgeInsets.fromLTRB(16, 4, 16, 34), children: const [CartaoRecebimentos()]),
         ),
       );
 
@@ -91,7 +92,7 @@ class TelaPlanejar extends StatelessWidget {
     final c = TextEditingController(text: atual > 0 ? valorCampo(atual) : '');
     final v = await showDialog<double>(
       context: context,
-      builder: (d) => AlertDialog(
+      builder: (d) => JanelaVidro(
         title: const Text('Quanto você quer que sobre por mês?'),
         content: Column(mainAxisSize: MainAxisSize.min, children: [
           Text('Quando o que entrou menos o que saiu chegar nesse valor, o app mostra que você bateu a meta.', style: TextStyle(color: G.texto2)),
@@ -101,7 +102,7 @@ class TelaPlanejar extends StatelessWidget {
         actions: [
           if (atual > 0) TextButton(onPressed: () => Navigator.pop(d, 0.0), child: Text('Tirar meta', style: TextStyle(color: G.neg))),
           TextButton(onPressed: () => Navigator.pop(d), child: const Text('Cancelar')),
-          FilledButton(onPressed: () => Navigator.pop(d, lerValor(c.text) ?? 0), child: const Text('Salvar')),
+          FilledButton(clipBehavior: Clip.none, onPressed: () => Navigator.pop(d, lerValor(c.text) ?? 0), child: const Text('Salvar')),
         ],
       ),
     );
@@ -155,12 +156,12 @@ class CartaoRecebimentos extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.only(bottom: 4),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('Cadastre o que você recebe para o app avisar quando cair e marcar como recebido.', style: TextStyle(color: G.apagado, fontSize: 12.5)),
-              const SizedBox(height: 10),
-              Wrap(spacing: 8, runSpacing: 8, children: [
+              Text('Cadastre o que você recebe para o app avisar quando cair e marcar como recebido.', style: TextStyle(color: G.apagado, fontSize: 14.5, height: 1.4)),
+              const SizedBox(height: 14),
+              Wrap(spacing: 8, runSpacing: 10, children: [
                 for (final p in presetsRenda.take(3))
-                  ActionChip(
-                    avatar: Icon(p.icone, size: 16, color: G.lavanda),
+                  ChipVidro(
+                    avatar: Icon(p.icone),
                     label: Text(p.nome),
                     onPressed: () => abrirFolha(context, FormRenda(preset: p)),
                   ),
@@ -168,8 +169,11 @@ class CartaoRecebimentos extends StatelessWidget {
             ]),
           )
         else ...[
-          if (ateLa != null) ...[Dica(ateLa, icone: Icons.calendar_today_rounded, cor: G.lavanda), const SizedBox(height: 6)],
-          for (final i in linhas) _LinhaReceb(i: i, destaque: identical(i, prox)),
+          if (ateLa != null) ...[Dica(ateLa, icone: Icons.calendar_today_rounded, cor: G.lavanda), const SizedBox(height: 10)],
+          for (final (k, i) in linhas.indexed) ...[
+            if (k > 0 && !identical(i, prox) && !identical(linhas[k - 1], prox)) const Sulco(antes: 58),
+            _LinhaReceb(i: i, destaque: identical(i, prox)),
+          ],
         ],
       ]),
     );
@@ -264,7 +268,7 @@ class _FolhaReceberState extends State<_FolhaReceber> {
       TituloFolha(rec == null ? 'Recebi: ${r.nome}' : 'Recebimento: ${r.nome}'),
       const SizedBox(height: 4),
       if (rec == null)
-        Text(r.variavel ? 'O valor varia: confira o que entrou de fato.' : 'Confira o valor e o dia; vira uma entrada no extrato.', style: TextStyle(color: G.apagado, fontSize: 12.5))
+        Text(r.variavel ? 'O valor varia: confira o que entrou de fato.' : 'Confira o valor e o dia; vira uma entrada no extrato.', style: TextStyle(color: G.apagado, fontSize: 14.5, height: 1.4))
       else
         _Info(
           icone: Icons.check_circle_rounded,
@@ -277,12 +281,14 @@ class _FolhaReceberState extends State<_FolhaReceber> {
       CampoData(data: data, onMudar: (x) => setState(() => data = x)),
       const SizedBox(height: 18),
       FilledButton.icon(
+        clipBehavior: Clip.none,
         icon: const Icon(Icons.check_rounded),
         onPressed: _salvar,
         label: Text(rec == null ? 'Confirmar recebimento' : 'Salvar correção'),
       ),
       const SizedBox(height: 10),
       OutlinedButton.icon(
+        clipBehavior: Clip.none,
         icon: const Icon(Icons.call_split_rounded),
         onPressed: _junto,
         label: const Text('Veio junto com outro valor'),
@@ -308,35 +314,29 @@ class _EscolherDeposito extends StatelessWidget {
           deps.isEmpty
               ? 'Não achei nenhuma entrada perto dessa data. Importe o extrato do banco primeiro; o depósito vai aparecer aqui.'
               : 'Escolha o depósito; depois você diz quanto era do ${r.nome} e o que era o resto.',
-          style: TextStyle(color: G.apagado, fontSize: 12.5),
+          style: TextStyle(color: G.apagado, fontSize: 14.5, height: 1.4),
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: 16),
         for (final e in deps)
           Padding(
-            padding: const EdgeInsets.only(bottom: 6),
-            child: Material(
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14), side: BorderSide(color: G.borda)),
-              color: Colors.transparent,
-              child: InkWell(
-                borderRadius: BorderRadius.circular(14),
-                onTap: () => Navigator.pop(context, e),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
-                  child: Row(children: [
-                    IconeCategoria(catEntrada(e.cat), tam: 34),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        Text(e.entreContas ? 'Transferência de outra conta sua' : e.desc, style: TextStyle(fontWeight: FontWeight.w600, color: G.texto, height: 1.3)),
-                        const SizedBox(height: 2),
-                        Text('${dataCurta(e.data)} · ${catEntrada(e.cat).nome}', style: TextStyle(fontSize: 12, color: G.apagado)),
-                      ]),
-                    ),
-                    const SizedBox(width: 10),
-                    Text(brl(e.valor), style: TextStyle(fontWeight: FontWeight.w700, color: G.texto)),
+            padding: const EdgeInsets.only(bottom: 12),
+            child: Vidro(
+              raio: 22,
+              onTap: () => Navigator.pop(context, e),
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+              child: Row(children: [
+                IconeCatSite(catEntrada(e.cat), entrada: true, tam: 40),
+                const SizedBox(width: 13),
+                Expanded(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text(e.entreContas ? 'Transferência de outra conta sua' : e.desc, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w500, color: G.texto, height: 1.3)),
+                    const SizedBox(height: 2),
+                    Text('${dataCurta(e.data)} · ${catEntrada(e.cat).nome}', style: TextStyle(fontSize: 13.5, color: G.apagado)),
                   ]),
                 ),
-              ),
+                const SizedBox(width: 10),
+                Text(brl(e.valor), style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: G.texto)),
+              ]),
             ),
           ),
       ]);
@@ -348,13 +348,13 @@ class _Info extends StatelessWidget {
   const _Info({required this.icone, required this.texto});
   @override
   Widget build(BuildContext context) => Container(
-        margin: const EdgeInsets.only(top: 6),
-        padding: const EdgeInsets.all(12),
-        decoration: BoxDecoration(color: G.lavandaFundo, borderRadius: BorderRadius.circular(14)),
+        margin: const EdgeInsets.only(top: 8),
+        padding: const EdgeInsets.all(14),
+        decoration: S.poco(raio: 20, cor: G.lavanda.withValues(alpha: .08)),
         child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Icon(icone, size: 18, color: G.lavandaIcone),
+          Icon(icone, size: 19, color: G.lavandaIcone),
           const SizedBox(width: 10),
-          Expanded(child: Text(texto, style: TextStyle(fontSize: 13, color: G.texto2, height: 1.4))),
+          Expanded(child: Text(texto, style: TextStyle(fontSize: 14, color: G.texto2, height: 1.4))),
         ]),
       );
 }
@@ -393,56 +393,34 @@ class _LinhaReceb extends StatelessWidget {
     final pode = r != null && st != null && st.rec == null && st.dias <= 0;
     final ajustar = r != null && st != null && st.rec != null;
     final d = i.data;
-    return Material(
-      color: destaque ? G.lavandaFundo : Colors.transparent,
-      borderRadius: BorderRadius.circular(16),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(16),
-        onTap: r == null ? null : () => abrirFolha(context, FormRenda(r: r)),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
-          child: Row(children: [
-            SizedBox(
-              width: 42,
-              child: Column(children: [
-                Text(d == null ? '—' : d.substring(8, 10), style: TextStyle(fontWeight: FontWeight.w700, fontSize: 17, height: 1.1, color: i.recebido ? G.apagado : G.texto)),
-                if (d != null)
-                  Text(mesesLongos[int.parse(d.substring(5, 7)) - 1].substring(0, 3).toUpperCase(),
-                      style: TextStyle(fontSize: 11, letterSpacing: .6, fontWeight: FontWeight.w700, color: G.apagado)),
-              ]),
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(i.nome, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w600)),
-                const SizedBox(height: 1),
-                Text(linha, style: TextStyle(color: cor, fontSize: 12.5)),
-              ]),
-            ),
-            const SizedBox(width: 8),
-            Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-              Text(brl(i.valor), style: TextStyle(fontWeight: FontWeight.w700, color: i.recebido ? G.apagado : G.texto)),
-              if (pode)
-                GestureDetector(
-                  onTap: () => confirmarRecebido(context, r!, st!.data, i.valor),
-                  child: Padding(
-                    padding: const EdgeInsets.only(top: 3),
-                    child: Text('Marcar recebido', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: G.lavanda)),
-                  ),
-                ),
-              if (ajustar)
-                GestureDetector(
-                  onTap: () => confirmarRecebido(context, r!, st!.data, i.valor, rec: st.rec),
-                  child: Padding(
-                    padding: const EdgeInsets.only(top: 3),
-                    child: Text(st!.rec!.d['div'] != null ? 'Dividido · ver' : 'Corrigir', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: G.lavanda)),
-                  ),
-                ),
-            ]),
-          ]),
-        ),
+    Widget acao(String t, VoidCallback f) => Padding(padding: const EdgeInsets.only(top: 8), child: BotaoSm(t, seta: false, onTap: f));
+    final linhaVidro = Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      SizedBox(
+        width: 44,
+        child: Column(children: [
+          Text(d == null ? '—' : d.substring(8, 10), style: TextStyle(fontWeight: FontWeight.w600, fontSize: 19, height: 1.1, color: i.recebido ? G.apagado : G.texto)),
+          if (d != null) Text(mesesLongos[int.parse(d.substring(5, 7)) - 1].substring(0, 3).toLowerCase(), style: TextStyle(fontSize: 13, color: G.apagado)),
+        ]),
       ),
-    );
+      const SizedBox(width: 14),
+      Expanded(
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Expanded(child: Text(i.nome, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600, height: 1.3))),
+            const SizedBox(width: 10),
+            Text(brl(i.valor), style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, height: 1.3, color: i.recebido ? G.apagado : G.texto)),
+          ]),
+          const SizedBox(height: 2),
+          Text(linha, style: TextStyle(color: cor, fontSize: 14, height: 1.35)),
+          if (pode) acao('Marcar recebido', () => confirmarRecebido(context, r!, st!.data, i.valor)),
+          if (ajustar) acao(st!.rec!.d['div'] != null ? 'Dividido · ver' : 'Corrigir', () => confirmarRecebido(context, r!, st.data, i.valor, rec: st.rec)),
+        ]),
+      ),
+    ]);
+    // o próximo a cair fica num rebaixo verde
+    final toque = r == null ? null : () => abrirFolha(context, FormRenda(r: r));
+    if (destaque) return Vidro(tipo: TipoVidro.poco, raio: 20, cor: S.accent.withValues(alpha: .08), onTap: toque, padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14), child: linhaVidro);
+    return InkWell(borderRadius: BorderRadius.circular(20), onTap: toque, child: Padding(padding: const EdgeInsets.symmetric(vertical: 14), child: linhaVidro));
   }
 }
 
@@ -572,14 +550,13 @@ class _FormRendaState extends State<FormRenda> {
     return CorpoFolha([
       TituloFolha(r == null ? 'Novo recebimento' : r!.nome, onExcluir: r == null ? null : _remover),
       if (r == null) ...[
-        const SizedBox(height: 4),
-        Wrap(spacing: 8, runSpacing: 8, children: [
+        const SizedBox(height: 12),
+        Wrap(spacing: 8, runSpacing: 10, children: [
           for (final p in presetsRenda)
-            ChoiceChip(
+            ChipVidro(
               selected: nomeC.text == p.nome,
-              avatar: Icon(p.icone, size: 16, color: nomeC.text == p.nome ? G.tinta : G.lavanda),
+              avatar: Icon(p.icone),
               label: Text(p.nome),
-              labelStyle: TextStyle(fontFamily: 'Outfit', fontWeight: FontWeight.w600, color: nomeC.text == p.nome ? G.tinta : G.texto2),
               onSelected: (_) => _usarPreset(p),
             ),
         ]),
@@ -589,12 +566,12 @@ class _FormRendaState extends State<FormRenda> {
         TextField(controller: nomeC, textCapitalization: TextCapitalization.sentences, decoration: const InputDecoration(labelText: 'Nome'), onChanged: (_) => setState(() {})),
       const SizedBox(height: 12),
       CampoValor(valorC, rotulo: variavel ? 'Valor de referência' : 'Valor que você recebe', grande: true),
-      SwitchListTile(
+      LinhaChave(
         contentPadding: EdgeInsets.zero,
         value: variavel,
         onChanged: (v) => setState(() => variavel = v),
-        title: const Text('O valor muda de um mês para outro', style: TextStyle(fontWeight: FontWeight.w600)),
-        subtitle: Text('O app passa a esperar a média das últimas 3 vezes que entrou.', style: TextStyle(color: G.apagado, fontSize: 12.5)),
+        title: const Text('O valor muda de um mês para outro'),
+        subtitle: const Text('O app passa a esperar a média das últimas 3 vezes que entrou.'),
       ),
       const Rotulo('Com que frequência'),
       Opcoes<String>(itens: const [('mensal', 'Todo mês'), ('anual', 'Uma vez por ano'), ('unica', 'Só uma vez')], valor: freq, onMudar: (v) => setState(() => freq = v)),
@@ -632,27 +609,27 @@ class _FormRendaState extends State<FormRenda> {
         ),
       ],
       if (sal)
-        SwitchListTile(
+        LinhaChave(
           contentPadding: EdgeInsets.zero,
           value: mesSeg,
           onChanged: (v) => setState(() => mesSeg = v),
-          title: const Text('Salário conta no mês seguinte', style: TextStyle(fontWeight: FontWeight.w600)),
-          subtitle: Text('O salário que cai no fim do mês vira dinheiro do mês seguinte no resumo.', style: TextStyle(color: G.apagado, fontSize: 12.5)),
+          title: const Text('Salário conta no mês seguinte'),
+          subtitle: const Text('O salário que cai no fim do mês vira dinheiro do mês seguinte no resumo.'),
         ),
       const SizedBox(height: 16),
-      FilledButton(onPressed: _salvar, child: const Text('Salvar')),
+      FilledButton(clipBehavior: Clip.none, onPressed: _salvar, child: const Text('Salvar')),
       if (hist.isNotEmpty) ...[
         const Rotulo('Últimas vezes'),
         CaixaLista([
           for (final m in hist)
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
               child: Row(children: [
                 Icon(m.rec != null ? Icons.check_circle_rounded : Icons.error_outline_rounded, size: 18, color: m.rec != null ? G.pos : G.alerta),
                 const SizedBox(width: 10),
                 Expanded(child: Text(mesLongo(m.ym), style: const TextStyle(fontWeight: FontWeight.w600))),
                 Text(m.rec != null ? '${brl(m.rec!.valor)} · ${dataCurta(m.rec!.data)}' : 'não encontrado',
-                    style: TextStyle(color: m.rec != null ? G.texto2 : G.apagado, fontSize: 12.5)),
+                    style: TextStyle(color: m.rec != null ? G.texto2 : G.apagado, fontSize: 14)),
               ]),
             ),
         ]),
@@ -669,6 +646,7 @@ class _Data extends StatelessWidget {
   const _Data({required this.data, required this.onMudar});
   @override
   Widget build(BuildContext context) => OutlinedButton.icon(
+        clipBehavior: Clip.none,
         icon: const Icon(Icons.calendar_month_rounded, size: 18),
         label: Text(dataBr(data)),
         onPressed: () async {

@@ -1,6 +1,7 @@
 import 'package:carteira/dados/repo.dart';
 import 'package:carteira/telas/lancar_valores.dart';
 import 'package:carteira/widgets/comum.dart';
+import 'package:carteira/widgets/pecas.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -58,7 +59,7 @@ void main() {
     t.state<NavigatorState>(find.byType(Navigator)).maybePop();
     await t.pumpAndSettle();
     expect(find.text('Sair sem salvar?'), findsOneWidget);
-    await t.tap(find.descendant(of: find.byType(AlertDialog), matching: find.text('Salvar')));
+    await t.tap(find.descendant(of: find.byType(JanelaVidro), matching: find.text('Salvar')));
     await t.pumpAndSettle();
     expect(_soltos(repo), '', reason: 'depois de salvar a 1ª vez ainda ficaram soltas');
     for (final id in ['i21r', 'i21a']) {

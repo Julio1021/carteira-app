@@ -7,6 +7,8 @@ import '../tema.dart';
 import '../util/fmt.dart';
 import '../widgets/comum.dart';
 import '../widgets/movimento.dart';
+import '../widgets/site.dart';
+import '../widgets/minimal.dart';
 
 class CampoRapido extends StatefulWidget {
   /// Chamado depois de salvar (para fechar o menu).
@@ -40,9 +42,7 @@ class _CampoRapidoState extends State<CampoRapido> {
     final msg = r.entrada ? 'Entrada lançada.' : 'Gasto lançado em ${cat.nome}.';
     final ms = ScaffoldMessenger.maybeOf(context);
     widget.aoSalvar();
-    ms
-      ?..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(msg)));
+    if (ms != null) avisarEm(ms, msg);
   }
 
   @override
@@ -68,15 +68,7 @@ class _CampoRapidoState extends State<CampoRapido> {
           hintText: 'Escreva: mercado 45,90 débito',
           prefixIcon: Icon(Icons.bolt_rounded, color: G.lavanda),
           suffixIcon: r != null && r.pronto
-              ? Padding(
-                  padding: const EdgeInsets.only(right: 6),
-                  child: IconButton.filled(
-                    tooltip: 'Lançar',
-                    onPressed: () => _salvar(r),
-                    style: IconButton.styleFrom(backgroundColor: G.branco, foregroundColor: G.tinta),
-                    icon: const Icon(Icons.arrow_upward_rounded, size: 20),
-                  ),
-                )
+              ? Padding(padding: const EdgeInsets.fromLTRB(4, 6, 8, 8), child: BotaoRedondo(icone: Ico.cima, tam: 38, cheio: true, tooltip: 'Lançar', onTap: () => _salvar(r)))
               : null,
         ),
       ),
@@ -86,32 +78,32 @@ class _CampoRapidoState extends State<CampoRapido> {
         alignment: Alignment.topCenter,
         child: r == null || cat == null
             ? Padding(
-                padding: const EdgeInsets.fromLTRB(4, 6, 4, 0),
-                child: Text('A categoria é escolhida sozinha. Use “+” na frente para entrada e “ontem” para a data.', style: TextStyle(color: G.apagado, fontSize: 12.5)),
+                padding: const EdgeInsets.fromLTRB(6, 9, 6, 0),
+                child: Text('A categoria é escolhida sozinha. Use “+” na frente para entrada e “ontem” para a data.', style: TextStyle(color: G.apagado, fontSize: 13.5, height: 1.4)),
               )
             : Padding(
                 padding: const EdgeInsets.only(top: 8),
                 child: Container(
-                  padding: const EdgeInsets.fromLTRB(10, 9, 12, 9),
-                  decoration: BoxDecoration(color: G.v(0x0A), borderRadius: BorderRadius.circular(14), border: Border.all(color: G.borda)),
+                  padding: const EdgeInsets.fromLTRB(12, 11, 14, 12),
+                  decoration: S.poco(raio: 20),
                   child: Row(children: [
                     IconeCategoria(cat, tam: 34),
                     const SizedBox(width: 10),
                     Expanded(
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        Text(r.desc.isEmpty ? cat.nome : r.desc, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700)),
+                        Text(r.desc.isEmpty ? cat.nome : r.desc, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
                         Text(
                           [cat.nome, if (!r.entrada) r.pag, rotuloDia(r.data)].join(' · '),
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
-                          style: TextStyle(color: G.apagado, fontSize: 12.5),
+                          style: TextStyle(color: G.apagado, fontSize: 13.5),
                         ),
                       ]),
                     ),
                     const SizedBox(width: 8),
                     Text(
                       r.pronto ? '${r.entrada ? '+ ' : '− '}${brlSempre(r.valor!)}' : 'falta o valor',
-                      style: TextStyle(fontWeight: r.pronto ? FontWeight.w700 : FontWeight.w500, fontSize: r.pronto ? 15 : 12.5, color: r.pronto ? (r.entrada ? G.pos : G.texto) : G.alerta),
+                      style: TextStyle(fontWeight: r.pronto ? FontWeight.w700 : FontWeight.w500, fontSize: r.pronto ? 16 : 13.5, color: r.pronto ? (r.entrada ? G.pos : G.texto) : G.alerta),
                     ),
                   ]),
                 ),

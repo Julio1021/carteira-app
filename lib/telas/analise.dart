@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 
 import '../dados/analise.dart';
 import '../dados/categorias.dart';
-import '../dados/patrimonio.dart' show pct;
 import '../dados/resumo.dart';
 import '../tema.dart';
 import '../util/fmt.dart';
@@ -11,13 +10,15 @@ import '../widgets/painel.dart';
 import '../widgets/graficos.dart';
 import 'analise_extras.dart';
 import 'analise_site.dart';
-import 'inicio_site.dart' show PrevisaoSite, previsaoMes;
 import 'limites.dart';
+import '../widgets/pecas.dart';
+import '../widgets/vidro.dart';
+import '../widgets/site.dart';
 
 Color get corEntrada => G.pos;
 Color get corSaida => G.saida;
 Color get corInvest => G.lavanda;
-const corAnterior = Color(0xFF8C90A6);
+Color get corAnterior => S.muted;
 
 /// Aba "Análise" do Extrato: gráficos que contam a história do mês.
 class AnaliseExtrato extends StatefulWidget {
@@ -61,7 +62,7 @@ class _AnaliseExtratoState extends State<AnaliseExtrato> {
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       SecaoSite('Para onde foi o dinheiro', per, primeira: true),
       DistribuicaoSite(r: r, meses: meses),
-      const SizedBox(height: 14),
+      const SizedBox(height: 18),
       GastosCategoriaSite(r: r, verCategoria: widget.verCategoria, ajustarLimites: limites),
       SecaoSite('Ao longo do tempo', 'Últimos 12 meses'),
       EntradasGastosSite(hist: hist12, limite: r.limiteTotal, ymAtual: widget.ym, onMes: widget.onMes),
@@ -91,9 +92,9 @@ class _RitmoCard extends StatelessWidget {
     }
     return Cartao(
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        const Text('Ritmo dos gastos', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+        const Text('Ritmo dos gastos', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w600, letterSpacing: -.2)),
         const SizedBox(height: 2),
-        Text(frase, style: TextStyle(color: G.texto2, fontSize: 12.5)),
+        Text(frase, style: TextStyle(color: G.texto2, fontSize: 14.5, height: 1.4)),
         const SizedBox(height: 14),
         GraficoLinha(
           titulo: 'Ritmo dos gastos',
@@ -110,7 +111,7 @@ class _RitmoCard extends StatelessWidget {
           altura: 240,
         ),
         const SizedBox(height: 10),
-        Wrap(spacing: 14, runSpacing: 6, children: [
+        Wrap(spacing: 16, runSpacing: 7, children: [
           Legenda(corSaida, mesNome),
           Legenda(corAnterior, ant, tracejada: true),
           if (temMedia) Legenda(G.lavanda, 'sua média', tracejada: true),
@@ -140,30 +141,30 @@ class _Comparativo extends StatelessWidget {
     final mx = itens.fold<double>(1, (a, c) => [a, c.atual, c.media].reduce((x, y) => x > y ? x : y));
     return Cartao(
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        const Text('Este mês × sua média', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+        const Text('Este mês × sua média', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w600, letterSpacing: -.2)),
         const SizedBox(height: 2),
         Text(
           atual ? 'Do dia 1 ao dia ${comp.ateDia}, comparado ao mesmo trecho ${comp.nMeses == 1 ? 'do mês anterior' : 'dos ${comp.nMeses} meses anteriores'}.' : 'Comparado ${comp.nMeses == 1 ? 'ao mês anterior' : 'à média dos ${comp.nMeses} meses anteriores'}.',
-          style: TextStyle(color: G.apagado, fontSize: 12.5),
+          style: TextStyle(color: G.apagado, fontSize: 14, height: 1.4),
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: 10),
         for (final c in itens)
           InkWell(
-            borderRadius: BorderRadius.circular(10),
+            borderRadius: BorderRadius.circular(16),
             onTap: () => verCategoria(c.cat),
             child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 8),
+              padding: const EdgeInsets.symmetric(vertical: 11),
               child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                 Row(children: [
-                  Icon(catGasto(c.cat).icone, size: 16, color: catGasto(c.cat).cor),
-                  const SizedBox(width: 8),
-                  Expanded(child: Text(catGasto(c.cat).nome, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w600))),
+                  Icon(catGasto(c.cat).icone, size: 19, color: PastilhaVidro.tinta(catGasto(c.cat).cor)),
+                  const SizedBox(width: 10),
+                  Expanded(child: Text(catGasto(c.cat).nome, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w500))),
                   _Seta(c),
                 ]),
-                const SizedBox(height: 6),
+                const SizedBox(height: 9),
                 _BarraDupla(atual: c.atual / mx, media: c.media / mx, cor: catGasto(c.cat).cor),
-                const SizedBox(height: 4),
-                Text('${brl(c.atual)} agora · média ${brl(c.media)}', style: TextStyle(color: G.apagado, fontSize: 11)),
+                const SizedBox(height: 7),
+                Text('${brl(c.atual)} agora · média ${brl(c.media)}', style: TextStyle(color: G.apagado, fontSize: 13.5)),
               ]),
             ),
           ),
@@ -178,47 +179,25 @@ class _Seta extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final v = c.var_;
-    if (v == null) {
-      return Container(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-        decoration: BoxDecoration(color: G.v(0x14), borderRadius: BorderRadius.circular(99)),
-        child: Text('novo', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: G.texto2)),
-      );
-    }
+    if (v == null) return const SeloVidro('novo');
     final sobe = v > .03, desce = v < -.03;
-    final cor = sobe ? corSaida : (desce ? G.pos : G.apagado);
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-      decoration: BoxDecoration(color: cor.withValues(alpha: .16), borderRadius: BorderRadius.circular(99)),
-      child: Row(mainAxisSize: MainAxisSize.min, children: [
-        Icon(sobe ? Icons.arrow_upward_rounded : (desce ? Icons.arrow_downward_rounded : Icons.remove_rounded), size: 13, color: cor),
-        const SizedBox(width: 2),
-        Text('${(v.abs() * 100).round()}%', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: cor)),
-      ]),
+    return SeloVidro(
+      '${(v.abs() * 100).round()}%',
+      cor: sobe ? corSaida : (desce ? G.pos : null),
+      icone: sobe ? Icons.arrow_upward_rounded : (desce ? Icons.arrow_downward_rounded : Icons.remove_rounded),
     );
   }
 }
 
+/// Este mês em gel; a média, num fio embaixo.
 class _BarraDupla extends StatelessWidget {
   final double atual, media;
   final Color cor;
   const _BarraDupla({required this.atual, required this.media, required this.cor});
   @override
-  Widget build(BuildContext context) {
-    return LayoutBuilder(builder: (_, c) {
-      final w = c.maxWidth;
-      return TweenAnimationBuilder<double>(
-        tween: Tween(begin: 0, end: 1),
-        duration: const Duration(milliseconds: 800),
-        curve: Curves.easeOutCubic,
-        builder: (_, t, __) => SizedBox(
-          height: 14,
-          child: Stack(children: [
-            Positioned(left: 0, top: 0, child: Container(width: w * atual.clamp(0, 1) * t, height: 8, decoration: BoxDecoration(color: cor, borderRadius: BorderRadius.circular(4)))),
-            Positioned(left: 0, top: 10, child: Container(width: w * media.clamp(0, 1) * t, height: 4, decoration: BoxDecoration(color: corAnterior.withValues(alpha: .7), borderRadius: BorderRadius.circular(2)))),
-          ]),
-        ),
-      );
-    });
-  }
+  Widget build(BuildContext context) => Column(children: [
+        TuboVidro(atual, cor: cor, altura: 11),
+        const SizedBox(height: 5),
+        TuboVidro(media, cor: corAnterior, altura: 6),
+      ]);
 }

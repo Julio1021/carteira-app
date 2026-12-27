@@ -1,6 +1,6 @@
 # Diário da Carteira — app
 
-App Android (Flutter) do Diário da Carteira, no visual Grafite.
+App Android (Flutter) do Diário da Carteira, com o visual de vidro (lib/widgets/vidro.dart e shaders/).
 
 - **Versão 0.1:** Início, Extrato, lançar gastos e entradas, limites por categoria, importar e exportar backup do site.
 - **Próximas:** sincronização com o Google Drive (mesmo arquivo do site), Planejar (contas, cartões, recebimentos) e Patrimônio.

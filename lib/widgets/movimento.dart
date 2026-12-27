@@ -9,7 +9,8 @@ import '../util/fmt.dart';
 /// true quando o celular pede menos animação.
 bool semAnimacao(BuildContext c) => MediaQuery.maybeOf(c)?.disableAnimations ?? false;
 
-/// Faz o filho surgir subindo de leve; [ordem] atrasa um pouco cada item.
+/// Faz o filho surgir de mais longe, subindo e crescendo de leve; [ordem] atrasa
+/// um pouco cada item.
 class Surge extends StatefulWidget {
   final Widget child;
   final int ordem;
@@ -46,7 +47,7 @@ class _SurgeState extends State<Surge> with SingleTickerProviderStateMixin {
       child: widget.child,
       builder: (_, child) => Opacity(
         opacity: a.value,
-        child: Transform.translate(offset: Offset(0, 18 * (1 - a.value)), child: child),
+        child: Transform.translate(offset: Offset(0, 26 * (1 - a.value)), child: Transform.scale(scale: .92 + .08 * a.value, child: child)),
       ),
     );
   }

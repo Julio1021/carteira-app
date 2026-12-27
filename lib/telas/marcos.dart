@@ -18,11 +18,23 @@ import '../widgets/cenas_marco.dart';
 import '../widgets/comum.dart';
 import '../widgets/minimal.dart';
 import '../widgets/site.dart';
-import '../widgets/vidro_minimal.dart';
+import '../widgets/pecas.dart';
+import '../widgets/vidro.dart';
+import '../widgets/movimento.dart';
 
 Color get _verde => S.escuro ? S.limao : const Color(0xFF3F6212);
 Color get _fioVerde => S.escuro ? S.limao.withValues(alpha: .55) : const Color(0xFF65A30D).withValues(alpha: .55);
-Color get _fundoVerde => S.escuro ? S.limao.withValues(alpha: .10) : const Color(0xFF84CC16).withValues(alpha: .14);
+/// Cor do gel das barras e da trilha.
+Color get _gel => S.escuro ? const Color(0xFF8FDB55) : const Color(0xFF6DBE2F);
+
+/// Vitrine da cena: um rebaixo verde com a borda acesa.
+Widget _vitrine({required double tam, required double raio, required Widget child}) => Container(
+      width: tam,
+      height: tam,
+      decoration: S.poco(raio: raio, cor: S.limao.withValues(alpha: S.escuro ? .08 : .16)),
+      foregroundDecoration: BoxDecoration(borderRadius: BorderRadius.circular(raio), border: Border.all(color: _fioVerde, width: 1.4)),
+      child: ClipRRect(borderRadius: BorderRadius.circular(raio), child: child),
+    );
 
 void abrirMarcos(BuildContext context) => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const TelaMarcos()));
 
@@ -143,7 +155,7 @@ class _FestaState extends State<_Festa> with TickerProviderStateMixin {
     final cor = corDaFaixa(m.faixa);
     final larg = MediaQuery.sizeOf(context).width;
     final tam = math.min(larg * .74, 300.0);
-    final rotulo = widget.replay ? 'MARCO ALCANÇADO' : (widget.jaTinha ? 'VOCÊ JÁ CHEGOU AQUI' : 'NOVO MARCO');
+    final rotulo = widget.replay ? 'Marco alcançado' : (widget.jaTinha ? 'Você já chegou aqui' : 'Novo marco');
     final mil = m.valor < 1000000;
 
     return Material(
@@ -178,13 +190,18 @@ class _FestaState extends State<_Festa> with TickerProviderStateMixin {
                 _surge(
                   0,
                   .3,
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
-                    decoration: BoxDecoration(color: cor.withValues(alpha: .12), borderRadius: BorderRadius.circular(99), border: Border.all(color: cor.withValues(alpha: .6))),
+                  Vidro(
+                    tipo: TipoVidro.botao,
+                    escuro: true,
+                    raio: 99,
+                    esp: 3,
+                    forca: .8,
+                    cor: Color.lerp(cor, Colors.black, .35)!.withValues(alpha: .52),
+                    padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
                     child: Row(mainAxisSize: MainAxisSize.min, children: [
-                      Icon(Icons.auto_awesome_rounded, size: 15, color: cor),
-                      const SizedBox(width: 7),
-                      Text(rotulo, style: TextStyle(fontFamily: 'Outfit', fontSize: 12.5, fontWeight: FontWeight.w800, letterSpacing: 1.6, color: cor)),
+                      Icon(Icons.auto_awesome_rounded, size: 17, color: Color.lerp(cor, Colors.white, .35)),
+                      const SizedBox(width: 9),
+                      Text(rotulo, style: TextStyle(fontFamily: 'Outfit', fontSize: 16, fontWeight: FontWeight.w600, color: Color.lerp(cor, Colors.white, .5))),
                     ]),
                   ),
                 ),
@@ -270,13 +287,15 @@ class _Etiqueta extends StatelessWidget {
   final Color cor;
   const _Etiqueta({required this.icone, required this.texto, required this.cor});
   @override
-  Widget build(BuildContext context) => Container(
-        padding: const EdgeInsets.fromLTRB(10, 6, 12, 6),
-        decoration: BoxDecoration(color: Colors.white.withValues(alpha: .07), borderRadius: BorderRadius.circular(99), border: Border.all(color: Colors.white.withValues(alpha: .12))),
+  Widget build(BuildContext context) => Vidro(
+        tipo: TipoVidro.poco,
+        escuro: true,
+        raio: 99,
+        padding: const EdgeInsets.fromLTRB(14, 9, 17, 10),
         child: Row(mainAxisSize: MainAxisSize.min, children: [
-          Icon(icone, size: 16, color: cor),
-          const SizedBox(width: 6),
-          Flexible(child: Text(texto, style: const TextStyle(fontFamily: 'Outfit', fontSize: 13.5, fontWeight: FontWeight.w600, color: Colors.white))),
+          Icon(icone, size: 17, color: cor),
+          const SizedBox(width: 9),
+          Flexible(child: Text(texto, style: const TextStyle(fontFamily: 'Outfit', fontSize: 14.5, color: Colors.white))),
         ]),
       );
 }
@@ -286,21 +305,19 @@ class _BotaoFesta extends StatelessWidget {
   final VoidCallback onTap;
   const _BotaoFesta({required this.texto, required this.onTap});
   @override
-  Widget build(BuildContext context) => Material(
-        color: const Color(0xFFF4F4F5),
-        shape: const StadiumBorder(),
-        child: InkWell(
-          customBorder: const StadiumBorder(),
-          onTap: onTap,
-          child: SizedBox(
-            height: 56,
-            width: double.infinity,
-            child: Center(child: Text(texto, style: const TextStyle(fontFamily: 'Outfit', fontSize: 17, fontWeight: FontWeight.w700, color: Color(0xFF131416)))),
-          ),
-        ),
+  Widget build(BuildContext context) => Vidro(
+        tipo: TipoVidro.gema,
+        raio: 99,
+        esp: 4,
+        escuro: true,
+        cor: const Color(0xFFF4F4F5),
+        altura: 56,
+        onTap: onTap,
+        child: Center(child: Text(texto, style: const TextStyle(fontFamily: 'Outfit', fontSize: 17, fontWeight: FontWeight.w600, color: Color(0xFF131416)))),
       );
 }
 
+// ------------------------------------------------------- cartão no Patrimônio
 /// Confete: duas explosões saindo de baixo dos lados e uma chuva que vai parando.
 class _Confete extends CustomPainter {
   final ValueNotifier<double> t;
@@ -336,12 +353,22 @@ class _Confete extends CustomPainter {
       final y = y0 + vy * (1 - arrasto) / 1.1 + .5 * g * tt * tt * .45;
       if (y > s.height + 20) continue;
       final some = tempo > 4.6 ? (1 - (tempo - 4.6) / 1.4).clamp(0.0, 1.0) : 1.0;
-      final p = Paint()..color = cores[i % cores.length].withValues(alpha: .95 * some);
+      // profundidade: os de longe são miúdos e apagados; os de perto, grandes e
+      // fora de foco
+      final z = _r(i + 21);
+      final esc = .55 + z * z * 1.75;
+      final giro = math.cos(tt * (5 + _r(i + 7) * 5) + i);
+      final base = cores[i % cores.length];
+      final p = Paint()
+        // a face virada para a luz fica mais clara que a de trás
+        ..color = Color.lerp(base, giro > 0 ? Colors.white : Colors.black, .22 * giro.abs())!.withValues(alpha: (.45 + .5 * math.min(1, z * 1.8)) * some);
+      if (z > .86) p.maskFilter = const MaskFilter.blur(BlurStyle.normal, 1.8);
       canvas.save();
       canvas.translate(x, y);
       canvas.rotate(tt * (3 + _r(i + 3) * 6) + i);
+      canvas.scale(esc);
       // gira em 3D: a largura "pisca"
-      final w = 8 * (math.cos(tt * (5 + _r(i + 7) * 5) + i)).abs() + 1.5;
+      final w = 8 * giro.abs() + 1.5;
       if (i % 4 == 0) {
         canvas.drawCircle(Offset.zero, 3.2, p);
       } else {
@@ -355,7 +382,6 @@ class _Confete extends CustomPainter {
   bool shouldRepaint(_Confete o) => false;
 }
 
-// ------------------------------------------------------- cartão no Patrimônio
 /// Cartão "Próximo marco" (Patrimônio): a cena do último marco alcançado,
 /// quanto falta para o próximo e a barra. Também confere marcos novos.
 class CartaoMarcos extends StatefulWidget {
@@ -391,20 +417,16 @@ class _CartaoMarcosState extends State<CartaoMarcos> {
     return Semantics(
       button: true,
       label: 'Próximo marco: ${prox.nome}. ${(s.progresso * 100).floor()}% do caminho. Toque para ver seus marcos.',
-      child: GestureDetector(
-        onTap: () {
-          HapticFeedback.selectionClick();
-          abrirMarcos(context);
-        },
-        child: CartaoVidro(
-          raio: 26,
-          padding: const EdgeInsets.fromLTRB(12, 12, 16, 14),
+      child: CartaoVidro(
+          onTap: () {
+            HapticFeedback.selectionClick();
+            abrirMarcos(context);
+          },
+          padding: const EdgeInsets.fromLTRB(13, 13, 16, 14),
           child: Row(children: [
-            Container(
-              width: 84,
-              height: 84,
-              decoration: BoxDecoration(color: _fundoVerde, borderRadius: BorderRadius.circular(22), border: Border.all(color: _fioVerde, width: 1.3)),
-              clipBehavior: Clip.antiAlias,
+            _vitrine(
+              tam: 84,
+              raio: 20,
               child: ult != null ? CenaAnimada(marco: ult, tamanho: 84, zoom: 1.22) : CenaAnimada(marco: prox, tamanho: 84, silhueta: true, zoom: 1.15),
             ),
             const SizedBox(width: 14),
@@ -421,8 +443,8 @@ class _CartaoMarcosState extends State<CartaoMarcos> {
                   child: Text(prox.nome, maxLines: 1, style: TextStyle(fontFamily: 'Outfit', fontSize: 23, fontWeight: FontWeight.w700, letterSpacing: -.4, color: S.ink, height: 1.2)),
                 ),
                 const SizedBox(height: 8),
-                _Barra(valor: s.progresso, altura: 8),
-                const SizedBox(height: 6),
+                TuboVidro(s.progresso, cor: _gel, duracao: const Duration(milliseconds: 1200)),
+                const SizedBox(height: 7),
                 Row(children: [
                   Text('${(s.progresso * 100).floor()}% do caminho', style: TextStyle(fontFamily: 'Outfit', fontSize: 13, fontWeight: FontWeight.w600, color: _verde)),
                   const SizedBox(width: 8),
@@ -438,36 +460,6 @@ class _CartaoMarcosState extends State<CartaoMarcos> {
             ),
           ]),
         ),
-      ),
-    );
-  }
-}
-
-/// Barra de progresso em degradê de verdes, que enche ao aparecer.
-class _Barra extends StatelessWidget {
-  final double valor, altura;
-  const _Barra({required this.valor, this.altura = 10});
-  @override
-  Widget build(BuildContext context) {
-    final esc = S.escuro;
-    return TweenAnimationBuilder<double>(
-      tween: Tween(begin: 0, end: valor),
-      duration: Duration(milliseconds: (MediaQuery.maybeDisableAnimationsOf(context) ?? false) ? 0 : 1200),
-      curve: Curves.easeOutCubic,
-      builder: (_, v, __) => Container(
-        height: altura,
-        decoration: BoxDecoration(color: esc ? Colors.white.withValues(alpha: .08) : Colors.black.withValues(alpha: .07), borderRadius: BorderRadius.circular(99)),
-        alignment: Alignment.centerLeft,
-        child: FractionallySizedBox(
-          widthFactor: v.clamp(0.0, 1.0),
-          child: Container(
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(99),
-              gradient: LinearGradient(colors: esc ? const [Color(0xFF22B573), Color(0xFFC2F23C)] : const [Color(0xFF15803D), Color(0xFF84CC16)]),
-            ),
-          ),
-        ),
-      ),
     );
   }
 }
@@ -491,15 +483,15 @@ class TelaMarcos extends StatelessWidget {
           padding: EdgeInsets.fromLTRB(4, i == 0 ? 0 : 18, 4, 10),
           child: Row(children: [
             Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-              decoration: BoxDecoration(color: corDaFaixa(m.faixa).withValues(alpha: S.escuro ? .14 : .2), borderRadius: BorderRadius.circular(99)),
-              child: Text('Nível ${m.nivel}', style: TextStyle(fontFamily: 'Outfit', fontSize: 12.5, fontWeight: FontWeight.w800, letterSpacing: .4, color: S.escuro ? corDaFaixa(m.faixa) : S.ink)),
+              padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 6),
+              decoration: botaoVidro(esp: 2, forca: .6, cor: corDaFaixa(m.faixa).withValues(alpha: S.escuro ? .26 : .34)),
+              child: Text('Nível ${m.nivel}', style: TextStyle(fontFamily: 'Outfit', fontSize: 13.5, fontWeight: FontWeight.w600, color: S.escuro ? Color.lerp(corDaFaixa(m.faixa), Colors.white, .5) : S.ink)),
             ),
             const SizedBox(width: 10),
             Expanded(
               child: Text(
                 m.faixa == 0 ? 'até R\$ 100 mil' : 'de ${nomeValorMarco(m.faixa * 100000.0)} a ${nomeValorMarco((m.faixa + 1) * 100000.0)}',
-                style: TextStyle(fontFamily: 'Outfit', fontSize: 13.5, color: S.muted),
+                style: TextStyle(fontFamily: 'Outfit', fontSize: 14, color: S.muted),
               ),
             ),
           ]),
@@ -520,7 +512,7 @@ class TelaMarcos extends StatelessWidget {
 
     return Scaffold(
       backgroundColor: S.fundoTela,
-      appBar: AppBar(backgroundColor: S.fundoTela, surfaceTintColor: Colors.transparent, title: const Text('Marcos')),
+      appBar: const BarraTopo(titulo: 'Marcos'),
       body: c.vazia
           ? Center(
               child: Padding(
@@ -528,7 +520,7 @@ class TelaMarcos extends StatelessWidget {
                 child: Text('Lance os valores dos seus investimentos para começar a trilha dos marcos.', textAlign: TextAlign.center, style: TextStyle(fontSize: 16, color: S.muted, height: 1.4)),
               ),
             )
-          : ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 40), children: [
+          : ComNevoa(child: ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 40), children: [
               _Topo(s: s),
               const SizedBox(height: 22),
               const RotuloSecao('Sua trilha'),
@@ -537,9 +529,9 @@ class TelaMarcos extends StatelessWidget {
               Text(
                 'Os marcos seguem 10, 30, 50, 75 e 100 mil em cada faixa de R\$ 100 mil. Cada um tem a sua animação, que só aparece quando você chega lá. Marco alcançado não se perde: se o valor cair, ele continua seu.',
                 textAlign: TextAlign.center,
-                style: TextStyle(fontFamily: 'Outfit', fontSize: 13, color: S.muted, height: 1.45),
+                style: TextStyle(fontFamily: 'Outfit', fontSize: 14, color: S.muted, height: 1.45),
               ),
-            ]),
+            ])),
     );
   }
 }
@@ -552,6 +544,7 @@ class _Topo extends StatelessWidget {
     final p = s.proximo;
     final meses = s.mesesAte;
     return CartaoVidro(
+      esp: 5.5,
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Expanded(
@@ -571,28 +564,22 @@ class _Topo extends StatelessWidget {
           ),
           const SizedBox(width: 12),
           Stack(clipBehavior: Clip.none, children: [
-            Container(
-              width: 104,
-              height: 104,
-              decoration: BoxDecoration(color: _fundoVerde, borderRadius: BorderRadius.circular(28), border: Border.all(color: _fioVerde, width: 1.4)),
-              clipBehavior: Clip.antiAlias,
-              child: CenaAnimada(marco: p, tamanho: 104, silhueta: true, zoom: 1.12),
-            ),
+            _vitrine(tam: 104, raio: 26, child: CenaAnimada(marco: p, tamanho: 104, silhueta: true, zoom: 1.12)),
             Positioned(
-              right: -6,
-              bottom: -6,
+              right: -7,
+              bottom: -7,
               child: Container(
-                width: 30,
-                height: 30,
-                decoration: BoxDecoration(color: S.escuro ? const Color(0xFF1C1D21) : Colors.white, shape: BoxShape.circle, border: Border.all(color: _fioVerde, width: 1.3)),
-                child: Icon(Icons.lock_rounded, size: 15, color: _verde),
+                width: 34,
+                height: 34,
+                decoration: botaoVidro(esp: 2.5, cor: S.escuro ? const Color(0xF22B2E33) : Colors.white),
+                child: Icon(Icons.lock_rounded, size: 16, color: _verde),
               ),
             ),
           ]),
         ]),
         const SizedBox(height: 18),
-        _Barra(valor: s.progresso, altura: 12),
-        const SizedBox(height: 8),
+        TuboVidro(s.progresso, cor: _gel, altura: 14, duracao: const Duration(milliseconds: 1200)),
+        const SizedBox(height: 10),
         Row(children: [
           Text.rich(
             TextSpan(children: [
@@ -612,8 +599,8 @@ class _Topo extends StatelessWidget {
         ]),
         const SizedBox(height: 14),
         Container(
-          padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
-          decoration: vidroInterno(raio: 18),
+          padding: const EdgeInsets.fromLTRB(15, 13, 15, 13),
+          decoration: S.poco(raio: 20),
           child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Padding(padding: const EdgeInsets.only(top: 1), child: Icon(meses != null ? Icons.schedule_rounded : Icons.insights_rounded, size: 18, color: _verde)),
             const SizedBox(width: 10),
@@ -650,33 +637,34 @@ class _ItemTrilha extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final esc = S.escuro;
-    final linhaFeita = esc ? S.limao.withValues(alpha: .75) : const Color(0xFF65A30D);
-    final linhaFutura = esc ? Colors.white.withValues(alpha: .10) : Colors.black.withValues(alpha: .08);
+    // trilho: um tubo cavado; o trecho já percorrido fica cheio de gel
+    BoxDecoration tubo(bool feito) => BoxDecoration(
+          gradient: LinearGradient(
+            colors: feito
+                ? [Color.lerp(_gel, Colors.black, .30)!, Color.lerp(_gel, Colors.white, .30)!, _gel, Color.lerp(_gel, Colors.black, .28)!]
+                : (esc ? const [Color(0xFF08090A), Color(0xFF15171A), Color(0xFF191B1F), Color(0xFF2B2E33)] : const [Color(0xFFC9D0CE), Color(0xFFDCE1E0), Color(0xFFE2E6E5), Color(0xFFFDFEFE)]),
+            stops: const [0, .35, .65, 1],
+          ),
+        );
     final cimaFeita = estado != _Estado.depois; // o trecho que chega neste marco
     final baixoFeita = estado == _Estado.feito;
 
+    // moeda: a cena no meio de um disco de vidro com grossura
+    Widget moeda(Widget cena, Color cor, {bool cheia = false}) => Container(
+          width: 60,
+          height: 60,
+          padding: const EdgeInsets.all(4),
+          decoration: cheia ? gemaVidro(cor, esp: 3.5, forca: .7) : botaoVidro(esp: 3.5, cor: cor),
+          child: Container(decoration: ShapeDecoration(color: esc ? const Color(0xFF14171A) : const Color(0xFFF4F8F0), shape: const CircleBorder()), child: ClipOval(child: cena)),
+        );
     final no = switch (estado) {
-      _Estado.feito => Container(
-          width: 58,
-          height: 58,
-          decoration: BoxDecoration(color: _fundoVerde, shape: BoxShape.circle, border: Border.all(color: _verde, width: 2)),
-          clipBehavior: Clip.antiAlias,
-          child: CenaAnimada(marco: marco, tamanho: 58, parada: true, zoom: 1.25),
-        ),
-      _Estado.atual => _Pulso(
-          child: Container(
-            width: 58,
-            height: 58,
-            decoration: BoxDecoration(color: esc ? const Color(0xFF1C1D21) : Colors.white, shape: BoxShape.circle, border: Border.all(color: _verde, width: 2.2)),
-            clipBehavior: Clip.antiAlias,
-            child: CenaAnimada(marco: marco, tamanho: 58, silhueta: true, parada: true, zoom: 1.2),
-          ),
-        ),
+      _Estado.feito => moeda(CenaAnimada(marco: marco, tamanho: 52, parada: true, zoom: 1.25), _gel, cheia: true),
+      _Estado.atual => _Pulso(child: moeda(CenaAnimada(marco: marco, tamanho: 52, silhueta: true, parada: true, zoom: 1.2), esc ? const Color(0xF24A4E56) : Colors.white)),
       _Estado.depois => Container(
           width: 46,
           height: 46,
-          decoration: BoxDecoration(color: esc ? const Color(0xFF1E1F23) : const Color(0xFFF1F2EE), shape: BoxShape.circle, border: Border.all(color: esc ? Colors.white.withValues(alpha: .10) : Colors.black.withValues(alpha: .07))),
-          child: Icon(Icons.lock_rounded, size: 18, color: esc ? const Color(0xFF55565C) : const Color(0xFFA3A59F)),
+          decoration: botaoVidro(esp: 2.5, forca: .5, cor: esc ? const Color(0xFF202226) : const Color(0xFFF1F4F3)),
+          child: Icon(Icons.lock_rounded, size: 18, color: esc ? const Color(0xFF6A6C74) : const Color(0xFF9DA3A1)),
         ),
     };
 
@@ -703,8 +691,8 @@ class _ItemTrilha extends StatelessWidget {
               child: Stack(alignment: Alignment.center, children: [
                 // trilho: metade de cima e de baixo, cada uma com a sua cor
                 Column(children: [
-                  Expanded(child: Center(child: Container(width: 3, color: primeiroDaFaixa ? Colors.transparent : (cimaFeita ? linhaFeita : linhaFutura)))),
-                  Expanded(child: Center(child: Container(width: 3, color: ultimoDaFaixa ? Colors.transparent : (baixoFeita ? linhaFeita : linhaFutura)))),
+                  Expanded(child: Center(child: Container(width: 7, decoration: primeiroDaFaixa ? null : tubo(cimaFeita)))),
+                  Expanded(child: Center(child: Container(width: 7, decoration: ultimoDaFaixa ? null : tubo(baixoFeita)))),
                 ]),
                 no,
               ]),
@@ -712,7 +700,7 @@ class _ItemTrilha extends StatelessWidget {
             const SizedBox(width: 10),
             Expanded(
               child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 10),
+                padding: const EdgeInsets.symmetric(vertical: 13),
                 child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text.rich(
                     TextSpan(children: [
@@ -722,7 +710,7 @@ class _ItemTrilha extends StatelessWidget {
                     style: const TextStyle(fontFamily: 'Outfit', fontSize: 16.5, height: 1.25),
                   ),
                   const SizedBox(height: 3),
-                  Text(sub, style: TextStyle(fontFamily: 'Outfit', fontSize: 13.5, color: estado == _Estado.atual ? _verde : S.muted, fontWeight: estado == _Estado.atual ? FontWeight.w600 : FontWeight.w400)),
+                  Text(sub, style: TextStyle(fontFamily: 'Outfit', fontSize: 14, color: estado == _Estado.atual ? _verde : S.muted, fontWeight: estado == _Estado.atual ? FontWeight.w600 : FontWeight.w400)),
                 ]),
               ),
             ),
@@ -771,8 +759,8 @@ class _PulsoState extends State<_Pulso> with SingleTickerProviderStateMixin {
         animation: _a,
         builder: (_, f) => Stack(alignment: Alignment.center, clipBehavior: Clip.none, children: [
           Container(
-            width: 58 + 18 * _a.value,
-            height: 58 + 18 * _a.value,
+            width: 60 + 18 * _a.value,
+            height: 60 + 18 * _a.value,
             decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: _verde.withValues(alpha: (1 - _a.value) * .6), width: 2)),
           ),
           f!,
@@ -789,7 +777,7 @@ class TelaVitrineCenas extends StatelessWidget {
     final marcos = [for (var i = 0; i < 10; i++) Marco(i), const Marco(49), const Marco(12)];
     return Scaffold(
       backgroundColor: S.fundoTela,
-      appBar: AppBar(backgroundColor: S.fundoTela, title: const Text('Cenas')),
+      appBar: const BarraTopo(titulo: 'Cenas'),
       body: GridView.count(
         crossAxisCount: 3,
         padding: const EdgeInsets.all(8),

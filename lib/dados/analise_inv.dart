@@ -4,7 +4,6 @@ import 'dart:math' as math;
 
 import '../util/fmt.dart';
 import 'indices.dart';
-import 'modelos.dart';
 import 'patrimonio.dart';
 import 'planejar.dart' show contasPagar;
 import 'repo.dart';

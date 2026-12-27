@@ -2,11 +2,14 @@ import 'dart:math' as math;
 
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
-import 'rosca.dart';
 
 import '../tema.dart';
 import '../util/fmt.dart';
 import 'comum.dart';
+import 'minimal.dart';
+import 'pecas.dart';
+import 'site.dart';
+import 'vidro.dart';
 
 /// Faz os gráficos "crescerem" ao aparecer.
 class _Entrada extends StatelessWidget {
@@ -32,7 +35,7 @@ double passoRedondo(double faixa) {
   return 10 * mag;
 }
 
-TextStyle get _estiloEixo => TextStyle(color: G.apagado, fontSize: 9.5, fontWeight: FontWeight.w600);
+TextStyle get _estiloEixo => TextStyle(color: G.apagado, fontSize: 11.5, fontWeight: FontWeight.w500);
 
 FlGridData _grade(double intervalo) => FlGridData(
       show: true,
@@ -54,7 +57,7 @@ class _Moldura extends StatelessWidget {
     return LayoutBuilder(builder: (context, k) {
       final w = k.maxWidth.isFinite ? k.maxWidth : 320.0;
       // o botão de ampliar fica numa faixa própria, acima do gráfico (não cobre o último ponto)
-      final topo = onExpandir != null ? 34.0 : 0.0;
+      final topo = onExpandir != null ? 46.0 : 0.0;
       return SizedBox(
         height: altura + topo,
         width: w,
@@ -67,21 +70,19 @@ class _Moldura extends StatelessWidget {
               Positioned(
                 top: 0,
                 right: s,
-                child: Material(
-                  color: G.v(0x0C),
-                  shape: const StadiumBorder(),
-                  child: InkWell(
-                    customBorder: const StadiumBorder(),
-                    onTap: onExpandir,
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                      child: Row(mainAxisSize: MainAxisSize.min, children: [
-                        Icon(Icons.open_in_full_rounded, size: 14, color: G.texto2, semanticLabel: 'Tela cheia'),
-                        const SizedBox(width: 5),
-                        Text('Ampliar', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: G.texto2)),
-                      ]),
-                    ),
-                  ),
+                child: Vidro(
+                  tipo: TipoVidro.botao,
+                  raio: 99,
+                  esp: 2,
+                  forca: .6,
+                  cor: S.vidroBotao,
+                  onTap: onExpandir,
+                  padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 8),
+                  child: Row(mainAxisSize: MainAxisSize.min, children: [
+                    Icon(Icons.open_in_full_rounded, size: 14, color: S.ink2, semanticLabel: 'Tela cheia'),
+                    const SizedBox(width: 6),
+                    Text('Ampliar', style: TextStyle(fontSize: 13.5, height: 1.2, fontWeight: FontWeight.w500, color: S.ink)),
+                  ]),
                 ),
               ),
           ]),
@@ -96,7 +97,7 @@ void abrirGraficoCheio(BuildContext context, String titulo, Widget Function(doub
   Navigator.of(context).push(MaterialPageRoute(
     fullscreenDialog: true,
     builder: (c) => Scaffold(
-      appBar: AppBar(title: Text(titulo, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 17))),
+      appBar: BarraTopo(titulo: titulo),
       body: SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(8, 4, 16, 16),
@@ -173,7 +174,7 @@ class _GraficoLinhaState extends State<GraficoLinha> {
     return (((dx - _esq) / util) * (n - 1)).round().clamp(0, n - 1).toInt();
   }
 
-  static const _esq = 40.0, _dir = 16.0;
+  static const _esq = 54.0, _dir = 16.0;
 
   @override
   void didUpdateWidget(GraficoLinha old) {
@@ -211,7 +212,8 @@ class _GraficoLinhaState extends State<GraficoLinha> {
           curveSmoothness: .22,
           preventCurveOverShooting: true,
           color: cores[s % cores.length],
-          barWidth: s == 0 ? 3 : 2,
+          barWidth: s == 0 ? 3.4 : 2.2,
+          shadow: s == 0 ? sombraLinha(cores[0]) : const Shadow(color: Colors.transparent),
           isStrokeCapRound: true,
           dashArray: s < tracejada.length && tracejada[s] ? [6, 5] : null,
           dotData: FlDotData(
@@ -260,7 +262,7 @@ class _GraficoLinhaState extends State<GraficoLinha> {
               leftTitles: AxisTitles(
                 sideTitles: SideTitles(
                   showTitles: true,
-                  reservedSize: 40,
+                  reservedSize: 54,
                   interval: passoRedondo(topo - base),
                   getTitlesWidget: (v, meta) => (v == meta.min || v == meta.max)
                       ? const SizedBox.shrink()
@@ -270,7 +272,7 @@ class _GraficoLinhaState extends State<GraficoLinha> {
               bottomTitles: AxisTitles(
                 sideTitles: SideTitles(
                   showTitles: true,
-                  reservedSize: 22,
+                  reservedSize: 26,
                   interval: 1,
                   getTitlesWidget: (v, meta) {
                     final s = posRotulos[v.round()];
@@ -316,14 +318,14 @@ class _GraficoLinhaState extends State<GraficoLinha> {
               ],
               touchTooltipData: LineTouchTooltipData(
                 getTooltipColor: (_) => G.dica,
-                tooltipBorderRadius: BorderRadius.circular(12),
+                tooltipBorderRadius: BorderRadius.circular(14),
                 fitInsideHorizontally: true,
                 fitInsideVertically: true,
                 getTooltipItems: (spots) => [
                   for (var k = 0; k < spots.length; k++)
                     LineTooltipItem(
                       '${k == 0 && rotuloToque != null ? '${rotuloToque!(spots[k].x.round())}\n' : ''}${spots[k].barIndex < nomes.length ? '${nomes[spots[k].barIndex]}: ' : ''}${brl(spots[k].y)}',
-                      TextStyle(color: Color.lerp(cores[spots[k].barIndex % cores.length], Colors.white, .35), fontWeight: FontWeight.w700, fontSize: 12.5),
+                      TextStyle(color: Color.lerp(cores[spots[k].barIndex % cores.length], Colors.white, .35), fontWeight: FontWeight.w600, fontSize: 13.5),
                     ),
                 ],
               ),
@@ -422,15 +424,15 @@ class _GraficoBarrasState extends State<GraficoBarras> {
         builder: (t) => LayoutBuilder(builder: (context, k) {
           // a largura das barras acompanha o espaço: nem fiapos no computador, nem coladas no celular
           final series = valores.isEmpty ? 1 : valores.map((g) => g.length).fold<int>(1, math.max);
-          final vaga = (k.maxWidth - 46) / math.max(1, valores.length);
+          final vaga = (k.maxWidth - 52) / math.max(1, valores.length);
           final largura = ((vaga * .62 - 4 * (series - 1)) / series).clamp(5.0, 30.0).toDouble();
           // toque escolhe o grupo pela posição; o gráfico não disputa o arrastar da tela
           return GestureDetector(
           behavior: HitTestBehavior.translucent,
           onTapUp: (d) {
             if (valores.isEmpty) return;
-            final util = k.maxWidth - 40;
-            final g = (((d.localPosition.dx - 40) / util) * valores.length).floor().clamp(0, valores.length - 1).toInt();
+            final util = k.maxWidth - 46;
+            final g = (((d.localPosition.dx - 46) / util) * valores.length).floor().clamp(0, valores.length - 1).toInt();
             if (w.onToque != null) {
               w.onToque!(g);
             } else {
@@ -452,7 +454,7 @@ class _GraficoBarrasState extends State<GraficoBarras> {
               leftTitles: AxisTitles(
                 sideTitles: SideTitles(
                   showTitles: true,
-                  reservedSize: 40,
+                  reservedSize: 54,
                   interval: passoRedondo(topo),
                   getTitlesWidget: (v, meta) => v == meta.max ? const SizedBox.shrink() : Padding(padding: const EdgeInsets.only(right: 6), child: Text(formatoY(v), style: _estiloEixo, textAlign: TextAlign.right, maxLines: 1, softWrap: false)),
                 ),
@@ -460,7 +462,7 @@ class _GraficoBarrasState extends State<GraficoBarras> {
               bottomTitles: AxisTitles(
                 sideTitles: SideTitles(
                   showTitles: true,
-                  reservedSize: rodape == null ? 24 : 40,
+                  reservedSize: rodape == null ? 26 : 44,
                   getTitlesWidget: (v, meta) {
                     final i = v.toInt();
                     if (i < 0 || i >= rotulos.length) return const SizedBox.shrink();
@@ -471,7 +473,7 @@ class _GraficoBarrasState extends State<GraficoBarras> {
                       child: Column(mainAxisSize: MainAxisSize.min, children: [
                         Text(rotulos[i], style: _estiloEixo.copyWith(color: sel ? G.branco : G.apagado, fontWeight: sel ? FontWeight.w700 : FontWeight.w600)),
                         if (rodape != null)
-                          Text(rodape![i], style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.w700, color: coresRodape?[i] ?? G.apagado)),
+                          Text(rodape![i], style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: coresRodape?[i] ?? G.apagado)),
                       ]),
                     );
                   },
@@ -483,12 +485,12 @@ class _GraficoBarrasState extends State<GraficoBarras> {
               handleBuiltInTouches: false,
               touchTooltipData: BarTouchTooltipData(
                 getTooltipColor: (_) => G.dica,
-                tooltipBorderRadius: BorderRadius.circular(12),
+                tooltipBorderRadius: BorderRadius.circular(14),
                 fitInsideHorizontally: true,
                 fitInsideVertically: true,
                 getTooltipItem: (group, gi, rod, ri) => BarTooltipItem(
                   '${ri == 0 ? '${rotulos[gi]}\n' : ''}${ri < nomes.length ? '${nomes[ri]}: ' : ''}${brl(valores[gi][ri])}',
-                  TextStyle(color: Color.lerp(cores[ri % cores.length], Colors.white, .35), fontWeight: FontWeight.w700, fontSize: 12.5),
+                  TextStyle(color: Color.lerp(cores[ri % cores.length], Colors.white, .35), fontWeight: FontWeight.w600, fontSize: 13.5),
                 ),
               ),
             ),
@@ -504,13 +506,7 @@ class _GraficoBarrasState extends State<GraficoBarras> {
                       BarChartRodData(
                         toY: valores[g][s] * t,
                         width: largura,
-                        gradient: LinearGradient(
-                          begin: Alignment.bottomCenter,
-                          end: Alignment.topCenter,
-                          colors: selecionado == null || selecionado == g
-                              ? [cores[s % cores.length].withValues(alpha: .75), cores[s % cores.length]]
-                              : [cores[s % cores.length].withValues(alpha: .22), cores[s % cores.length].withValues(alpha: .38)],
-                        ),
+                        gradient: gelBarra(cores[s % cores.length], alfa: selecionado == null || selecionado == g ? 1 : .32),
                         borderRadius: valores[g][s] < 0
                             ? BorderRadius.vertical(bottom: Radius.circular(math.min(largura / 2, 7)))
                             : BorderRadius.vertical(top: Radius.circular(math.min(largura / 2, 7))),
@@ -523,34 +519,6 @@ class _GraficoBarrasState extends State<GraficoBarras> {
         );
         }),
       ),
-    );
-  }
-}
-
-/// Rosca (donut) com o total no meio; toque numa fatia para destacar.
-class Rosca extends StatefulWidget {
-  final List<double> valores;
-  final List<Color> cores;
-  final String centro, sub;
-  final double tam;
-  final ValueChanged<int?>? onToque;
-  const Rosca({super.key, required this.valores, required this.cores, required this.centro, this.sub = '', this.tam = 180, this.onToque});
-  @override
-  State<Rosca> createState() => _RoscaState();
-}
-
-class _RoscaState extends State<Rosca> {
-  @override
-  Widget build(BuildContext context) {
-    final tot = widget.valores.fold<double>(0, (a, b) => a + (b > 0 ? b : 0));
-    return RoscaModerna(
-      valores: widget.valores,
-      cores: widget.cores,
-      tam: widget.tam,
-      onToque: widget.onToque,
-      centro: (sel) => sel != null && tot > 0 && sel < widget.valores.length
-          ? CentroRosca(rotulo: 'do total', valor: '${(widget.valores[sel] / tot * 100).toStringAsFixed(1).replaceAll('.', ',')}%', cor: widget.cores[sel % widget.cores.length])
-          : CentroRosca(rotulo: widget.sub, valor: widget.centro),
     );
   }
 }
@@ -575,8 +543,8 @@ class Legenda extends StatelessWidget {
   Widget build(BuildContext context) => Row(mainAxisSize: MainAxisSize.min, children: [
         tracejada
             ? SizedBox(width: 14, height: 3, child: Row(children: [Container(width: 5, color: cor), const SizedBox(width: 3), Container(width: 5, color: cor)]))
-            : Container(width: 10, height: 10, decoration: BoxDecoration(color: cor, borderRadius: BorderRadius.circular(3))),
-        const SizedBox(width: 6),
-        Text(t, style: TextStyle(color: G.apagado, fontSize: 12.5)),
+            : PontoLuz(cor, tam: 10),
+        const SizedBox(width: 7),
+        Text(t, style: TextStyle(color: G.apagado, fontSize: 14)),
       ]);
 }

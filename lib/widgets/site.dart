@@ -1,5 +1,8 @@
-// Peças visuais copiadas do site Diário da Carteira (medidas e cores tiradas
-// do próprio site, tema a tema). Use estas em vez de inventar estilos novos.
+// Peças visuais usadas no app inteiro, todas no mesmo vidro (widgets/vidro.dart):
+// cartões são placas, blocos de apoio são poços, ícones coloridos são gemas.
+// Use estas em vez de inventar estilos novos.
+
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
@@ -8,6 +11,7 @@ import '../dados/categorias.dart';
 import '../tema.dart';
 import '../tema_site.dart';
 import 'animado.dart';
+import 'vidro.dart';
 
 /// Cores do tema em uso (Minimal escuro se nenhum estiver ativo).
 class S {
@@ -45,22 +49,17 @@ class S {
   /// Pílula escolhida dentro de um seletor (branca no escuro, preta no claro).
   static Color get pilula => c('tab-on');
   static Color get pilulaInk => c('tab-on-ink');
-  /// Borda dos cartões: um fio bem fino.
+  /// Borda fininha para o que não é vidro (divisões, contornos simples).
   static Color get bordaCartao => t.c['borda'] ?? line;
-  /// Sombra dos cartões: nenhuma no escuro; bem leve no claro.
-  static List<BoxShadow> get sombraCartao => escuro
-      ? const []
-      : const [BoxShadow(color: Color(0x0D000000), blurRadius: 24, offset: Offset(0, 8), spreadRadius: -6)];
+  /// Vidro dos botões secundários (redondos e pílulas): o alfa diz quanto tinge.
+  static Color get vidroBotao => t.c['vidro-botao'] ?? tile;
   /// Cantos dos cartões.
   static const raio = 28.0;
-  /// Caixa de cartão: grafite em leve degradê, cantos bem redondos e borda fininha.
-  static BoxDecoration caixa({double raio = S.raio, Color? cor}) => BoxDecoration(
-        color: cor,
-        gradient: cor == null ? LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [c('card'), t.c['card-2'] ?? c('card')]) : null,
-        borderRadius: BorderRadius.circular(raio),
-        border: Border.all(color: bordaCartao),
-        boxShadow: sombraCartao,
-      );
+  /// Cartão de vidro como decoração. Prefira o widget Vidro, que acompanha a luz.
+  static Decoration caixa({double raio = S.raio, Color? cor, double esp = 4}) =>
+      VidroDeco(ReceitaVidro(tipo: TipoVidro.placa, escuro: escuro, raio: raio, esp: esp, cor: cor));
+  /// Rebaixo no vidro: números de apoio, campos e trilhos.
+  static Decoration poco({double raio = 20, Color? cor}) => pocoVidro(raio: raio, cor: cor);
   static const fonteNum = 'Outfit';
 }
 
@@ -142,7 +141,7 @@ class IconeSite extends StatelessWidget {
   }
 }
 
-/// .card do site: branco, borda fina, cantos de 18 e sombra bem leve.
+/// Cartão padrão: uma placa de vidro.
 class CartaoSite extends StatelessWidget {
   final Widget child;
   final EdgeInsetsGeometry padding;
@@ -150,16 +149,22 @@ class CartaoSite extends StatelessWidget {
   final Color? cor;
   const CartaoSite({super.key, required this.child, this.padding = const EdgeInsets.all(18), this.onTap, this.cor});
   @override
-  Widget build(BuildContext context) {
-    final r = BorderRadius.circular(S.raio);
-    return Container(
-      decoration: S.caixa(cor: cor),
-      child: Material(
-        type: MaterialType.transparency,
-        child: InkWell(borderRadius: r, onTap: onTap, child: Padding(padding: padding, child: child)),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => Vidro(cor: cor, padding: padding, onTap: onTap, child: child);
+}
+
+/// Risco gravado no vidro (entre as linhas de uma lista): um fio escuro com um
+/// fio de luz logo abaixo.
+class Sulco extends StatelessWidget {
+  final double antes, depois;
+  const Sulco({super.key, this.antes = 0, this.depois = 0});
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: EdgeInsets.only(left: antes, right: depois),
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          Container(height: 1, color: S.escuro ? const Color(0x52000000) : const Color(0x12000000)),
+          Container(height: 1, color: S.escuro ? const Color(0x0FFFFFFF) : const Color(0xCCFFFFFF)),
+        ]),
+      );
 }
 
 /// Título de cartão (Outfit 19) com subtítulo e um botão pequeno à direita.
@@ -185,50 +190,63 @@ class CabecalhoSite extends StatelessWidget {
       );
 }
 
-/// .btn.sm: botão pequeno com borda e cantos de 8.
+/// Botão pequeno em pílula: vidro (ou branco, se [primario]).
 class BotaoSm extends StatelessWidget {
   final String texto;
   final VoidCallback? onTap;
   final bool seta, primario;
   const BotaoSm(this.texto, {super.key, this.onTap, this.seta = true, this.primario = false});
   @override
-  Widget build(BuildContext context) => Material(
-        color: primario ? S.cta : S.tile,
-        shape: StadiumBorder(side: BorderSide(color: primario ? S.cta : S.bordaTile)),
-        child: InkWell(
-          customBorder: const StadiumBorder(),
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
-            child: Row(mainAxisSize: MainAxisSize.min, children: [
-              Text(texto, style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: primario ? S.ctaInk : S.ink)),
-              if (seta) ...[const SizedBox(width: 6), IconeSite(Ico.dir, tam: 13, cor: primario ? S.ctaInk : S.ink2)],
-            ]),
-          ),
-        ),
+  Widget build(BuildContext context) => Vidro(
+        tipo: primario ? TipoVidro.gema : TipoVidro.botao,
+        raio: 99,
+        esp: 2.5,
+        forca: primario ? 1 : .7,
+        cor: primario ? S.cta : S.vidroBotao,
+        onTap: onTap,
+        padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 10),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          Text(texto, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: primario ? S.ctaInk : S.ink, height: 1.2)),
+          if (seta) ...[const SizedBox(width: 6), IconeSite(Ico.dir, tam: 13, cor: primario ? S.ctaInk : S.ink2)],
+        ]),
       );
 }
 
-/// Ícone de categoria: desenho cheio na cor da categoria, sobre um quadrado
-/// de cantos arredondados com a mesma cor bem clarinha (no escuro, um pouco
-/// mais forte e o ícone mais claro, para não sumir).
+/// Ícone de categoria: desenho branco sobre uma pastilha de vidro tingida com a
+/// cor da categoria.
 class IconeCatSite extends StatelessWidget {
   final Categoria cat;
   final bool entrada;
   final double tam;
   const IconeCatSite(this.cat, {super.key, this.entrada = false, this.tam = 44});
   @override
-  Widget build(BuildContext context) {
-    final esc = S.escuro;
-    final cor = esc ? Color.lerp(cat.cor, Colors.white, .3)! : cat.cor;
-    return Container(
-      width: tam,
-      height: tam,
-      decoration: BoxDecoration(color: cat.cor.withValues(alpha: esc ? .22 : .13), borderRadius: BorderRadius.circular(tam * .32)),
-      alignment: Alignment.center,
-      child: Icon(cat.icone, size: tam * .52, color: cor),
-    );
+  Widget build(BuildContext context) => PastilhaVidro(cor: cat.cor, tam: tam, child: Icon(cat.icone, size: tam * .5, color: PastilhaVidro.tinta(cat.cor)));
+}
+
+/// Pastilha de vidro tingida com um ícone (categorias, avisos).
+class PastilhaVidro extends StatelessWidget {
+  final Color cor;
+  final double tam;
+  final Widget child;
+  const PastilhaVidro({super.key, required this.cor, required this.child, this.tam = 44});
+
+  /// Cor do ícone: no escuro, a própria cor bem clara; no claro, a cor escurecida.
+  static Color tinta(Color c) => S.escuro ? Color.lerp(c, Colors.white, .72)! : Color.lerp(c, Colors.black, .22)!;
+
+  /// Cores muito escuras (azul-marinho) ganham luz para aparecer no vidro escuro.
+  static Color _viva(Color c) {
+    final h = HSLColor.fromColor(c);
+    return S.escuro ? h.withLightness(h.lightness.clamp(.36, .52)).toColor() : h.withSaturation(math.min(h.saturation, .74)).withLightness(h.lightness.clamp(.50, .66)).toColor();
   }
+
+  @override
+  Widget build(BuildContext context) => SizedBox.square(
+        dimension: tam,
+        child: DecoratedBox(
+          decoration: botaoVidro(raio: tam * .32, esp: tam >= 40 ? 2.5 : 2, forca: .6, cor: _viva(cor).withValues(alpha: S.escuro ? .58 : .42)),
+          child: Center(child: child),
+        ),
+      );
 }
 
 /// Linha de lançamento do site (.tx): ícone, título, "categoria · forma" e valor.
@@ -254,7 +272,7 @@ class LinhaTxSite extends StatelessWidget {
                       Positioned(
                         right: -3,
                         top: -3,
-                        child: Container(width: 12, height: 12, decoration: BoxDecoration(color: S.neg, shape: BoxShape.circle, border: Border.all(color: S.c('card'), width: 2))),
+                        child: SizedBox.square(dimension: 13, child: DecoratedBox(decoration: gemaVidro(S.neg, esp: 1))),
                       ),
                     ]),
                   )
@@ -274,24 +292,22 @@ class LinhaTxSite extends StatelessWidget {
       );
 }
 
-/// .tx-l: caixa com as linhas e separadores que começam depois do ícone.
+/// Lista de lançamentos numa placa só, com riscos gravados entre as linhas.
 class ListaTxSite extends StatelessWidget {
   final List<Widget> linhas;
   const ListaTxSite(this.linhas, {super.key});
   @override
-  Widget build(BuildContext context) {
-    return Container(
-      clipBehavior: Clip.antiAlias,
-      decoration: S.caixa(raio: 24),
-      padding: const EdgeInsets.symmetric(vertical: 4),
-      child: Column(children: [
-        for (var i = 0; i < linhas.length; i++) ...[
-          if (i > 0) Padding(padding: const EdgeInsets.only(left: 71, right: 14), child: Divider(height: 1, thickness: 1, color: S.line)),
-          linhas[i],
-        ],
-      ]),
-    );
-  }
+  Widget build(BuildContext context) => Vidro(
+        raio: 24,
+        recortar: true,
+        padding: const EdgeInsets.symmetric(vertical: 4),
+        child: Column(children: [
+          for (var i = 0; i < linhas.length; i++) ...[
+            if (i > 0) const Sulco(antes: 71, depois: 14),
+            linhas[i],
+          ],
+        ]),
+      );
 }
 
 /// Cor "#rrggbb" guardada nos dados do site (cartões, por exemplo).
@@ -303,7 +319,7 @@ Color? corDeTexto(Object? v) {
   return n == null ? null : Color(0xFF000000 | n);
 }
 
-/// .btn.primary: botão cheio na cor principal, cantos de 8 (largura toda).
+/// Botão na largura toda: pílula branca com relevo (ou de vidro).
 class BotaoSite extends StatelessWidget {
   final String texto;
   final String? icone;
@@ -311,67 +327,66 @@ class BotaoSite extends StatelessWidget {
   final bool primario;
   const BotaoSite(this.texto, {super.key, this.icone, this.onTap, this.primario = true});
   @override
-  Widget build(BuildContext context) => Material(
-        color: primario ? S.cta : S.tile,
-        shape: StadiumBorder(side: BorderSide(color: primario ? S.cta : S.bordaTile)),
-        child: InkWell(
-          customBorder: const StadiumBorder(),
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 15),
-            child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-              if (icone != null) ...[IconeSite(icone!, tam: 18, cor: primario ? S.ctaInk : S.ink), const SizedBox(width: 8)],
-              Flexible(child: Text(texto, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: primario ? S.ctaInk : S.ink))),
-            ]),
-          ),
-        ),
+  Widget build(BuildContext context) => Vidro(
+        tipo: primario ? TipoVidro.gema : TipoVidro.botao,
+        raio: 99,
+        esp: primario ? 3.5 : 3,
+        forca: primario ? 1 : .7,
+        cor: primario ? S.cta : S.vidroBotao,
+        onTap: onTap,
+        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 15),
+        child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+          if (icone != null) ...[IconeSite(icone!, tam: 18, cor: primario ? S.ctaInk : S.ink), const SizedBox(width: 9)],
+          // o texto nunca é cortado: se não couber, encolhe um pouco
+          Flexible(child: FittedBox(fit: BoxFit.scaleDown, child: Text(texto, maxLines: 1, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: primario ? S.ctaInk : S.ink)))),
+        ]),
       );
 }
 
-/// .pl-l: atalho em cartão com ícone num quadrado azul-claro.
+/// Atalho em cartão: ícone num rebaixo, título, uma linha de apoio e a seta.
 class LinkSite extends StatelessWidget {
   final String icone, titulo, sub;
   final VoidCallback onTap;
   final double? progresso;
   const LinkSite({super.key, required this.icone, required this.titulo, required this.sub, required this.onTap, this.progresso});
   @override
-  Widget build(BuildContext context) => Material(
-        color: Colors.transparent,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-        child: Ink(
-          decoration: S.caixa(raio: 24),
-          child: InkWell(
-          borderRadius: BorderRadius.circular(24),
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.all(14),
-            child: Row(children: [
-              Container(
-                width: 46,
-                height: 46,
-                decoration: BoxDecoration(color: S.escuro ? const Color(0xFF17181A) : S.tile, borderRadius: BorderRadius.circular(14), border: Border.all(color: S.bordaTile)),
-                alignment: Alignment.center,
-                child: IconeSite(icone, tam: 20, cor: S.accent),
-              ),
-              const SizedBox(width: 13),
-              Expanded(
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(titulo, style: TextStyle(fontSize: 16.5, fontWeight: FontWeight.w600, color: S.ink, height: 1.35)),
-                  const SizedBox(height: 2),
-                  Text(sub, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 13.5, color: S.muted, height: 1.4)),
-                  if (progresso != null) ...[
-                    const SizedBox(height: 6),
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(99),
-                      child: LinearProgressIndicator(value: progresso!.clamp(0, 1).toDouble(), minHeight: 5, color: progresso! >= 1 ? S.pos : S.accent, backgroundColor: S.tile),
-                    ),
-                  ],
-                ]),
-              ),
-              IconeSite(Ico.dir, tam: 17, cor: S.muted),
+  Widget build(BuildContext context) => Vidro(
+        raio: 24,
+        onTap: onTap,
+        padding: const EdgeInsets.all(14),
+        child: Row(children: [
+          IconePoco(icone),
+          const SizedBox(width: 13),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(titulo, style: TextStyle(fontSize: 16.5, fontWeight: FontWeight.w600, color: S.ink, height: 1.35)),
+              const SizedBox(height: 2),
+              Text(sub, style: TextStyle(fontSize: 13.5, color: S.muted, height: 1.4)),
+              if (progresso != null) ...[
+                const SizedBox(height: 8),
+                TuboVidro(progresso!, altura: 8, cor: progresso! >= 1 ? S.pos : S.accent),
+              ],
             ]),
           ),
-        ),
+          const SizedBox(width: 8),
+          IconeSite(Ico.dir, tam: 17, cor: S.muted),
+        ]),
+      );
+}
+
+/// Ícone verde-limão dentro de um rebaixo (menus e listas de opções).
+class IconePoco extends StatelessWidget {
+  final String? icone;
+  final IconData? iconData;
+  final double tam;
+  final Color? cor;
+  const IconePoco(this.icone, {super.key, this.iconData, this.tam = 46, this.cor});
+  @override
+  Widget build(BuildContext context) => SizedBox.square(
+        dimension: tam,
+        child: DecoratedBox(
+          decoration: S.poco(raio: tam * .32),
+          child: Center(child: icone != null ? IconeSite(icone!, tam: tam * .44, cor: cor ?? S.accent) : Icon(iconData, size: tam * .5, color: cor ?? S.accent)),
         ),
       );
 }
