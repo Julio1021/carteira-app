@@ -257,7 +257,8 @@ class _CascaState extends State<Casca> {
           if (tela == 'doc') {
             abrirDocumentos(context);
             PCloud.i.carregar().then((_) {
-              if (mounted) abrirDocumento(context, PCloud.i.docs.first);
+              final qual = int.tryParse(q['doc'] ?? '');
+              if (mounted) abrirDocumento(context, PCloud.i.docs.firstWhere((x) => x.id == qual, orElse: () => PCloud.i.docs.first));
             });
           }
           if (tela == 'entrada') abrirFormLanc(context, entrada: true);

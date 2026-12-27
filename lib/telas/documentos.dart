@@ -6,6 +6,7 @@ import 'dart:typed_data';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/gestures.dart' show PointerScrollEvent, kTouchSlop;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
@@ -13,6 +14,7 @@ import 'package:google_mlkit_document_scanner/google_mlkit_document_scanner.dart
 import 'package:image_picker/image_picker.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:syncfusion_flutter_core/theme.dart';
+import 'package:syncfusion_flutter_pdf/pdf.dart' show PdfPageRotateAngle;
 import 'package:syncfusion_flutter_pdfviewer/pdfviewer.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -993,27 +995,214 @@ class TelaVerDocumento extends StatefulWidget {
 /// Fundo escuro do visualizador (o documento é o destaque).
 const _fundoVer = Color(0xFF111214);
 
-class _TelaVerDocumentoState extends State<TelaVerDocumento> {
-  Future<Uint8List>? conteudo;
+/// Espaço entre as páginas de um PDF.
+const _entrePaginas = 10.0;
+
+/// Em que ponta do PDF a página está encostada quando as barras aparecem.
+enum PontaPdf { comeco, meio, fim }
+
+/// Quanto o PDF sai do lugar enquanto as barras estão na tela, para nada dele ficar
+/// preso atrás delas: no começo desce até a barra de cima, no fim sobe até a de
+/// baixo e no meio não se mexe. Se cabe inteiro, fica no centro do que sobra entre as duas.
+///
+/// [tela] é a altura da área do PDF, [cima] e [baixo] o quanto cada barra cobre dela,
+/// [altura] a do documento inteiro (já com o zoom) e [rolado] o quanto ele já rolou.
+(double, PontaPdf) recuoPdf({required double tela, required double cima, required double baixo, required double altura, required double rolado}) {
+  if (altura <= tela - cima - baixo) return ((cima - baixo) / 2, PontaPdf.meio);
+  if (altura <= tela) return (cima - (tela - altura) / 2, PontaPdf.meio);
+  if (rolado <= 1) return (cima, PontaPdf.comeco);
+  if (rolado + tela >= altura - 2) return (-baixo, PontaPdf.fim);
+  return (0, PontaPdf.meio);
+}
+
+class _TelaVerDocumentoState extends State<TelaVerDocumento> with SingleTickerProviderStateMixin {
+  // o arquivo
   int? carregado;
+  Uint8List? bytes;
+  Object? erro;
+
+  // foto
   final zoom = TransformationController();
   Offset? toque;
-  /// Barras visíveis (um toque na foto esconde para ver em tela cheia).
-  bool barras = true;
   int giro = 0;
-  int pag = 1, paginas = 0;
 
-  void _carregar(DocNuvem d) {
-    if (carregado == d.id && conteudo != null) return;
-    carregado = d.id;
-    conteudo = PCloud.i.demo ? null : PCloud.i.bytes(d);
+  // PDF
+  final pdf = PdfViewerController();
+  /// O PDF já montado: é sempre o mesmo widget, para as barras se mexerem sem refazer as páginas.
+  Widget? visor;
+  bool pronto = false, selecionando = false;
+  String? falhaPdf;
+  int pag = 1, paginas = 0;
+  /// Altura de todas as páginas somadas, para cada 1 de largura.
+  double alturaPorLargura = 0;
+
+  // Barras: um toque esconde e mostra; deslizar ou dar zoom esconde.
+  final visiveis = ValueNotifier<bool>(true);
+  late final AnimationController barras;
+  late final CurvedAnimation curva;
+  double? _recuo;
+  Object? _medidas;
+  PontaPdf _ponta = PontaPdf.meio;
+  /// Dedos na tela e onde cada um encostou.
+  final _dedos = <int, Offset>{};
+  bool _foiDeslize = false;
+
+  @override
+  void initState() {
+    super.initState();
+    barras = AnimationController(vsync: this, value: 1, duration: const Duration(milliseconds: 280));
+    curva = CurvedAnimation(parent: barras, curve: Curves.easeOutCubic, reverseCurve: Curves.easeInCubic);
   }
 
   @override
   void dispose() {
+    curva.dispose();
+    barras.dispose();
+    visiveis.dispose();
+    pdf.dispose();
     zoom.dispose();
     super.dispose();
   }
+
+  void _carregar(DocNuvem d) {
+    if (carregado == d.id) return;
+    carregado = d.id;
+    bytes = null;
+    erro = null;
+    if (PCloud.i.demo) return;
+    PCloud.i.bytes(d).then(
+      (b) {
+        if (mounted && carregado == d.id) setState(() => bytes = b);
+      },
+      onError: (Object e) {
+        if (mounted && carregado == d.id) setState(() => erro = e);
+      },
+    );
+  }
+
+  // ------------------------------------------------------------ barras
+
+  void _mostrar(bool v) {
+    if (!mounted || visiveis.value == v) return;
+    visiveis.value = v;
+    if (v) _recuo = null; // onde a página fica depende de onde a leitura parou
+    if (semAnimacao(context)) {
+      barras.value = v ? 1 : 0;
+    } else if (v) {
+      barras.forward();
+    } else {
+      barras.reverse();
+    }
+  }
+
+  void _tocou() {
+    if (!_foiDeslize) _mostrar(!visiveis.value);
+  }
+
+  /// Deslizou: as barras saem. Puxar para além do começo (ou do fim) do PDF não rola
+  /// nada, então elas ficam. Devolve se o movimento já valeu.
+  bool _deslizou(Offset d) {
+    _foiDeslize = true;
+    final sobra = switch (_ponta) {
+      PontaPdf.comeco => d.dy > d.dx.abs(),
+      PontaPdf.fim => -d.dy > d.dx.abs(),
+      PontaPdf.meio => false,
+    };
+    if (sobra && visiveis.value) return false;
+    _mostrar(false);
+    return true;
+  }
+
+  void _moveu(PointerMoveEvent e) {
+    final ini = _dedos[e.pointer];
+    if (ini == null || selecionando) return;
+    final d = e.position - ini;
+    if (d.dx.abs() < kTouchSlop && d.dy.abs() < kTouchSlop) return; // ainda é um toque
+    if (_deslizou(d)) {
+      _dedos.remove(e.pointer);
+    } else {
+      _dedos[e.pointer] = e.position;
+    }
+  }
+
+  /// Percebe o deslize sem tirar do documento a rolagem, o zoom e a seleção de texto.
+  Widget _comGestos(Widget documento) => Listener(
+        onPointerDown: (e) {
+          _foiDeslize = false;
+          _dedos[e.pointer] = e.position;
+        },
+        onPointerMove: _moveu,
+        onPointerUp: (e) => _dedos.remove(e.pointer),
+        onPointerCancel: (e) => _dedos.remove(e.pointer),
+        onPointerSignal: (e) {
+          if (e is PointerScrollEvent) _deslizou(-e.scrollDelta);
+        },
+        child: documento,
+      );
+
+  // --------------------------------------------------------------- PDF
+
+  double _recuoDoPdf(Size area, double cima, double baixo) {
+    final medidas = (area, cima, baixo);
+    if (_recuo == null || _medidas != medidas) {
+      _medidas = medidas;
+      final z = pdf.zoomLevel;
+      final altura = paginas == 0 ? 0.0 : area.width * alturaPorLargura + _entrePaginas * (paginas - 1);
+      final (r, p) = recuoPdf(tela: area.height, cima: cima, baixo: baixo, altura: altura * z, rolado: pdf.scrollOffset.dy * z);
+      _recuo = r;
+      _ponta = p;
+    }
+    return _recuo!;
+  }
+
+  void _pdfPronto(PdfDocumentLoadedDetails e) {
+    if (!mounted) return;
+    final n = e.document.pages.count;
+    var soma = 0.0;
+    for (var i = 0; i < n; i++) {
+      final p = e.document.pages[i];
+      final t = p.size;
+      if (t.width <= 0 || t.height <= 0) continue;
+      final deitada = p.rotation == PdfPageRotateAngle.rotateAngle90 || p.rotation == PdfPageRotateAngle.rotateAngle270;
+      soma += deitada ? t.width / t.height : t.height / t.width;
+    }
+    setState(() {
+      paginas = n;
+      alturaPorLargura = soma;
+      falhaPdf = null;
+      pronto = true;
+      _recuo = null;
+    });
+  }
+
+  Widget _pdf(Uint8List b) => SfPdfViewerTheme(
+        data: const SfPdfViewerThemeData(backgroundColor: _fundoVer, progressBarColor: Colors.white),
+        child: SfPdfViewer.memory(
+          b,
+          controller: pdf,
+          canShowScrollHead: false,
+          canShowPaginationDialog: false,
+          pageSpacing: _entrePaginas,
+          maxZoomLevel: 8,
+          enableDoubleTapZooming: true,
+          onDocumentLoaded: _pdfPronto,
+          canShowPasswordDialog: false,
+          onDocumentLoadFailed: (e) {
+            if (!mounted) return;
+            setState(() => falhaPdf = '${e.error.contains('Password') ? 'Este PDF é protegido por senha e não abre aqui.' : 'Não consegui abrir este PDF aqui.'} Use Compartilhar para abrir em outro app.');
+          },
+          onPageChanged: (e) {
+            if (mounted) setState(() => pag = e.newPageNumber);
+          },
+          onTap: (_) => _tocou(),
+          onZoomLevelChanged: (z) {
+            if (z.newZoomLevel > z.oldZoomLevel) _mostrar(false);
+          },
+          onTextSelectionChanged: (s) => selecionando = s.selectedText != null,
+        ),
+      );
+
+  // -------------------------------------------------------------- foto
 
   void _duploToque() {
     final p = toque;
@@ -1024,9 +1213,63 @@ class _TelaVerDocumentoState extends State<TelaVerDocumento> {
     const z = 2.6;
     zoom.value = Matrix4.diagonal3Values(z, z, 1)..setTranslationRaw(-p.dx * (z - 1), -p.dy * (z - 1), 0);
     HapticFeedback.selectionClick();
+    _mostrar(false);
   }
 
+  Widget _foto(Uint8List b) => GestureDetector(
+        onTap: _tocou,
+        onDoubleTapDown: (e) => toque = e.localPosition,
+        onDoubleTap: _duploToque,
+        child: InteractiveViewer(
+          transformationController: zoom,
+          minScale: 1,
+          maxScale: 8,
+          child: SizedBox.expand(
+            child: RotatedBox(
+              quarterTurns: giro,
+              child: Image.memory(
+                b,
+                fit: BoxFit.contain,
+                filterQuality: FilterQuality.high,
+                gaplessPlayback: true,
+                errorBuilder: (_, __, ___) => const _Falha(msg: 'Este formato de imagem não abre aqui. Use Compartilhar para abrir em outro app.'),
+              ),
+            ),
+          ),
+        ),
+      );
+
+  // -------------------------------------------------------------- tela
+
   String _tamanho(int b) => b >= 1024 * 1024 ? '${(b / 1024 / 1024).toStringAsFixed(1).replaceAll('.', ',')} MB' : '${(b / 1024).round()} KB';
+
+  Widget _documento(DocNuvem d) {
+    final b = bytes;
+    if (b == null) {
+      if (!PCloud.i.demo) return const SizedBox.expand();
+      return _comGestos(GestureDetector(behavior: HitTestBehavior.opaque, onTap: _tocou, child: _Exemplo(d: d)));
+    }
+    if (d.pdf) return _comGestos(visor ??= _pdf(b));
+    if (d.imagem) return _comGestos(_foto(b));
+    return const SizedBox.expand();
+  }
+
+  /// O que aparece no lugar do documento: abrindo, sem internet, arquivo que não abre.
+  Widget? _aviso(DocNuvem d) {
+    final e = erro;
+    if (e != null) {
+      return _Falha(
+        msg: e is PCloudErro ? e.msg : 'Não consegui abrir. Este documento ainda não está no celular e parece que você está sem internet.',
+        onTentar: () => setState(() => carregado = null),
+      );
+    }
+    if (bytes == null) return PCloud.i.demo ? null : const _Abrindo();
+    if (d.pdf) {
+      if (pronto) return null;
+      return falhaPdf == null ? const _Abrindo() : _Falha(msg: falhaPdf!);
+    }
+    return d.imagem ? null : const _Falha(msg: 'Este tipo de arquivo não abre dentro do app. Use Compartilhar para abrir em outro app.');
+  }
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
@@ -1051,109 +1294,107 @@ class _TelaVerDocumentoState extends State<TelaVerDocumento> {
             if (!kIsWeb) _AcaoVer(ico: _icoCompart, t: 'Compartilhar', onTap: () => compartilharDoc(context, d)),
             _AcaoVer(icone: Icons.more_horiz_rounded, t: 'Opções', onTap: () => _opcoesDoc(context, d, fecharAoExcluir: true)),
           ]);
-
-          Widget conteudoVer(Uint8List b) {
-            if (d.pdf) {
-              return SfPdfViewerTheme(
-                data: const SfPdfViewerThemeData(backgroundColor: _fundoVer, progressBarColor: Colors.white),
-                child: SfPdfViewer.memory(
-                  b,
-                  canShowScrollHead: false,
-                  canShowPaginationDialog: false,
-                  pageSpacing: 10,
-                  maxZoomLevel: 8,
-                  enableDoubleTapZooming: true,
-                  onDocumentLoaded: (e) => setState(() => paginas = e.document.pages.count),
-                  onPageChanged: (e) => setState(() => pag = e.newPageNumber),
-                ),
+          // no PDF a barra leva junto o fundo escuro: a página branca não passa por trás do vidro nem recebe a sombra dele
+          Widget barra(Widget b) => ValueListenableBuilder<bool>(
+                valueListenable: visiveis,
+                builder: (_, v, filho) => ExcludeSemantics(excluding: !v, child: filho),
+                child: d.pdf ? ClipRect(child: ColoredBox(color: _fundoVer, child: b)) : b,
               );
-            }
-            if (d.imagem) {
-              return GestureDetector(
-                onTap: () => setState(() => barras = !barras),
-                onDoubleTapDown: (e) => toque = e.localPosition,
-                onDoubleTap: _duploToque,
-                child: InteractiveViewer(
-                  transformationController: zoom,
-                  minScale: 1,
-                  maxScale: 8,
-                  child: SizedBox.expand(
-                    child: RotatedBox(
-                      quarterTurns: giro,
-                      child: Image.memory(
-                        b,
-                        fit: BoxFit.contain,
-                        filterQuality: FilterQuality.high,
-                        gaplessPlayback: true,
-                        errorBuilder: (_, __, ___) => const _Falha(msg: 'Este formato de imagem não abre aqui. Use Compartilhar para abrir em outro app.'),
-                      ),
-                    ),
-                  ),
-                ),
-              );
-            }
-            return const _Falha(msg: 'Este tipo de arquivo não abre dentro do app. Use Compartilhar para abrir em outro app.');
-          }
-
-          final corpo = PCloud.i.demo
-              ? _Exemplo(d: d)
-              : FutureBuilder<Uint8List>(
-                  future: conteudo,
-                  builder: (context, s) {
-                    if (s.hasError) {
-                      return _Falha(
-                        msg: s.error is PCloudErro ? (s.error as PCloudErro).msg : 'Não consegui abrir. Este documento ainda não está no celular e parece que você está sem internet.',
-                        onTentar: () => setState(() {
-                          carregado = null;
-                          conteudo = null;
-                        }),
-                      );
-                    }
-                    if (!s.hasData) {
-                      return const Center(
-                        child: Column(mainAxisSize: MainAxisSize.min, children: [
-                          SizedBox(width: 28, height: 28, child: CircularProgressIndicator(strokeWidth: 2.5, color: Colors.white)),
-                          SizedBox(height: 14),
-                          Text('Abrindo…', style: TextStyle(color: Colors.white70, fontSize: 14)),
-                        ]),
-                      );
-                    }
-                    return conteudoVer(s.data!);
-                  },
-                );
+          final bordas = MediaQuery.paddingOf(context);
 
           return AnnotatedRegion<SystemUiOverlayStyle>(
             value: SystemUiOverlayStyle.light.copyWith(statusBarColor: Colors.transparent, systemNavigationBarColor: _fundoVer),
             child: Scaffold(
               backgroundColor: _fundoVer,
-              // PDF: barras fixas em cima e embaixo. Foto: tela cheia, barras por cima (um toque esconde).
-              body: d.pdf
-                  ? Column(children: [topo, Expanded(child: corpo), base])
-                  : Stack(children: [
-                      Positioned.fill(child: corpo),
-                      Positioned(top: 0, left: 0, right: 0, child: _Some(visivel: barras, deCima: true, child: topo)),
-                      Positioned(bottom: 0, left: 0, right: 0, child: _Some(visivel: barras, child: base)),
-                    ]),
+              body: Flow(
+                delegate: _Palco(
+                  barras: curva,
+                  pixel: MediaQuery.devicePixelRatioOf(context),
+                  faixa: d.pdf ? bordas.top : 0,
+                  // botões do Android ocupam lugar; o risquinho dos gestos pode ficar por cima
+                  rodape: d.pdf && bordas.bottom > 30 ? bordas.bottom : 0,
+                  recuo: d.pdf ? _recuoDoPdf : null,
+                  pronto: pronto,
+                ),
+                children: [
+                  _documento(d),
+                  _Capa(aviso: _aviso(d)),
+                  const ColoredBox(color: _fundoVer),
+                  barra(topo),
+                  barra(base),
+                ],
+              ),
             ),
           );
         },
       );
 }
 
-/// Barra que sai da tela deslizando (um toque na foto esconde e mostra).
-class _Some extends StatelessWidget {
-  final bool visivel, deCima;
-  final Widget child;
-  const _Some({required this.visivel, required this.child, this.deCima = false});
+/// O documento na tela inteira e as barras por cima, entrando e saindo sem refazer
+/// nada do documento. Fora da tela elas nem são desenhadas (nem recebem toque).
+/// Filhos: documento, capa, faixa do relógio, barra de cima e barra de baixo.
+class _Palco extends FlowDelegate {
+  /// 1 = barras na tela, 0 = fora.
+  final Animation<double> barras;
+  /// Pontos da tela por unidade: a página para sempre em ponto inteiro (nítida).
+  final double pixel;
+  /// Lugar do relógio e dos botões do celular, por onde o PDF não passa.
+  final double faixa, rodape;
+  /// Quanto o documento sai do lugar com as barras na tela.
+  final double Function(Size area, double cima, double baixo)? recuo;
+  final bool pronto;
+  _Palco({required this.barras, required this.pixel, required this.faixa, required this.rodape, required this.recuo, required this.pronto}) : super(repaint: barras);
+
   @override
-  Widget build(BuildContext context) => IgnorePointer(
-        ignoring: !visivel,
-        child: AnimatedSlide(
-          offset: visivel ? Offset.zero : Offset(0, deCima ? -1.2 : 1.3),
-          duration: Duration(milliseconds: semAnimacao(context) ? 0 : 280),
-          curve: visivel ? Curves.easeOutCubic : Curves.easeInCubic,
-          child: child,
-        ),
+  BoxConstraints getConstraintsForChild(int i, BoxConstraints c) => switch (i) {
+        0 => BoxConstraints.tight(Size(c.maxWidth, c.maxHeight - faixa - rodape)),
+        1 => BoxConstraints.tight(c.biggest),
+        2 => BoxConstraints.tight(Size(c.maxWidth, faixa)),
+        _ => BoxConstraints(minWidth: c.maxWidth, maxWidth: c.maxWidth), // a altura é a de cada barra
+      };
+
+  @override
+  void paintChildren(FlowPaintingContext context) {
+    final v = barras.value, tela = context.size;
+    final topo = context.getChildSize(3)!.height, base = context.getChildSize(4)!.height;
+    final sai = v > 0 && recuo != null ? v * recuo!(Size(tela.width, tela.height - faixa - rodape), topo - faixa, base - rodape) : 0.0;
+    void pinta(int i, double y) => context.paintChild(i, transform: Matrix4.translationValues(0, (y * pixel).roundToDouble() / pixel, 0));
+    pinta(0, faixa + sai);
+    pinta(1, 0);
+    if (faixa > 0) pinta(2, 0);
+    if (v > 0) {
+      pinta(3, -(1 - v) * topo * 1.15);
+      pinta(4, tela.height - base + (1 - v) * base * 1.15);
+    }
+  }
+
+  @override
+  bool shouldRelayout(_Palco old) => old.faixa != faixa || old.rodape != rodape;
+
+  @override
+  bool shouldRepaint(_Palco old) => old.barras != barras || old.pixel != pixel || old.faixa != faixa || old.rodape != rodape || old.recuo != recuo || old.pronto != pronto;
+}
+
+/// Cobre o documento enquanto ele abre (ou quando não abre) e sai clareando.
+class _Capa extends StatelessWidget {
+  final Widget? aviso;
+  const _Capa({required this.aviso});
+  @override
+  Widget build(BuildContext context) => AnimatedSwitcher(
+        duration: Duration(milliseconds: semAnimacao(context) ? 0 : 200),
+        child: aviso == null ? const SizedBox.expand() : ColoredBox(color: _fundoVer, child: SizedBox.expand(child: aviso)),
+      );
+}
+
+class _Abrindo extends StatelessWidget {
+  const _Abrindo();
+  @override
+  Widget build(BuildContext context) => const Center(
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          SizedBox(width: 28, height: 28, child: CircularProgressIndicator(strokeWidth: 2.5, color: Colors.white)),
+          SizedBox(height: 14),
+          Text('Abrindo…', style: TextStyle(color: Colors.white70, fontSize: 14)),
+        ]),
       );
 }
 
@@ -1162,7 +1403,7 @@ class _VidroVer extends StatelessWidget {
   final Widget child;
   const _VidroVer({required this.child});
   @override
-  Widget build(BuildContext context) => VidroFlutuante(escuro: true, raio: 27, esp: 3.5, alfa: .60, desfoque: 20, child: Material(type: MaterialType.transparency, child: child));
+  Widget build(BuildContext context) => VidroFlutuante(escuro: true, raio: 27, esp: 3.5, alfa: .80, desfoque: 20, child: Material(type: MaterialType.transparency, child: child));
 }
 
 class _BarraTopoVer extends StatelessWidget {
@@ -1236,6 +1477,7 @@ class _InfoVer extends StatelessWidget {
   const _InfoVer(this.t);
   @override
   Widget build(BuildContext context) => Center(
+        heightFactor: 1,
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
           decoration: BoxDecoration(color: Colors.white12, borderRadius: BorderRadius.circular(20)),
