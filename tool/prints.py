@@ -16,6 +16,8 @@ ESCURO, CLARO = "", "&tema=minimal-claro"
 # nome, endereço (depois de ?demo=1) e quanto rolar antes de cada print
 TELAS = [
     ("inicio", ESCURO, (0, 760, 1520, 2280, 4300)),
+    ("inicio-valor-no-fundo", "&conta=fundo", (0,)),
+    ("inicio-valor-em-cima", "&conta=cima", (0,)),
     ("extrato", "&aba=1", (0, 700)),
     ("analise", "&aba=1&analise=1", (0, 700, 1400, 6500)),
     ("planejar", "&aba=2", (0, 700, 8300)),

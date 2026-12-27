@@ -44,6 +44,7 @@ import 'telas/descobertas.dart';
 import 'telas/objetivos.dart';
 import 'telas/retro.dart';
 import 'telas/valor_invest.dart';
+import 'telas/conta_inicio.dart';
 import 'telas/inicio_nuvem.dart';
 import 'telas/mais.dart';
 import 'telas/menu_site.dart';
@@ -61,14 +62,16 @@ Future<void> main() async {
       valoresOcultos = true;
     }
     indicesAtuais.value = indicesExemplo(ymDe(hojeIso()));
-    if (Uri.base.queryParameters['valor'] == 'cima') estiloValor.value = EstiloValor.emCima;
+    visualInvest.value = Uri.base.queryParameters['valor'] == 'cima' ? 1 : 0;
+    visualConta.value = switch (Uri.base.queryParameters['conta']) { 'fundo' => 1, 'cima' => 2, _ => 0 };
   } else {
     await carregarAparencia();
     await carregarAbertura();
     await carregarPrivacidade();
     await carregarTelaCheia();
     await carregarNome();
-    await carregarEstiloValor();
+    await visualInvest.carregar();
+    await visualConta.carregar();
     await LuzMovel.carregar();
     LuzMovel.ligar();
     valoresOcultos = privacidade.value;

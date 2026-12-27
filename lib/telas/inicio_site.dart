@@ -17,7 +17,7 @@ import '../dados/resumo.dart';
 import '../tema.dart';
 import '../util/fmt.dart';
 import '../widgets/comum.dart';
-import '../widgets/movimento.dart' show Toque, emSequencia;
+import '../widgets/movimento.dart' show Toque, ToqueSimples, emSequencia;
 import '../widgets/animado.dart';
 import '../widgets/site.dart';
 import '../widgets/minimal.dart';
@@ -26,6 +26,7 @@ import '../widgets/pecas.dart';
 import '../widgets/vidro.dart';
 import 'classificar.dart';
 import 'conferir.dart';
+import 'conta_inicio.dart';
 import 'documentos.dart';
 import 'lancar.dart';
 import 'planejar.dart';
@@ -163,7 +164,7 @@ class InicioSite extends StatelessWidget {
   }
 }
 
-/// Cartão do topo (.hx): mês, saldo em conta, fim do mês, entrou/saiu e limite.
+/// O alto do Início e do Extrato: a troca de mês e o cartão com o valor.
 class HeroSite extends StatelessWidget {
   final ResumoMes r;
   final String ym;
@@ -176,90 +177,27 @@ class HeroSite extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final repo = RepoScope.of(context);
-    final emConta = r.emConta;
-    final contas = repo.contas;
-    String? atu;
-    var velho = false;
-    if (contas.isNotEmpty) {
-      final d = (contas.map((c) => c.data).toList()..sort()).last;
-      final dias = diasEntre(d, hojeIso()) - 1;
-      velho = dias >= 2;
-      atu = dias <= 0 ? 'atualizado hoje' : (dias == 1 ? 'atualizado ontem' : 'atualizado há $dias dias');
-    }
-    final grande = TextStyle(
-      fontFamily: S.fonteNum,
-      color: S.ink,
-      fontSize: mini ? 44 : 52,
-      fontWeight: FontWeight.w600,
-      letterSpacing: -1.6,
-      height: 1.08,
-      fontFeatures: const [FontFeature.tabularFigures()],
-      // o número flutua um pouco acima do vidro
-      shadows: S.escuro ? const [Shadow(color: Color(0x80000000), offset: Offset(0, 5), blurRadius: 12)] : null,
-    );
-    final apoio = TextStyle(fontSize: 16, color: S.muted, height: 1.4);
-    final olho = ValueListenableBuilder<bool>(
-      valueListenable: privacidade,
-      builder: (_, o, __) => _Toque(
-        onTap: () => definirPrivacidade(!o),
-        child: Padding(padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4), child: IconeSite(o ? Ico.olhoFechado : Ico.olho, tam: 18, cor: S.muted)),
-      ),
-    );
-    final cartao = Vidro(
-      esp: 5.5,
-      bisel: 8,
-      padding: const EdgeInsets.fromLTRB(20, 20, 20, 20),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Row(children: [
-          Text(mini ? 'Sobra neste mês' : (emConta != null ? 'Em conta' : 'Sobra do mês'), style: TextStyle(fontSize: 17, color: S.muted)),
-          if (!mini) olho,
-        ]),
-        const SizedBox(height: 4),
-        FittedBox(
-          fit: BoxFit.scaleDown,
-          alignment: Alignment.centerLeft,
-          child: NumeroAnimado(mini ? r.sobra : (emConta ?? r.sobra), formato: brl, style: grande),
-        ),
-        if (!mini) ...[
-          const SizedBox(height: 8),
-          _Toque(
-            onTap: () => ajustarSaldoConta(context),
-            child: Row(children: [
-              Flexible(
-                child: Text(
-                  atu != null ? '$atu · ajustar' : 'informar saldo em conta',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: apoio.copyWith(color: velho ? S.second : S.muted),
-                ),
+    final cartao = !mini
+        ? CartaoConta(r: r, ym: ym, prev: prev, irEntradas: irEntradas, irSaidas: irSaidas)
+        : Vidro(
+            esp: 5.5,
+            bisel: 8,
+            padding: const EdgeInsets.fromLTRB(20, 20, 20, 20),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              Text('Sobra neste mês', style: TextStyle(fontSize: 17, color: S.muted)),
+              const SizedBox(height: 4),
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: NumeroAnimado(r.sobra, formato: brl, style: estiloNumerao(44)),
               ),
-              const SizedBox(width: 4),
-              IconeSite(Ico.dir, tam: 14, cor: velho ? S.second : S.muted),
-            ]),
-          ),
-          if (emConta != null && ym == ymDe(hojeIso())) ...[
-            const SizedBox(height: 2),
-            Text.rich(
-              TextSpan(children: [
-                const TextSpan(text: 'Fim do mês: '),
-                WidgetSpan(
-                  alignment: PlaceholderAlignment.baseline,
-                  baseline: TextBaseline.alphabetic,
-                  child: NumeroAnimado(emConta + prev.aReceber - prev.faltaPagar, formato: brl, style: apoio.copyWith(color: S.ink, fontWeight: FontWeight.w600)),
-                ),
+              const SizedBox(height: 18),
+              DoisValores(anima: true, [
+                (nome: 'Entrou', valor: r.entrou, ponto: S.pos, onTap: irEntradas),
+                (nome: 'Saiu', valor: r.saiu, ponto: S.neg, onTap: irSaidas),
               ]),
-              style: apoio,
-            ),
-          ],
-        ],
-        const SizedBox(height: 18),
-        DoisValores(anima: true, [
-          (nome: 'Entrou', valor: r.entrou, ponto: S.pos, onTap: irEntradas),
-          (nome: 'Saiu', valor: r.saiu, ponto: S.neg, onTap: irSaidas),
-        ]),
-      ]),
-    );
+            ]),
+          );
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       TrocaMesMinimal(ym: ym, onMes: onMes),
       const SizedBox(height: 18),
@@ -556,7 +494,7 @@ class RecebimentosSite extends StatelessWidget {
                 Expanded(
                   child: Builder(builder: (_) {
                     final x = ag[k];
-                    return _Toque(
+                    return ToqueSimples(
                     onTap: () => _tocarRecebimento(context, x, irPlanejar),
                     child: Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 4),
@@ -647,28 +585,6 @@ Widget linhaLancSite(BuildContext context, Repo repo, Lanc l, {VoidCallback? onT
 }
 
 /// Toque com leve encolhida, como os botões do site (:active scale).
-class _Toque extends StatefulWidget {
-  final Widget child;
-  final VoidCallback? onTap;
-  const _Toque({required this.child, this.onTap});
-  @override
-  State<_Toque> createState() => _ToqueState();
-}
-
-class _ToqueState extends State<_Toque> {
-  bool baixo = false;
-  @override
-  Widget build(BuildContext context) => GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTapDown: widget.onTap == null ? null : (_) => setState(() => baixo = true),
-        onTapCancel: () => setState(() => baixo = false),
-        onTapUp: (_) => setState(() => baixo = false),
-        onTap: widget.onTap,
-        child: AnimatedScale(scale: baixo ? .94 : 1, duration: const Duration(milliseconds: 120), child: widget.child),
-      );
-}
-
-
 /// Ponto da linha do tempo; o próximo recebimento pulsa de leve.
 class _Ponto extends StatefulWidget {
   final Color cor;

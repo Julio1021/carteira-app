@@ -8,7 +8,7 @@ import 'package:flutter/services.dart';
 import '../tema.dart';
 import '../util/fmt.dart' show brl;
 import 'animado.dart' show NumeroAnimado;
-import 'minimal.dart' show BlocoValor;
+import 'minimal.dart' show BlocoValor, PontoLuz;
 import 'movimento.dart';
 import 'vidro.dart';
 
@@ -498,13 +498,23 @@ class LinhaValor extends StatelessWidget {
   final String nome, valor;
   final String? extra;
   final double abreExtra;
-  final Color? cor;
-  final double folga;
-  const LinhaValor(this.nome, this.valor, {super.key, this.extra, this.abreExtra = 1, this.cor, this.folga = 10});
+  /// Cor do valor e do pontinho antes do nome.
+  final Color? cor, ponto;
+  /// Respiro em cima e embaixo, e dos lados (para a mancha do toque passar do texto).
+  final double folga, lado;
+  /// No lugar do [valor] escrito: um número que conta ao aparecer, por exemplo.
+  final Widget? valorVivo;
+  final VoidCallback? onTap;
+  const LinhaValor(this.nome, this.valor, {super.key, this.extra, this.abreExtra = 1, this.cor, this.ponto, this.folga = 10, this.lado = 0, this.valorVivo, this.onTap});
   @override
-  Widget build(BuildContext context) => Padding(
-        padding: EdgeInsets.symmetric(vertical: folga),
+  Widget build(BuildContext context) => onTap == null
+      ? _linha()
+      : Material(type: MaterialType.transparency, child: InkWell(borderRadius: BorderRadius.circular(14), onTap: onTap, child: _linha()));
+
+  Widget _linha() => Padding(
+        padding: EdgeInsets.symmetric(vertical: folga, horizontal: lado),
         child: Row(children: [
+          if (ponto != null) ...[PontoLuz(ponto!), const SizedBox(width: 8)],
           Text(nome, style: TextStyle(fontFamily: 'Outfit', color: G.apagado, fontSize: 15.5, height: 1.3)),
           const SizedBox(width: 12),
           Expanded(
@@ -515,7 +525,7 @@ class LinhaValor extends StatelessWidget {
               child: DefaultTextStyle(
                 style: TextStyle(fontFamily: 'Outfit', fontSize: 16.5, fontWeight: FontWeight.w600, letterSpacing: 0, height: 1.3, color: cor ?? G.texto),
                 child: Row(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.baseline, textBaseline: TextBaseline.alphabetic, children: [
-                  Text(valor, maxLines: 1),
+                  valorVivo ?? Text(valor, maxLines: 1),
                   if (extra != null && abreExtra > 0)
                     ClipRect(
                       child: Align(

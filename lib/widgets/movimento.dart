@@ -88,6 +88,28 @@ class _ToqueState extends State<Toque> {
   }
 }
 
+/// Toque sem mancha: o filho só encolhe um pouco (ícones soltos, linhas de texto).
+class ToqueSimples extends StatefulWidget {
+  final Widget child;
+  final VoidCallback? onTap;
+  const ToqueSimples({super.key, required this.child, this.onTap});
+  @override
+  State<ToqueSimples> createState() => _ToqueSimplesState();
+}
+
+class _ToqueSimplesState extends State<ToqueSimples> {
+  bool baixo = false;
+  @override
+  Widget build(BuildContext context) => GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTapDown: widget.onTap == null ? null : (_) => setState(() => baixo = true),
+        onTapCancel: () => setState(() => baixo = false),
+        onTapUp: (_) => setState(() => baixo = false),
+        onTap: widget.onTap,
+        child: AnimatedScale(scale: baixo ? .94 : 1, duration: const Duration(milliseconds: 120), child: widget.child),
+      );
+}
+
 /// Valor em reais que conta do número anterior até o novo.
 class ValorAnimado extends StatelessWidget {
   final double valor;

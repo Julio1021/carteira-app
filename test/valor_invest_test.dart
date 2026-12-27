@@ -9,7 +9,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 void main() {
   testWidgets('segurar o cartão por 1,2 s abre a escolha e troca o visual', (t) async {
     SharedPreferences.setMockInitialValues({});
-    estiloValor.value = EstiloValor.noFundo;
+    visualInvest.value = 0;
     t.view.physicalSize = const Size(720, 1520);
     t.view.devicePixelRatio = 2;
     addTearDown(t.view.reset);
@@ -58,7 +58,7 @@ void main() {
       await t.pumpAndSettle();
     }
     expect(find.text('Como mostrar o valor'), findsNothing);
-    expect(estiloValor.value, EstiloValor.emCima);
+    expect(visualInvest.value, 1);
     expect(find.text('Rentabilidade'), findsOneWidget);
     expect((await SharedPreferences.getInstance()).getString('estiloValor'), 'emCima');
   });
