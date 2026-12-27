@@ -433,6 +433,8 @@ class FormaPagamentoSite extends StatelessWidget {
 
 // ───────────────────────── Gastos por categoria ─────────────────────────
 
+String _inteira(double f) => f > 0 && f < .01 ? 'Menos de 1%' : '${(f * 100).round()}%';
+
 class GastosCategoriaSite extends StatelessWidget {
   final ResumoMes r;
   final ValueChanged<String> verCategoria;
@@ -490,7 +492,7 @@ class GastosCategoriaSite extends StatelessWidget {
               TuboVidro(temL ? u : part, cor: cor),
               const SizedBox(height: 5),
               Text(
-                !temL ? '${_pct(part)} do total' : (u > 1 ? 'Passou ${brl(v - l)} do limite de ${brl(l)}' : 'de ${brl(l)}'),
+                !temL ? '${_inteira(part)} do total' : (u > 1 ? 'Passou ${brl(v - l)} do limite de ${brl(l)}' : '${_inteira(u)} do limite de ${brl(l)}'),
                 style: TextStyle(fontSize: 13.5, height: 1.35, color: temL && u > 1 ? S.neg : S.muted),
               ),
             ]),

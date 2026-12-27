@@ -221,10 +221,8 @@ class HeroSite extends StatelessWidget {
           alignment: Alignment.centerLeft,
           child: NumeroAnimado(mini ? r.sobra : (emConta ?? r.sobra), formato: brl, style: grande),
         ),
-        const SizedBox(height: 8),
-        if (mini)
-          Text('Entrou ${brl(r.entrou)} − saiu ${brl(r.saiu)}', maxLines: 2, style: apoio)
-        else ...[
+        if (!mini) ...[
+          const SizedBox(height: 8),
           _Toque(
             onTap: () => ajustarSaldoConta(context),
             child: Row(children: [
@@ -697,17 +695,35 @@ class _Ponto extends StatefulWidget {
 
 class _PontoState extends State<_Ponto> with SingleTickerProviderStateMixin {
   late final AnimationController an = AnimationController(vsync: this, duration: const Duration(milliseconds: 1600));
-  bool iniciou = false;
+  bool _roda = false;
+
+  // pulsa uma batida sim, outra não
+  void _bate(int n) {
+    if (n.isEven) an.forward(from: 0);
+  }
+
+  void _ajustar() {
+    final roda = widget.pulsa && animacoesLigadas(context);
+    if (roda == _roda) return;
+    _roda = roda;
+    roda ? Compasso.entrar(_bate) : Compasso.sair(_bate);
+  }
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (iniciou) return;
-    iniciou = true;
-    if (widget.pulsa && animacoesLigadas(context)) an.repeat();
+    _ajustar();
+  }
+
+  @override
+  void didUpdateWidget(_Ponto old) {
+    super.didUpdateWidget(old);
+    _ajustar();
   }
 
   @override
   void dispose() {
+    if (_roda) Compasso.sair(_bate);
     an.dispose();
     super.dispose();
   }

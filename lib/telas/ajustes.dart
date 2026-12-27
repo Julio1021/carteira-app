@@ -132,7 +132,7 @@ class _TelaAjustesState extends State<TelaAjustes> {
         const RotuloSecao('Seus dados'),
         CaixaLista([
           item(Icons.file_upload_outlined, 'Importar backup', 'Traga o arquivo .json exportado do app antigo ou deste app', _importar),
-          item(Icons.file_download_outlined, 'Exportar backup', 'Salva uma cópia de tudo (${repo.totalRegistros} registros)', _exportar),
+          item(Icons.file_download_outlined, 'Exportar backup', 'Cópia de tudo (${repo.totalRegistros} registros)', _exportar),
         ]),
         const SizedBox(height: 24),
         const RotuloSecao('Importar do banco'),
@@ -204,13 +204,13 @@ class _AberturaAjuste extends StatelessWidget {
           value: aberturaLigada.value,
           onChanged: (v) => definirAbertura(ligada: v),
           title: const Text('Animação de abertura'),
-          subtitle: const Text('A carteira, as moedas e o gráfico do seu patrimônio ao abrir o app. Toque na tela para pular.'),
+          subtitle: const Text('A carteira, as moedas e o gráfico dos seus investimentos ao abrir o app. Toque na tela para pular.'),
         ),
         if (aberturaLigada.value)
           LinhaChave(
             value: aberturaValor.value,
             onChanged: (v) => definirAbertura(valor: v),
-            title: const Text('Mostrar o valor do patrimônio'),
+            title: const Text('Mostrar quanto você tem'),
             subtitle: const Text('Desligado, ninguém vê seu saldo quando você abre o app em público.'),
           ),
       ]),

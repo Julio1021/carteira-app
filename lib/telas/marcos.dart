@@ -14,6 +14,7 @@ import '../dados/marcos.dart';
 import '../dados/patrimonio.dart';
 import '../dados/repo.dart';
 import '../util/fmt.dart';
+import '../widgets/animado.dart' show Compasso, animacoesLigadas;
 import '../widgets/cenas_marco.dart';
 import '../widgets/comum.dart';
 import '../widgets/minimal.dart';
@@ -735,21 +736,23 @@ class _Pulso extends StatefulWidget {
 }
 
 class _PulsoState extends State<_Pulso> with SingleTickerProviderStateMixin {
-  late final AnimationController _a = AnimationController(vsync: this, duration: const Duration(milliseconds: 1800));
+  late final AnimationController _a = AnimationController(vsync: this, duration: const Duration(milliseconds: 1800), value: 1);
+  bool _roda = false;
+
+  void _bate(int _) => _a.forward(from: 0);
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    final parado = (MediaQuery.maybeDisableAnimationsOf(context) ?? false) || WidgetsBinding.instance.runtimeType.toString().contains('Test');
-    if (parado) {
-      _a.stop();
-    } else if (!_a.isAnimating) {
-      _a.repeat();
-    }
+    final roda = animacoesLigadas(context);
+    if (roda == _roda) return;
+    _roda = roda;
+    roda ? Compasso.entrar(_bate) : Compasso.sair(_bate);
   }
 
   @override
   void dispose() {
+    if (_roda) Compasso.sair(_bate);
     _a.dispose();
     super.dispose();
   }

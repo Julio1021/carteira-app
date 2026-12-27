@@ -270,7 +270,7 @@ class ConferirSite extends StatelessWidget {
             IconeSite(Ico.dir, tam: 17, cor: S.muted),
           ]),
           const SizedBox(height: 13),
-          for (final t in resumoPendencias(ps).take(4))
+          for (final t in resumoPendencias(ps))
             Padding(
               padding: const EdgeInsets.only(top: 3, left: 4),
               child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [

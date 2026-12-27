@@ -1,9 +1,11 @@
 // Animações do app: números que contam, troca de mês arrastando, confete, o tubo
 // do limite e o balanço do que precisa ser conferido. Tudo respeita "reduzir
 // animações" do celular.
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 
 import 'site.dart';
@@ -284,19 +286,57 @@ class _TuboPainter extends CustomPainter {
   bool shouldRepaint(_TuboPainter o) => o.uso != uso || o.cor != cor || o.hoje != hoje || o.escuro != escuro || o.px != px || o.limite != limite;
 }
 
-/// Balança o filho de tempos em tempos (um "chacoalhão" a cada [periodo]),
-/// para chamar atenção para algo que precisa ser conferido.
+/// Marca o tempo do que se repete (balanço, pulso): tudo bate junto e, entre uma
+/// batida e outra, a tela fica parada de verdade, sem gastar bateria.
+class Compasso {
+  static const passo = Duration(milliseconds: 2600);
+  static final _ouvintes = <void Function(int batida)>{};
+  static Timer? _relogio;
+  static int _n = 0;
+
+  static void entrar(void Function(int batida) f) {
+    _ouvintes.add(f);
+    if (_relogio == null) _marca();
+  }
+
+  static void sair(void Function(int batida) f) {
+    _ouvintes.remove(f);
+    if (_ouvintes.isNotEmpty) return;
+    _relogio?.cancel();
+    _relogio = null;
+  }
+
+  static void _marca() {
+    _relogio = Timer(passo, () {
+      _n++;
+      for (final o in _ouvintes.toList()) {
+        o(_n);
+      }
+      // a próxima batida só começa a contar depois de um quadro desenhado: com o
+      // app em segundo plano não há quadro, então nada fica rodando
+      SchedulerBinding.instance.addPostFrameCallback((_) {
+        if (_ouvintes.isEmpty || (_relogio?.isActive ?? false)) return;
+        _marca();
+      });
+    });
+  }
+}
+
+/// Balança o filho de tempos em tempos (um "chacoalhão" a cada batida do
+/// [Compasso]), para chamar atenção para algo que precisa ser conferido.
 class Balanca extends StatefulWidget {
   final Widget child;
   final bool ligado;
-  final Duration periodo;
-  const Balanca({super.key, required this.child, this.ligado = true, this.periodo = const Duration(milliseconds: 2600)});
+  const Balanca({super.key, required this.child, this.ligado = true});
   @override
   State<Balanca> createState() => _BalancaState();
 }
 
 class _BalancaState extends State<Balanca> with SingleTickerProviderStateMixin {
-  late final AnimationController a = AnimationController(vsync: this, duration: widget.periodo);
+  late final AnimationController a = AnimationController(vsync: this, duration: const Duration(milliseconds: 650));
+  bool _roda = false;
+
+  void _bate(int _) => a.forward(from: 0);
 
   @override
   void didChangeDependencies() {
@@ -312,15 +352,20 @@ class _BalancaState extends State<Balanca> with SingleTickerProviderStateMixin {
 
   void _ajustar() {
     final roda = widget.ligado && animacoesLigadas(context);
-    if (roda && !a.isAnimating) a.repeat();
-    if (!roda && a.isAnimating) {
-      a.stop();
+    if (roda == _roda) return;
+    _roda = roda;
+    if (roda) {
+      Compasso.entrar(_bate);
+      a.forward(from: 0);
+    } else {
+      Compasso.sair(_bate);
       a.value = 0;
     }
   }
 
   @override
   void dispose() {
+    if (_roda) Compasso.sair(_bate);
     a.dispose();
     super.dispose();
   }
@@ -333,9 +378,8 @@ class _BalancaState extends State<Balanca> with SingleTickerProviderStateMixin {
       child: widget.child,
       builder: (_, c) {
         final t = a.value;
-        // chacoalha nos primeiros 25% do ciclo e descansa no resto
-        final f = t < .25 ? 1 - t / .25 : 0.0;
-        final ang = .22 * math.sin(t * math.pi * 2 * 7) * f;
+        final f = t <= 0 ? 0.0 : math.min(t / .1, 1.0) * (1 - t);
+        final ang = .24 * math.sin(t * math.pi * 3.5) * f;
         return Transform.rotate(angle: ang, child: Transform.scale(scale: 1 + .08 * f, child: c));
       },
     );

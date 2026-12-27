@@ -3,6 +3,7 @@
 // órbita, bandeira no cume, dois troféus e o diamante do milhão.
 // Tudo num quadro de 200×200 que se ajusta ao tamanho pedido.
 
+import 'dart:async';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
@@ -50,34 +51,64 @@ class CenaAnimada extends StatefulWidget {
 }
 
 class _CenaAnimadaState extends State<CenaAnimada> with SingleTickerProviderStateMixin {
-  late final Ticker _ticker;
+  // Na comemoração a cena corre a cada quadro; nos cartões, 30 vezes por segundo
+  // já parece contínuo e gasta a metade.
+  Ticker? _ticker;
+  Timer? _passo;
+  final _relogio = Stopwatch();
   final _t = ValueNotifier<double>(0);
 
   bool get _paradaDeVez => widget.parada || (MediaQuery.maybeDisableAnimationsOf(context) ?? false) || WidgetsBinding.instance.runtimeType.toString().contains('Test');
 
-  @override
-  void initState() {
-    super.initState();
-    // sem entrada, começa já no meio da animação (a cena aparece montada)
-    final ini = widget.comEntrada ? 0.0 : 2.6;
-    _t.value = ini;
-    _ticker = createTicker((d) => _t.value = ini + d.inMicroseconds / 1e6);
+  // sem entrada, começa já no meio da animação (a cena aparece montada)
+  void _anda() => _t.value = (widget.comEntrada ? 0.0 : 2.6) + _relogio.elapsedMicroseconds / 1e6;
+
+  void _ligar(bool v) {
+    if (v == _relogio.isRunning) return;
+    if (v) {
+      _relogio.start();
+      if (widget.comEntrada) {
+        (_ticker ??= createTicker((_) => _anda())).start();
+      } else {
+        _marcaPasso();
+      }
+    } else {
+      _relogio.stop();
+      _ticker?.stop();
+      _passo?.cancel();
+    }
+  }
+
+  /// Cada quadro desenhado marca o próximo: com o app em segundo plano não há
+  /// quadro, então nada fica rodando.
+  void _marcaPasso() {
+    _passo?.cancel();
+    _passo = Timer(const Duration(milliseconds: 22), () {
+      if (!mounted || !_relogio.isRunning) return;
+      _anda();
+      SchedulerBinding.instance.addPostFrameCallback((_) {
+        if (mounted && _relogio.isRunning) _marcaPasso();
+      });
+    });
   }
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     if (_paradaDeVez) {
-      if (_ticker.isActive) _ticker.stop();
+      _ligar(false);
       _t.value = 3.2;
-    } else if (!_ticker.isActive) {
-      _ticker.start();
+    } else {
+      _anda();
+      _ligar(TickerMode.of(context));
     }
   }
 
   @override
   void dispose() {
-    _ticker.dispose();
+    _relogio.stop();
+    _passo?.cancel();
+    _ticker?.dispose();
     _t.dispose();
     super.dispose();
   }

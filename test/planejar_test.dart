@@ -45,6 +45,20 @@ void main() {
       expect(i.fonte, 'extrato');
     });
 
+    test('"já foi paga?" sugere o gasto do mesmo assunto, não um só parecido no valor', () {
+      final conta = {'kind': 'pagar', 'id': 'l', 'nome': 'Luz', 'valor': 187.4, 'variavel': true, 'rep': 'mensal', 'dia': 6, 'ini': '2026-10', 'cat': 'contas', 'criado': 1754000000000};
+      final mercado = {'kind': 'gasto', 'id': 'm', 'desc': 'Supermercado Dia', 'valor': 180, 'data': '2026-10-08', 'cat': 'mercado'};
+      final luz = {'kind': 'gasto', 'id': 'e', 'desc': 'Conta de luz EDP', 'valor': 201.3, 'data': '2026-10-24', 'cat': 'contas'};
+      InstConta out(List<Map<String, dynamic>> docs) => mesContas(Repo.memoria(docs), '2026-11', hoje: hoje).atrasoAnt.single;
+      expect(out([conta, mercado]).sug, isNull);
+      expect(out([conta, mercado, luz]).sug?.id, 'e');
+      // valor igual vale mesmo em outra categoria
+      expect(out([conta, {...mercado, 'valor': 187.4}]).sug?.id, 'm');
+      // na folha de pagar, o do mesmo assunto vem primeiro
+      final r = Repo.memoria([conta, {...mercado, 'valor': 187.4}, luz]);
+      expect(gastosParecidos(r, mesContas(r, '2026-11', hoje: hoje).atrasoAnt.single).map((g) => g.id), ['e', 'm']);
+    });
+
     test('parcelas e "a cada 3 meses"', () {
       final r = Repo.memoria([
         {'kind': 'pagar', 'id': 'p', 'nome': 'Geladeira', 'valor': 300, 'rep': 'parcelas', 'parc': 3, 'dia': 10, 'ini': '2026-10', 'criado': criadoOut},

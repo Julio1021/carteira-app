@@ -145,7 +145,7 @@ class _AberturaState extends State<Abertura> with SingleTickerProviderStateMixin
                     if (mostrarValor)
                       Text(brl(total * fase(.5, .72, Curves.easeOutCubic)), style: TextStyle(fontSize: 19, fontWeight: FontWeight.w600, color: G.pos, fontFeatures: const [FontFeature.tabularFigures()]))
                     else
-                      Text('seu patrimônio em evolução', style: TextStyle(fontSize: 16, color: G.apagado)),
+                      Text('seus investimentos em evolução', style: TextStyle(fontSize: 16, color: G.apagado)),
                   ]),
                 ),
               ),

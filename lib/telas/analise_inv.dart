@@ -188,20 +188,15 @@ class _CardResumo extends StatelessWidget {
     final m = cmp;
     return Vidro(
       esp: 5,
-      padding: const EdgeInsets.fromLTRB(16, 18, 16, 17),
+      padding: const EdgeInsets.fromLTRB(18, 18, 18, 18),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 4),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('Rendeu no período', style: TextStyle(fontSize: 16, color: S.muted)),
-            FittedBox(
-              fit: BoxFit.scaleDown,
-              alignment: Alignment.centerLeft,
-              child: Text(brl(rendeu, sinal: true), style: TextStyle(fontSize: 42, fontWeight: FontWeight.w600, letterSpacing: -1.2, height: 1.15, color: rendeu >= 0 ? S.pos : S.neg)),
-            ),
-            if (m != null) Text('Rentabilidade de ${_pct1(m.carteira)}', style: TextStyle(fontSize: 15, color: S.ink2, height: 1.4)),
-          ]),
+        Text('Rendeu no período', style: TextStyle(fontSize: 16, color: S.muted)),
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: Alignment.centerLeft,
+          child: Text(brl(rendeu, sinal: true), style: TextStyle(fontSize: 42, fontWeight: FontWeight.w600, letterSpacing: -1.2, height: 1.15, color: rendeu >= 0 ? S.pos : S.neg)),
         ),
+        if (m != null) Text('Rentabilidade de ${_pct1(m.carteira)}', style: TextStyle(fontSize: 15, color: S.ink2, height: 1.4)),
         const SizedBox(height: 16),
         for (var i = 0; i < itens.length; i += 2) ...[
           if (i > 0) const SizedBox(height: 10),
@@ -701,7 +696,7 @@ class _CardDiversificacaoState extends State<_CardDiversificacao> {
     return CartaoSite(
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Text('Diversificação', style: _tit()),
-        Text(widget.porClasse ? 'Como o patrimônio está dividido por tipo de investimento.' : 'Como o patrimônio está dividido por instituição.', style: _sub()),
+        Text(widget.porClasse ? 'Como seu dinheiro está dividido por tipo de investimento.' : 'Como seu dinheiro está dividido por instituição.', style: _sub()),
         const SizedBox(height: 16),
         SegmentoMinimal<bool>(
           compacto: true,
@@ -747,7 +742,7 @@ class _CardDiversificacaoState extends State<_CardDiversificacao> {
               ]),
             ),
           ),
-        if (conc) _Recado(topo: 12, cor: S.second, child: Text('${(maior.valor / tot * 100).round()}% do patrimônio está em ${maior.nome}. Espalhar entre mais lugares diminui o risco.')),
+        if (conc) _Recado(topo: 12, cor: S.second, child: Text('${(maior.valor / tot * 100).round()}% do seu dinheiro está em ${maior.nome}. Espalhar entre mais lugares diminui o risco.')),
         if (!widget.porClasse && fatias.any((f) => f.nome == 'Outras'))
           Padding(
             padding: const EdgeInsets.only(top: 12),

@@ -139,21 +139,29 @@ Future<void> ignorarPendencia(Repo repo, Pendencia p) async {
 }
 
 /// As pendências numa linha por assunto ("15 valores chegaram de outra conta
-/// sua"), para o cartão do Início não repetir a mesma frase várias vezes.
-List<String> resumoPendencias(List<Pendencia> ps) {
+/// sua"), para o cartão do Início não repetir a mesma frase várias vezes. Se não
+/// couberem em [linhas], a última diz quantas faltaram.
+List<String> resumoPendencias(List<Pendencia> ps, {int linhas = 4}) {
   final n = <String, List<Pendencia>>{};
   for (final p in ps) {
     (n[p.tipo] ??= []).add(p);
   }
+  // um assunto a mais ocupa o mesmo espaço que "e mais 1": aparece inteiro
+  final cabem = n.length == linhas + 1 ? n.length : linhas;
+  final resto = n.values.skip(cabem).fold<int>(0, (t, l) => t + l.length);
   return [
-    for (final e in n.entries)
+    for (final e in n.entries.take(cabem))
       switch (e.key) {
         'transf' => e.value.length == 1 ? '1 valor chegou de outra conta sua' : '${e.value.length} valores chegaram de outra conta sua',
         'receber' => e.value.length == 1 ? e.value.first.titulo : '${e.value.length} recebimentos ainda não apareceram',
         'conta' => e.value.length == 1 ? '${e.value.first.titulo}: conta atrasada' : '${e.value.length} contas atrasadas',
         'semcat' => e.value.length == 1 ? '1 gasto sem categoria' : '${e.value.length} gastos sem categoria',
         'rend' => e.value.length == 1 ? '1 rendimento fora do normal' : '${e.value.length} rendimentos fora do normal',
+        // estas juntam vários lançamentos numa pendência só
+        'invsem' => 'Dizer para onde ${(e.value.first.obj as List).length == 1 ? 'foi 1 aplicação' : 'foram ${(e.value.first.obj as List).length} aplicações'}',
+        'confap' => 'Aportes que não batem em ${(e.value.first.obj as List).length} ${(e.value.first.obj as List).length == 1 ? 'mês' : 'meses'}',
         _ => e.value.first.titulo,
       },
+    if (resto > 0) 'e mais $resto',
   ];
 }

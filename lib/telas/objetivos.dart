@@ -31,7 +31,7 @@ const iconesObjetivo = <IconData>[
 
 IconData iconeObjetivo(int i) => iconesObjetivo[i.clamp(0, iconesObjetivo.length - 1).toInt()];
 
-String _mesAno(String ym) => '${mesesAbr[int.parse(ym.substring(5, 7)) - 1]}/${ym.substring(0, 4)}';
+String _mesAno(String ym) => '${mesesLongos[int.parse(ym.substring(5, 7)) - 1].toLowerCase()} de ${ym.substring(0, 4)}';
 
 /// Anel de progresso: um trilho cavado que se enche de gel ao aparecer.
 class Anel extends StatelessWidget {
@@ -145,7 +145,7 @@ class _LinhaObjetivo extends StatelessWidget {
     if (p.concluido) {
       linha = 'Objetivo alcançado!';
     } else if (o.prazo != null && porMes != null) {
-      linha = atrasado ? 'Para ${_mesAno(o.prazo!)}: precisa de ${brl(porMes)}/mês' : 'No ritmo para ${_mesAno(o.prazo!)}';
+      linha = atrasado ? 'Para ${_mesAno(o.prazo!)}, guarde ${brl(porMes)} por mês' : 'No ritmo para ${_mesAno(o.prazo!)}';
     } else if (prev != null) {
       linha = 'No ritmo atual, chega em ${_mesAno(prev)}';
     } else {
@@ -155,29 +155,37 @@ class _LinhaObjetivo extends StatelessWidget {
       onTap: () => abrirFolha(context, FormObjetivo(doc: o.d)),
       padding: const EdgeInsets.fromLTRB(16, 16, 12, 16),
       child: Row(children: [
-        Anel(
-          frac: p.frac,
-          cor: cor,
-          centro: p.concluido
-              ? const Icon(Icons.check_rounded, color: ouro, size: 26)
-              : Text('${(p.frac * 100).floor()}%', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 15, color: G.texto)),
-        ),
-        const SizedBox(width: 14),
+        // o anel leva o desenho do objetivo num selo de vidro
+        Stack(clipBehavior: Clip.none, children: [
+          Anel(
+            frac: p.frac,
+            cor: cor,
+            centro: p.concluido
+                ? const Icon(Icons.check_rounded, color: ouro, size: 26)
+                : Text('${(p.frac * 100).floor()}%', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 15, color: G.texto)),
+          ),
+          Positioned(
+            right: -6,
+            bottom: -5,
+            child: SizedBox.square(
+              dimension: 30,
+              child: DecoratedBox(
+                decoration: botaoVidro(esp: 2),
+                child: Center(child: Icon(iconeObjetivo(o.icone), size: 16, color: cor)),
+              ),
+            ),
+          ),
+        ]),
+        const SizedBox(width: 20),
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Row(children: [
-              Icon(iconeObjetivo(o.icone), size: 17, color: cor),
-              const SizedBox(width: 6),
-              Expanded(child: Text(o.nome, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 16.5, height: 1.3))),
-            ]),
+            Text(o.nome, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 16.5, height: 1.3)),
             const SizedBox(height: 3),
-            Text.rich(
-              TextSpan(children: [
-                TextSpan(text: brl(p.atual), style: const TextStyle(fontWeight: FontWeight.w600)),
-                TextSpan(text: ' de ${brl(o.alvo)}', style: TextStyle(color: G.apagado)),
-              ]),
-              style: const TextStyle(fontSize: 14, height: 1.35),
-            ),
+            // se não couber numa linha, quebra antes do "de"
+            Wrap(spacing: 5, children: [
+              Text(brl(p.atual), style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14.5, height: 1.35, color: G.texto)),
+              Text('de ${brl(o.alvo)}', style: TextStyle(fontSize: 14.5, height: 1.35, color: G.apagado)),
+            ]),
             const SizedBox(height: 3),
             Row(children: [
               if (atrasado) ...[Icon(Icons.schedule_rounded, size: 13, color: G.alerta), const SizedBox(width: 4)],

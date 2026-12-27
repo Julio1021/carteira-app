@@ -527,8 +527,7 @@ class _TelaLancarValoresState extends State<TelaLancarValores> {
         ),
       );
     }
-    final todosSoltos = _soltos(repo);
-    final soltos = todosSoltos.take(8).toList();
+    final soltos = _soltos(repo);
     final suspeitos = _suspeitos();
     final preenchidos = ps.where((p) => _sc(p.a.id).text.trim().isNotEmpty).length;
 
@@ -554,12 +553,10 @@ class _TelaLancarValoresState extends State<TelaLancarValores> {
       // embaixo sobra o espaço da barra de salvar, que fica por cima da lista
       padding: EdgeInsets.fromLTRB(16, 12, 16, 118 + MediaQuery.paddingOf(context).bottom),
       children: [
-        _ComoPreencher(aberto: ajuda, aoTocar: () => setState(() => ajuda = !ajuda)),
-        const SizedBox(height: 16),
+        _ComoPreencher(aberto: ajuda),
         if (soltos.isNotEmpty) ...[
           _InvestSoltos(
             itens: soltos,
-            resto: todosSoltos.length - soltos.length,
             ativos: c.posicoes,
             data: data,
             escolha: _escolhaDe,
@@ -608,7 +605,18 @@ class _TelaLancarValoresState extends State<TelaLancarValores> {
       },
       child: Scaffold(
       backgroundColor: S.fundoTela,
-      appBar: const BarraTopo(titulo: 'Lançar valores'),
+      appBar: BarraTopo(titulo: 'Lançar valores', acoes: [
+        BotaoRedondo(
+          iconData: Icons.question_mark_rounded,
+          tam: 44,
+          corIcone: ajuda ? S.accent : null,
+          tooltip: 'Como preencher',
+          onTap: () {
+            setState(() => ajuda = !ajuda);
+            if (ajuda && rolagem.hasClients) rolagem.animateTo(0, duration: const Duration(milliseconds: 350), curve: Curves.easeOutCubic);
+          },
+        ),
+      ]),
       body: Column(children: [
         // data sempre à vista
         _BarraData(data: data, preenchidos: preenchidos, total: ps.length, aoMudar: _mudarData),
@@ -897,11 +905,10 @@ class _BarraSalvar extends StatelessWidget {
   }
 }
 
-/// "Como preencher?": ajuda curta, fechada por padrão.
+/// Ajuda curta, que o "?" do alto da tela mostra e esconde.
 class _ComoPreencher extends StatelessWidget {
   final bool aberto;
-  final VoidCallback aoTocar;
-  const _ComoPreencher({required this.aberto, required this.aoTocar});
+  const _ComoPreencher({required this.aberto});
   @override
   Widget build(BuildContext context) {
     Widget linha(String r, String t) => Padding(
@@ -914,32 +921,24 @@ class _ComoPreencher extends StatelessWidget {
             style: TextStyle(color: S.ink2, fontSize: 14.5, height: 1.42),
           ),
         );
-    return Vidro(
-      tipo: TipoVidro.poco,
-      raio: 22,
-      onTap: aoTocar,
-      padding: const EdgeInsets.fromLTRB(16, 13, 13, 13),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Row(children: [
-          Icon(Icons.help_outline_rounded, size: 20, color: S.accent),
-          const SizedBox(width: 11),
-          Expanded(child: Text('Como preencher', style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w500, color: S.ink))),
-          AnimatedRotation(turns: aberto ? .5 : 0, duration: const Duration(milliseconds: 200), child: Icon(Icons.expand_more_rounded, color: S.muted)),
-        ]),
-            AnimatedSize(
-              duration: const Duration(milliseconds: 200),
-              alignment: Alignment.topCenter,
-              child: !aberto
-                  ? const SizedBox(width: double.infinity)
-                  : Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                      linha('1. Saldo no banco agora:', 'o total que o app do banco mostra para aquele investimento, já com o que você colocou ou tirou.'),
-                      linha('2. Coloquei ou tirei dinheiro:', 'só se você mexeu no dinheiro desde o último lançamento. Se só rendeu, não precisa.'),
-                      linha('3. Salvar:', 'o app separa o que foi dinheiro seu do que foi rendimento.'),
-                      linha('Dica:', 'deixe em branco o que não quiser atualizar agora.'),
-                      const SizedBox(height: 3),
-                    ]),
+    return AnimatedSize(
+      duration: const Duration(milliseconds: 220),
+      curve: Curves.easeOutCubic,
+      alignment: Alignment.topCenter,
+      child: !aberto
+          ? const SizedBox(width: double.infinity)
+          : Container(
+              margin: const EdgeInsets.only(bottom: 16),
+              padding: const EdgeInsets.fromLTRB(17, 15, 17, 18),
+              decoration: S.poco(raio: 22),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                Text('Como preencher', style: TextStyle(fontSize: 16.5, fontWeight: FontWeight.w600, color: S.ink)),
+                linha('1. Saldo no banco agora:', 'o total que o app do banco mostra para aquele investimento, já com o que você colocou ou tirou.'),
+                linha('2. Coloquei ou tirei dinheiro:', 'só se você mexeu no dinheiro desde o último lançamento. Se só rendeu, não precisa.'),
+                linha('3. Salvar:', 'o app separa o que foi dinheiro seu do que foi rendimento.'),
+                linha('Dica:', 'deixe em branco o que não quiser atualizar agora.'),
+              ]),
             ),
-      ]),
     );
   }
 }
@@ -1210,11 +1209,11 @@ class _Aviso extends StatelessWidget {
       );
 }
 
-/// Aplicações/resgates registrados no Extrato que ainda não foram para o Patrimônio.
-/// Cada um mostra todos os investimentos; o que o nome indica já vem marcado.
-class _InvestSoltos extends StatelessWidget {
+/// Aplicações e resgates do Extrato que ainda não têm investimento. O que o nome
+/// indica já vem marcado: com tudo marcado, o cartão fica fechado, só com o
+/// resumo. O que falta escolher aparece direto, um de cada vez.
+class _InvestSoltos extends StatefulWidget {
   final List<Investido> itens;
-  final int resto;
   final List<PosAtivo> ativos;
   final String data;
   final String? Function(String invId) escolha;
@@ -1223,7 +1222,6 @@ class _InvestSoltos extends StatelessWidget {
   final void Function(Investido, PosAtivo) aoEscolher;
   const _InvestSoltos({
     required this.itens,
-    required this.resto,
     required this.ativos,
     required this.data,
     required this.escolha,
@@ -1231,73 +1229,124 @@ class _InvestSoltos extends StatelessWidget {
     required this.vaiProDia,
     required this.aoEscolher,
   });
+  @override
+  State<_InvestSoltos> createState() => _InvestSoltosState();
+}
+
+class _InvestSoltosState extends State<_InvestSoltos> {
+  /// A lista inteira está à vista?
+  bool _lista = false;
+  /// Linha com as opções abertas; nula = a primeira que falta escolher.
+  String? _linha;
+  int _max = 12;
 
   /// Frase curta dizendo o que vai acontecer com o valor.
-  (String, IconData, Color) _destino(Investido i) {
-    final id = escolha(i.id);
-    if (id == null) return ('Toque no investimento para onde foi esse dinheiro.', Icons.touch_app_outlined, S.muted);
-    final sug = sugestao(i);
-    final prefixo = sug != null && sug.id == id ? 'Sugerido ${sug.motivo}. ' : '';
-    if (vaiProDia(i, id)) {
-      return ('${prefixo}Entra no dia ${dataCurta(i.data)} e corrige aquela época.', Icons.event_available_rounded, S.ink2);
-    }
-    final hoje = data == hojeIso();
-    return ('${prefixo}Entra no lançamento ${hoje ? 'de hoje' : 'de ${dataCurta(data)}'} como dinheiro que você ${i.resgate ? 'tirou' : 'colocou'}.', Icons.check_circle_outline_rounded, S.ink2);
+  String _destino(Investido i) {
+    final id = widget.escolha(i.id);
+    if (id == null) return 'Toque no investimento ${i.resgate ? 'de onde veio' : 'para onde foi'} esse dinheiro.';
+    final sug = widget.sugestao(i);
+    final prefixo = sug != null && sug.id == id ? 'Marquei ${sug.motivo}. ' : '';
+    if (widget.vaiProDia(i, id)) return '${prefixo}Entra no dia ${dataCurta(i.data)} e corrige aquela época.';
+    final hoje = widget.data == hojeIso();
+    return '${prefixo}Entra no lançamento ${hoje ? 'de hoje' : 'de ${dataCurta(widget.data)}'} como dinheiro que você ${i.resgate ? 'tirou' : 'colocou'}.';
+  }
+
+  Widget _item(Investido i, {required bool aberta}) {
+    final id = widget.escolha(i.id);
+    final nome = widget.ativos.where((p) => p.a.id == id).firstOrNull?.a.nome;
+    return Column(key: ValueKey(i.id), crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      const Padding(padding: EdgeInsets.symmetric(vertical: 13), child: Sulco()),
+      Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Expanded(child: Text(i.desc, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w500, color: S.ink, height: 1.3))),
+        const SizedBox(width: 10),
+        Text(brl(i.liquido, sinal: true), style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: S.ink, height: 1.3)),
+      ]),
+      const SizedBox(height: 7),
+      if (!aberta)
+        Row(children: [
+          Text('${dataCurta(i.data)} · ${i.resgate ? 'veio de' : 'foi para'}', style: TextStyle(fontSize: 14, color: S.muted)),
+          const SizedBox(width: 9),
+          Flexible(
+            child: ChipVidro(
+              key: Key('destino-${i.id}'),
+              label: Row(mainAxisSize: MainAxisSize.min, children: [
+                Flexible(child: Text(nome ?? 'Escolher', maxLines: 1, overflow: TextOverflow.ellipsis)),
+                const SizedBox(width: 4),
+                Icon(Icons.expand_more_rounded, size: 18, color: S.muted),
+              ]),
+              onPressed: () => setState(() => _linha = i.id),
+            ),
+          ),
+        ])
+      else ...[
+        Text('${dataCurta(i.data)} · ${i.resgate ? 'veio de qual?' : 'foi para qual?'}', style: TextStyle(fontSize: 14, color: S.muted)),
+        const SizedBox(height: 11),
+        Wrap(spacing: 8, runSpacing: 10, children: [
+          for (final p in widget.ativos)
+            ChipVidro(
+              selected: id == p.a.id,
+              avatar: id == p.a.id ? const Icon(Icons.check_rounded) : null,
+              label: Text(p.a.nome),
+              onPressed: () {
+                widget.aoEscolher(i, p);
+                // fecha esta; se ainda faltar alguma, a próxima se abre
+                setState(() => _linha = null);
+              },
+            ),
+        ]),
+        const SizedBox(height: 11),
+        Text(_destino(i), style: TextStyle(fontSize: 14, color: S.ink2, height: 1.4)),
+      ],
+    ]);
   }
 
   @override
   Widget build(BuildContext context) {
-    final temSugestao = itens.any((i) => sugestao(i) != null);
+    final faltam = widget.itens.where((i) => widget.escolha(i.id) == null).toList();
+    final n = widget.itens.length;
+    final vista = _lista ? widget.itens.take(_max).toList() : faltam.take(_max).toList();
+    final resto = (_lista ? n : faltam.length) - vista.length;
+    final aberta = _linha ?? faltam.firstOrNull?.id;
     return CartaoSite(
+      padding: const EdgeInsets.fromLTRB(16, 15, 16, 16),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Text('Do Extrato: para qual investimento foi?', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w600, letterSpacing: -.2, color: S.ink, height: 1.3)),
-        const SizedBox(height: 5),
-        Text(
-          temSugestao
-              ? 'Já marquei o que o nome indica. Confira e toque em Salvar para ligar. Para trocar, toque em outro investimento.'
-              : 'Toque no investimento certo e depois em Salvar. O valor entra como dinheiro que você colocou ou tirou, e não como rendimento.',
-          style: TextStyle(fontSize: 14.5, color: S.ink2, height: 1.42),
-        ),
-        for (final i in itens) ...[
-          const Padding(padding: EdgeInsets.symmetric(vertical: 16), child: Sulco()),
-          Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        InkWell(
+          borderRadius: BorderRadius.circular(18),
+          onTap: () => setState(() {
+            _lista = !_lista;
+            _linha = null;
+          }),
+          child: Row(children: [
+            const IconePoco(null, iconData: Icons.swap_horiz_rounded, tam: 44),
+            const SizedBox(width: 13),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(i.desc, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w500, color: S.ink, height: 1.3)),
+                Text(n == 1 ? '1 valor do Extrato' : '$n valores do Extrato', style: TextStyle(fontSize: 16.5, fontWeight: FontWeight.w600, color: S.ink, height: 1.3)),
                 const SizedBox(height: 2),
-                Text('${dataCurta(i.data)} · ${i.resgate ? 'voltou para a conta' : 'saiu da conta'}', style: TextStyle(fontSize: 14, color: S.muted)),
+                Text(
+                  faltam.isEmpty
+                      ? (_lista ? 'Para trocar, toque no investimento.' : (n == 1 ? 'Já marquei o investimento. Toque para conferir.' : 'Já marquei o investimento de cada um. Toque para conferir.'))
+                      : (faltam.length == 1 ? 'Falta dizer o investimento de 1.' : 'Falta dizer o investimento de ${faltam.length}.'),
+                  style: TextStyle(fontSize: 14, color: faltam.isEmpty ? S.muted : S.second, height: 1.38),
+                ),
               ]),
             ),
-            const SizedBox(width: 10),
-            Text(brl(i.liquido, sinal: true), style: TextStyle(fontSize: 16.5, fontWeight: FontWeight.w600, color: S.ink)),
+            const SizedBox(width: 8),
+            AnimatedRotation(turns: _lista ? .5 : 0, duration: const Duration(milliseconds: 200), child: Icon(Icons.expand_more_rounded, color: S.muted)),
           ]),
-          const SizedBox(height: 13),
-          Wrap(spacing: 8, runSpacing: 10, children: [
-            for (final p in ativos)
-              Builder(builder: (context) {
-                final on = escolha(i.id) == p.a.id;
-                return ChipVidro(
-                  selected: on,
-                  avatar: on ? const Icon(Icons.check_rounded) : null,
-                  label: Text(p.a.nome),
-                  onPressed: () => aoEscolher(i, p),
-                );
-              }),
+        ),
+        AnimatedSize(
+          duration: const Duration(milliseconds: 240),
+          curve: Curves.easeOutCubic,
+          alignment: Alignment.topCenter,
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            for (final i in vista) _item(i, aberta: i.id == aberta),
+            if (resto > 0) ...[
+              const Padding(padding: EdgeInsets.symmetric(vertical: 13), child: Sulco()),
+              BotaoPilula('Mostrar mais $resto', primario: false, altura: 46, onTap: () => setState(() => _max += 20)),
+            ],
           ]),
-          const SizedBox(height: 12),
-          Builder(builder: (context) {
-            final (txt, ic, cor) = _destino(i);
-            return Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Padding(padding: const EdgeInsets.only(top: 1.5), child: Icon(ic, size: 17, color: cor)),
-              const SizedBox(width: 8),
-              Expanded(child: Text(txt, style: TextStyle(fontSize: 14, color: cor, height: 1.4))),
-            ]);
-          }),
-        ],
-        if (resto > 0) ...[
-          const Padding(padding: EdgeInsets.symmetric(vertical: 16), child: Sulco()),
-          Text('Depois de salvar, aparecem mais $resto ${resto == 1 ? 'movimentação' : 'movimentações'} para ligar.', style: TextStyle(fontSize: 14, color: S.muted)),
-        ],
+        ),
       ]),
     );
   }

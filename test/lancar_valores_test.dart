@@ -46,15 +46,23 @@ void main() {
     addTearDown(t.view.reset);
     final repo = Repo.memoria(_dados());
 
-    // 1ª vez: tudo vem sugerido para o BANCO INTER
+    // 1ª vez: tudo vem sugerido para o BANCO INTER, com a lista fechada
     await _abrir(t, repo);
-    expect(find.text('Do Extrato: para qual investimento foi?'), findsOneWidget);
-    final marcados = find.byIcon(Icons.check_rounded).evaluate().length;
-    expect(marcados, greaterThanOrEqualTo(4));
-    // tocar no que já está marcado não desmarca
-    await t.tap(find.text('BANCO INTER').first);
+    final doExtrato = find.text('4 valores do Extrato');
+    expect(doExtrato, findsOneWidget);
+    expect(find.byKey(const Key('destino-i21a')), findsNothing);
+    await t.tap(doExtrato);
     await t.pumpAndSettle();
-    expect(find.byIcon(Icons.check_rounded).evaluate().length, marcados);
+    for (final id in ['i21r', 'i21a', 'i16', 'i10']) {
+      expect(find.descendant(of: find.byKey(Key('destino-$id')), matching: find.text('BANCO INTER')), findsOneWidget, reason: '$id deveria vir marcado');
+    }
+    // tocar no investimento abre as opções; escolher o que já estava marcado não desmarca
+    await t.tap(find.byKey(const Key('destino-i21a')));
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('destino-i21a')), findsNothing);
+    await t.tap(find.byIcon(Icons.check_rounded).first);
+    await t.pumpAndSettle();
+    expect(find.descendant(of: find.byKey(const Key('destino-i21a')), matching: find.text('BANCO INTER')), findsOneWidget);
     // a seta pergunta antes de sair; "Salvar" na pergunta salva
     t.state<NavigatorState>(find.byType(Navigator)).maybePop();
     await t.pumpAndSettle();
@@ -71,7 +79,7 @@ void main() {
 
     // 2ª vez: não aparece de novo, e sair sem mexer em nada não pergunta
     await _abrir(t, repo);
-    expect(find.text('Do Extrato: para qual investimento foi?'), findsNothing, reason: 'voltou a aparecer: ${_soltos(repo)}');
+    expect(find.textContaining(RegExp(r'valor(es)? do Extrato')), findsNothing, reason: 'voltou a aparecer: ${_soltos(repo)}');
     t.state<NavigatorState>(find.byType(Navigator)).maybePop();
     await t.pumpAndSettle();
     expect(find.text('Sair sem salvar?'), findsNothing);
@@ -81,6 +89,6 @@ void main() {
     await t.pumpAndSettle();
     expect(_soltos(repo), '', reason: 'salvar de novo soltou movimentações');
     await _abrir(t, repo);
-    expect(find.text('Do Extrato: para qual investimento foi?'), findsNothing, reason: 'voltou depois do 2º salvar: ${_soltos(repo)}');
+    expect(find.textContaining(RegExp(r'valor(es)? do Extrato')), findsNothing, reason: 'voltou depois do 2º salvar: ${_soltos(repo)}');
   });
 }

@@ -152,11 +152,8 @@ class LinhaConta extends StatelessWidget {
     final pago = i.st == 'pago';
     final atr = i.st == 'atrasada';
     final corSt = switch (i.st) { 'atrasada' => S.neg, 'hoje' => S.second, 'pago' => S.pos, _ => S.muted };
-    final meta = <String>[
-      catGasto(i.b.cat).nome,
-      i.b.pag,
-    ].join(' · ');
-    final mesAnt = !pago && i.ym.compareTo(ymDe(hojeIso())) < 0;
+    // só como se paga; a categoria fica na edição
+    final meta = i.b.pag.isEmpty ? catGasto(i.b.cat).nome : i.b.pag;
     final mes = mesesLongos[int.parse(i.venc.substring(5, 7)) - 1].substring(0, 3).toLowerCase();
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 12),
@@ -181,7 +178,7 @@ class LinhaConta extends StatelessWidget {
                 if (i.b.rep == 'parcelas') TextSpan(text: ' ${i.n}/${i.b.parc}', style: TextStyle(fontWeight: FontWeight.w500, color: S.muted)),
               ]), style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: S.ink, height: 1.3)),
               const SizedBox(height: 1),
-              Text(i.statusTexto + (mesAnt ? ' (mês anterior)' : ''), style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500, color: corSt, height: 1.35)),
+              Text(i.statusTexto, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500, color: corSt, height: 1.35)),
             ]),
           ),
           const SizedBox(width: 10),

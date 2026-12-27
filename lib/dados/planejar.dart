@@ -113,6 +113,23 @@ class InstConta {
   }
 }
 
+/// O quanto um gasto combina com uma conta, do mais para o menos parecido.
+enum Parentesco { nome, categoria, semCategoria, outro }
+
+const _palavrasVazias = {'CONTA', 'CONTAS', 'PAGAMENTO', 'PAGTO', 'PARCELA', 'BOLETO', 'FATURA', 'MENSAL', 'MENSALIDADE', 'COM', 'DAS', 'DOS', 'PARA', 'PIX'};
+
+Set<String> _palavras(String s) => norm(s).split(RegExp('[^A-Z0-9]+')).where((p) => p.length >= 3 && !_palavrasVazias.contains(p)).toSet();
+
+/// Uma palavra do nome em comum ("Luz" e "Conta de luz EDP"), a mesma categoria,
+/// um gasto ainda sem categoria ou nada a ver.
+Parentesco parentesco(ContaPagar b, Gasto g) {
+  if (_palavras(b.nome).intersection(_palavras(g.desc)).isNotEmpty) return Parentesco.nome;
+  if (g.cat == 'outros') return Parentesco.semCategoria;
+  return g.cat == b.cat ? Parentesco.categoria : Parentesco.outro;
+}
+
+bool _mesmoValor(double dif, double valor) => dif <= (valor * .02 > .05 ? valor * .02 : .05);
+
 List<ContaPagar> contasPagar(Repo r) => r.doTipo('pagar').map(ContaPagar.new).toList();
 Map<String, Doc> pagtos(Repo r) => {for (final d in r.doTipo('pagto')) str(d['id']): d};
 
@@ -182,22 +199,27 @@ List<InstConta> calcularContas(Repo repo, String de, String ate, {String? hoje})
     it.dias = dd;
     it.st = dd < 0 ? 'atrasada' : (dd == 0 ? 'hoje' : (dd <= 7 ? 'breve' : 'futura'));
     if (!it.antes) {
-      final ini = addDias(it.venc, -12), fim = addDias(it.venc, 12);
+      final ini = addDias(it.venc, -12), fim = addDias(it.venc, 12), fimNome = addDias(it.venc, 20);
       final tol = it.valor * (b.variavel ? .25 : .02);
-      final s = gastos
-          .where((g) =>
-              !usados.contains(g.id) &&
-              !rej.contains(g.id) &&
-              g.d['pg'] == null &&
-              g.data.compareTo(ini) >= 0 &&
-              g.data.compareTo(fim) <= 0 &&
-              (g.valor - it.valor).abs() <= (tol > .05 ? tol : .05))
-          .toList()
-        ..sort((x, y) {
-          final c = (x.valor - it.valor).abs().compareTo((y.valor - it.valor).abs());
-          return c != 0 ? c : diasEntre(x.data, it.venc).abs().compareTo(diasEntre(y.data, it.venc).abs());
-        });
-      it.sug = s.isEmpty ? null : s.first;
+      final s = <(Gasto, Parentesco)>[];
+      for (final g in gastos) {
+        if (usados.contains(g.id) || rej.contains(g.id) || g.d['pg'] != null) continue;
+        if (g.data.compareTo(ini) < 0 || g.data.compareTo(fimNome) > 0) continue;
+        final dif = (g.valor - it.valor).abs();
+        if (dif > (tol > .05 ? tol : .05)) continue;
+        final par = parentesco(b, g);
+        // valor só parecido não basta: o gasto tem de ser do mesmo assunto
+        if (par.index > Parentesco.categoria.index && !_mesmoValor(dif, it.valor)) continue;
+        // pago com bastante atraso: só se o nome confere
+        if (par != Parentesco.nome && g.data.compareTo(fim) > 0) continue;
+        s.add((g, par));
+      }
+      s.sort((x, y) {
+        var c = x.$2.index.compareTo(y.$2.index);
+        if (c == 0) c = (x.$1.valor - it.valor).abs().compareTo((y.$1.valor - it.valor).abs());
+        return c != 0 ? c : diasEntre(x.$1.data, it.venc).abs().compareTo(diasEntre(y.$1.data, it.venc).abs());
+      });
+      it.sug = s.isEmpty ? null : s.first.$1;
     }
   }
   return insts;
@@ -283,14 +305,18 @@ List<Gasto> gastosParecidos(Repo repo, InstConta it) {
     for (final p in repo.doTipo('pagto'))
       if (p['pago'] == true && p['gasto'] is String) p['gasto'] as String
   };
-  final ini = addDias(it.venc, -15), fim = addDias(it.venc, 15);
+  final ini = addDias(it.venc, -15), fim = addDias(it.venc, 25);
   final tol = it.valor * .3 > 5 ? it.valor * .3 : 5;
-  return (repo.gastos
-          .where((g) => !usados.contains(g.id) && g.d['pg'] == null && g.data.compareTo(ini) >= 0 && g.data.compareTo(fim) <= 0 && (g.valor - it.valor).abs() <= tol)
-          .toList()
-        ..sort((x, y) => (x.valor - it.valor).abs().compareTo((y.valor - it.valor).abs())))
-      .take(3)
-      .toList();
+  double dif(Gasto g) => (g.valor - it.valor).abs();
+  final l = repo.gastos
+      .where((g) => !usados.contains(g.id) && g.d['pg'] == null && g.data.compareTo(ini) >= 0 && g.data.compareTo(fim) <= 0 && dif(g) <= tol)
+      .where((g) => parentesco(it.b, g) != Parentesco.outro || _mesmoValor(dif(g), it.valor))
+      .toList()
+    ..sort((x, y) {
+      final c = parentesco(it.b, x).index.compareTo(parentesco(it.b, y).index);
+      return c != 0 ? c : dif(x).compareTo(dif(y));
+    });
+  return l.take(3).toList();
 }
 
 // =====================================================================

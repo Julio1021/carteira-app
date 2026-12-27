@@ -49,7 +49,7 @@ class TelaPlanejar extends StatelessWidget {
       LinkSite(
         icone: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>',
         titulo: 'Meta de sobra do mês',
-        sub: meta > 0 ? 'Guardar ${brl(meta)} por mês · este mês: ${brl(r.sobra)}' : 'Defina quanto quer que sobre no mês',
+        sub: meta > 0 ? 'Guardar ${brl(meta)} por mês · este mês: ${brl(r.sobra)}' : 'Defina quanto quer que sobre',
         progresso: meta > 0 ? r.sobra / meta : null,
         onTap: () => _editarMeta(context, meta),
       ),
@@ -57,7 +57,7 @@ class TelaPlanejar extends StatelessWidget {
       LinkSite(
         icone: Ico.ajustes,
         titulo: 'Limites de gastos',
-        sub: r.limiteTotal > 0 ? '${brl(r.gastoComLimite)} de ${brl(r.limiteTotal)} em ${mesLongo(r.ym).toLowerCase()}' : 'Um teto para o mês e, se quiser, por categoria',
+        sub: r.limiteTotal > 0 ? '${brl(r.gastoComLimite)} de ${brl(r.limiteTotal)}' : 'Um teto para o mês e, se quiser, por categoria',
         onTap: irLimites,
       ),
       const SizedBox(height: 14),
