@@ -20,6 +20,7 @@ TELAS = [
     ("analise", "&aba=1&analise=1", (0, 700, 1400, 6500)),
     ("planejar", "&aba=2", (0, 700, 8300)),
     ("investimentos", "&aba=3", (0, 700, 1400)),
+    ("investimentos-valor-em-cima", "&aba=3&valor=cima", (0,)),
     ("menu", "&tela=menu", (0,)),
     ("lancar", "&tela=lancar", (0,)),
     ("valores", "&tela=valores", (0, 700)),

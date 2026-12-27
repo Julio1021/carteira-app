@@ -43,6 +43,7 @@ import 'widgets/formulario.dart';
 import 'telas/descobertas.dart';
 import 'telas/objetivos.dart';
 import 'telas/retro.dart';
+import 'telas/valor_invest.dart';
 import 'telas/inicio_nuvem.dart';
 import 'telas/mais.dart';
 import 'telas/menu_site.dart';
@@ -60,12 +61,14 @@ Future<void> main() async {
       valoresOcultos = true;
     }
     indicesAtuais.value = indicesExemplo(ymDe(hojeIso()));
+    if (Uri.base.queryParameters['valor'] == 'cima') estiloValor.value = EstiloValor.emCima;
   } else {
     await carregarAparencia();
     await carregarAbertura();
     await carregarPrivacidade();
     await carregarTelaCheia();
     await carregarNome();
+    await carregarEstiloValor();
     await LuzMovel.carregar();
     LuzMovel.ligar();
     valoresOcultos = privacidade.value;

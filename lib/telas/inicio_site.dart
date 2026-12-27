@@ -17,7 +17,7 @@ import '../dados/resumo.dart';
 import '../tema.dart';
 import '../util/fmt.dart';
 import '../widgets/comum.dart';
-import '../widgets/movimento.dart' show emSequencia;
+import '../widgets/movimento.dart' show Toque, emSequencia;
 import '../widgets/animado.dart';
 import '../widgets/site.dart';
 import '../widgets/minimal.dart';
@@ -254,24 +254,9 @@ class HeroSite extends StatelessWidget {
           ],
         ],
         const SizedBox(height: 18),
-        Row(children: [
-          Expanded(
-            child: BlocoValor(
-              rotulo: 'Entrou',
-              ponto: S.pos,
-              onTap: irEntradas,
-              valor: NumeroAnimado(r.entrou, formato: brl, style: const TextStyle()),
-            ),
-          ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: BlocoValor(
-              rotulo: 'Saiu',
-              ponto: S.neg,
-              onTap: irSaidas,
-              valor: NumeroAnimado(r.saiu, formato: brl, style: const TextStyle()),
-            ),
-          ),
+        DoisValores(anima: true, [
+          (nome: 'Entrou', valor: r.entrou, ponto: S.pos, onTap: irEntradas),
+          (nome: 'Saiu', valor: r.saiu, ponto: S.neg, onTap: irSaidas),
         ]),
       ]),
     );

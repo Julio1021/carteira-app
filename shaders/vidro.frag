@@ -79,6 +79,52 @@ void main() {
   float g = grao(p / uPx);
   vec4 o = vec4(0.0);
 
+  if (uTipo > 0.5 && uTipo < 1.5 && uEsp > 0.0) {
+    // ---- poço fundo: um corte na lâmina. Aparece a parede do corte (verde, como a
+    // grossura dos cartões), a sombra que a beirada joga no fundo e a luz que
+    // atravessa o vidro e se junta embaixo. Ao inclinar o celular, o fundo anda
+    // em relação à beirada e a sombra acompanha.
+    if (dentro <= 0.0) { fragColor = vec4(0.0); return; }
+    vec2 n = normalCaixa(c, meio, r);
+    float cima = max(-n.y, 0.0), baixo = max(n.y, 0.0), lados = abs(n.x);
+    vec2 desv = vec2(uLuz.x * 5.0, uEsp + uLuz.y * 3.5);
+    float dF = sdCaixa(c - desv, meio, r);            // contorno do fundo, visto pela abertura
+    float chao = clamp(0.5 - dF / uPx, 0.0, 1.0);
+    float t = clamp(e / max(e + dF, 1e-3), 0.0, 1.0); // na parede: 0 na beirada, 1 no fundo
+    float saida = 0.35 + 0.65 * exp(-quad((p.x / uTam.x - 0.62 + uLuz.x * 0.35) / 0.34));
+    float f = max(-dF, 0.0);                          // distância até a parede, no fundo
+
+    // sombra jogada pela beirada: larga e macia, mais o contato junto da parede
+    vec2 jog = desv + vec2(4.0 - uLuz.x * 9.0, uEsp * 1.4 + 3.0 - uLuz.y * 5.0);
+    float som = smoothstep(-15.0, 9.0, sdCaixa(c - jog, meio, r));
+    float contato = exp(-f / 2.4) * (cima + 0.35 * lados);
+    float luzF = exp(-e / 15.0) * baixo * saida;      // luz verde que se junta embaixo
+
+    // fundo fosco: quase não deixa passar o reflexo da superfície
+    vec3 base = mix(mix(vec3(0.905, 0.952, 0.922), vec3(0.940, 0.976, 0.952), alt), mix(vec3(0.052, 0.061, 0.064), vec3(0.074, 0.088, 0.089), alt), uEscuro);
+    base = mix(base, uCor.rgb, uCor.a);
+    o = vec4(base, 1.0) * 0.82;
+    float aS = mix(0.150, 0.52, uEscuro) * som + mix(0.10, 0.22, uEscuro) * contato;
+    o = mix(o, vec4(vec3(0.0, 0.20, 0.13) * (1.0 - uEscuro), 1.0), aS);
+    o = mix(o, vec4(0.50, 0.90, 0.61, 1.0), 0.20 * luzF * (1.0 - uEscuro));
+    o.rgb += vec3(0.24, 0.80, 0.42) * 0.085 * luzF * uEscuro;
+
+    // parede do corte
+    vec3 parE = mix(vec3(0.20, 0.46, 0.27), vec3(0.03, 0.12, 0.08), pow(t, 0.75)) * (0.45 + 0.75 * saida);
+    vec3 parC = mix(vec3(0.70, 0.87, 0.72), vec3(0.45, 0.67, 0.53), pow(t, 0.9)) + 0.05 * saida;
+    o = mix(vec4(mix(parC, parE, uEscuro), 1.0), o, chao);
+
+    // quinas: a de cima pega um fio de sombra; a de baixo, um fio de luz
+    float fio = exp(-quad((e - 0.55 * uPx) / (0.85 * uPx)));
+    o = mix(o, vec4(0.02, 0.10, 0.06, 1.0), fio * mix(0.16, 0.45, uEscuro) * (cima + 0.35 * lados));
+    float labio = fio * (baixo + 0.30 * lados * (1.0 - cima));
+    o = mix(o, vec4(1.0), 0.95 * labio * (1.0 - uEscuro));
+    o.rgb += vec3(0.80, 1.0, 0.82) * 0.30 * labio * saida * uEscuro;
+    o *= dentro;
+    fragColor = o + vec4(vec3(g), 0.0) * dentro;
+    return;
+  }
+
   if (uTipo > 0.5 && uTipo < 1.5) {
     // ---- poço: um rebaixo no vidro
     vec2 n = normalCaixa(c, meio, r);

@@ -6,6 +6,9 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 
 import '../tema.dart';
+import '../util/fmt.dart' show brl;
+import 'animado.dart' show NumeroAnimado;
+import 'minimal.dart' show BlocoValor;
 import 'movimento.dart';
 import 'vidro.dart';
 
@@ -462,14 +465,7 @@ class FaixaNumeros extends StatelessWidget {
             child: Column(children: [
               for (var i = 0; i < n; i++) ...[
                 if (i > 0) const Sulco(),
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 10),
-                  child: Row(children: [
-                    Expanded(child: Text(itens[i].$1, style: TextStyle(color: G.apagado, fontSize: 15))),
-                    const SizedBox(width: 10),
-                    Text(itens[i].$2, style: num.copyWith(fontSize: 16.5, color: _cor(itens[i].$3))),
-                  ]),
-                ),
+                LinhaValor(itens[i].$1, itens[i].$2, cor: _cor(itens[i].$3)),
               ],
             ]),
           );
@@ -494,6 +490,74 @@ class FaixaNumeros extends StatelessWidget {
       }),
     );
   }
+}
+
+/// Uma linha de rebaixo: nome à esquerda, valor à direita e, se houver, um
+/// [extra] menor ao lado dele ([abreExtra] de 0 a 1: quanto dele aparece).
+class LinhaValor extends StatelessWidget {
+  final String nome, valor;
+  final String? extra;
+  final double abreExtra;
+  final Color? cor;
+  final double folga;
+  const LinhaValor(this.nome, this.valor, {super.key, this.extra, this.abreExtra = 1, this.cor, this.folga = 10});
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: EdgeInsets.symmetric(vertical: folga),
+        child: Row(children: [
+          Text(nome, style: TextStyle(fontFamily: 'Outfit', color: G.apagado, fontSize: 15.5, height: 1.3)),
+          const SizedBox(width: 12),
+          Expanded(
+            // encolhe um pouco se um valor muito grande não couber
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerRight,
+              child: DefaultTextStyle(
+                style: TextStyle(fontFamily: 'Outfit', fontSize: 16.5, fontWeight: FontWeight.w600, letterSpacing: 0, height: 1.3, color: cor ?? G.texto),
+                child: Row(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.baseline, textBaseline: TextBaseline.alphabetic, children: [
+                  Text(valor, maxLines: 1),
+                  if (extra != null && abreExtra > 0)
+                    ClipRect(
+                      child: Align(
+                        alignment: Alignment.centerLeft,
+                        widthFactor: abreExtra,
+                        // apaga antes de encolher: nunca aparece pela metade
+                        child: Opacity(opacity: ((abreExtra - .6) / .4).clamp(0.0, 1.0).toDouble(), child: Text('\u2002$extra', maxLines: 1, style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w500))),
+                      ),
+                    ),
+                ]),
+              ),
+            ),
+          ),
+        ]),
+      );
+}
+
+/// Dois números lado a lado, cada um no seu rebaixo e os dois do mesmo tamanho
+/// (o mais comprido manda).
+class DoisValores extends StatelessWidget {
+  final List<({String nome, double valor, Color ponto, VoidCallback? onTap})> itens;
+  /// Os números sobem do zero ao aparecer.
+  final bool anima;
+  const DoisValores(this.itens, {super.key, this.anima = false});
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(builder: (context, c) {
+        const letra = TextStyle(fontFamily: 'Outfit', fontWeight: FontWeight.w600, letterSpacing: -.2, fontFeatures: [FontFeature.tabularFigures()]);
+        final tam = tamanhoQueCabe(context, [for (final i in itens) brl(i.valor)], letra, (c.maxWidth - 10) / 2 - 31, max: 21);
+        return Row(children: [
+          for (var k = 0; k < itens.length; k++) ...[
+            if (k > 0) const SizedBox(width: 10),
+            Expanded(
+              child: BlocoValor(
+                rotulo: itens[k].nome,
+                ponto: itens[k].ponto,
+                onTap: itens[k].onTap,
+                valor: anima ? NumeroAnimado(itens[k].valor, formato: brl, style: TextStyle(fontSize: tam)) : Text(brl(itens[k].valor), style: TextStyle(fontSize: tam)),
+              ),
+            ),
+          ],
+        ]);
+      });
 }
 
 /// Dica curta numa pílula colorida (uma ou duas linhas, no máximo).

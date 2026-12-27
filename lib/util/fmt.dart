@@ -26,7 +26,7 @@ String brlSempre(num v, {bool sinal = false}) {
     if (i > 0 && (s.length - i) % 3 == 0) b.write('.');
     b.write(s[i]);
   }
-  final pre = neg ? '− ' : (sinal ? '+ ' : '');
+  final pre = cent == 0 ? '' : (neg ? '− ' : (sinal ? '+ ' : ''));
   return '${pre}R\$ $b,$dec';
 }
 

@@ -1,9 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 
 import '../dados/modelos.dart';
 import '../dados/patrimonio.dart';
-import '../dados/planejar.dart' show diasEntre;
 import '../dados/invest_pat.dart';
 import 'analise_inv.dart';
 import '../dados/categorias.dart';
@@ -19,6 +17,7 @@ import '../widgets/painel.dart';
 import 'patrimonio_site.dart';
 import 'lancar_valores.dart';
 import 'marcos.dart';
+import 'valor_invest.dart';
 import '../widgets/formulario.dart';
 import '../widgets/graficos.dart';
 import '../widgets/pecas.dart';
@@ -144,6 +143,7 @@ Future<void> abrirRelatorioInvest(BuildContext context) => _abrirPagina(context,
 Future<void> abrirConferenciaAportes(BuildContext context) => abrirFolha(context, _FolhaConferencia(c: calcularCarteira(RepoScope.ler(context))));
 Future<void> abrirInvestidosSemAtivo(BuildContext context) => abrirFolha(context, const _FolhaSemAtivo());
 
+
 /// Tela principal: o valor de hoje, o botão de lançar, a lista e a evolução.
 class _Principal extends StatelessWidget {
   final Carteira c;
@@ -151,52 +151,15 @@ class _Principal extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final repo = RepoScope.of(context);
-    final ult = c.ultimo!;
-    final h = hojeIso();
-    final quando = ult.data == h ? 'hoje' : (ult.data == addDias(h, -1) ? 'ontem' : 'em ${dataCurta(ult.data)}');
-    final dias = diasEntre(ult.data, h) - 1;
     final posicoes = c.posicoes.where((p) => p.valor > 0.005).toList()..sort((a, b) => b.valor.compareTo(a.valor));
     final zerados = c.posicoes.where((p) => p.valor <= 0.005).toList();
     final ocultos = repo.doTipo('ativo').where((d) => d['oculto'] == true).map(Ativo.new).toList();
     final amostra = amostrarDias(c.dias, 90);
     final cAplic = coresComparacao(1).first;
-    final pctTotal = c.investido > 0 ? c.rendeu / c.investido : null;
 
     return ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 110), children: emSequencia([
       // ---- quanto vale hoje (número grande) e o botão de lançar
-      Vidro(
-        esp: 5.5,
-        bisel: 8,
-        padding: const EdgeInsets.fromLTRB(20, 20, 20, 22),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Text('Valor dos seus investimentos', style: TextStyle(fontSize: 17, color: S.muted)),
-          const SizedBox(height: 4),
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            alignment: Alignment.centerLeft,
-            child: Text(brl(c.total), style: TextStyle(fontSize: 50, fontWeight: FontWeight.w600, letterSpacing: -1.5, color: S.ink, height: 1.1, shadows: S.escuro ? const [Shadow(color: Color(0x80000000), offset: Offset(0, 5), blurRadius: 12)] : null)),
-          ),
-          const SizedBox(height: 8),
-          Text.rich(
-            TextSpan(children: [
-              TextSpan(text: c.rendeu >= 0 ? 'Rendeu ' : 'Perdeu '),
-              TextSpan(text: '${brl(c.rendeu, sinal: true)}${pctTotal != null ? ' (${pct(pctTotal, sinal: true)})' : ''}', style: TextStyle(fontWeight: FontWeight.w600, color: c.rendeu >= 0 ? S.pos : S.neg)),
-              TextSpan(text: ' sobre os ${brl(c.investido)} que você aplicou.'),
-            ]),
-            style: TextStyle(fontSize: 16, color: S.muted, height: 1.4),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            dias > 7 ? 'Último lançamento $quando, há $dias dias.' : 'Último lançamento $quando.',
-            style: TextStyle(fontSize: 15, color: dias > 7 ? S.second : S.muted, fontWeight: dias > 7 ? FontWeight.w600 : FontWeight.w400),
-          ),
-          const SizedBox(height: 18),
-          BotaoPilula('Lançar valores', icone: Ico.mais, onTap: () {
-            HapticFeedback.selectionClick();
-            abrirLancarValores(context);
-          }),
-        ]),
-      ),
+      CartaoValor(c: c),
       const SizedBox(height: 18),
       // ---- próximo marco (e a comemoração quando passa de um)
       CartaoMarcos(c: c),
@@ -416,10 +379,9 @@ class _DoisTotais extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Vidro(
         padding: const EdgeInsets.all(14),
-        child: Row(children: [
-          Expanded(child: BlocoValor(rotulo: 'Já colocou', ponto: S.pos, valor: Text(brl(colocou)))),
-          const SizedBox(width: 10),
-          Expanded(child: BlocoValor(rotulo: 'Já tirou', ponto: S.neg, valor: Text(brl(tirou)))),
+        child: DoisValores([
+          (nome: 'Já colocou', valor: colocou, ponto: S.pos, onTap: null),
+          (nome: 'Já tirou', valor: tirou, ponto: S.neg, onTap: null),
         ]),
       );
 }

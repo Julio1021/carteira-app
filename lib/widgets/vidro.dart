@@ -4,7 +4,8 @@
 // - PLACA (cartões): uma lâmina de vidro escuro com grossura. A borda de baixo
 //   aparece verde, como a de um vidro de verdade, a de cima pega a luz e a
 //   sombra faz a lâmina flutuar sobre o fundo;
-// - POÇO (números de apoio, campos, trilhos): um rebaixo cavado na placa;
+// - POÇO (números de apoio, campos, trilhos): um rebaixo cavado na placa. Com
+//   [Vidro.fundo], vira um corte: aparecem a parede verde e a sombra lá dentro;
 // - GEMA (ícones coloridos, botão branco): peça cheia que sobe da placa;
 // - BOTÃO (redondos e pílulas secundárias): lâmina pequena de vidro;
 // - FLUTUANTE (menu de baixo, folhas): vidro que deixa ver o que passa atrás.
@@ -236,7 +237,8 @@ class CamadaVidro extends StatelessWidget {
   Widget build(BuildContext context) {
     final rolagens = <Listenable>[];
     if (viva) {
-      var s = Scrollable.maybeOf(context);
+      // o poço está preso ao cartão: só a inclinação mexe com ele, a rolagem não
+      var s = receita.tipo == TipoVidro.poco ? null : Scrollable.maybeOf(context);
       while (s != null) {
         rolagens.add(s.position);
         s = Scrollable.maybeOf(s.context);
@@ -341,6 +343,8 @@ class Vidro extends StatefulWidget {
   final Widget? child;
   final TipoVidro tipo;
   final double raio, esp, forca, alfa;
+  /// Só no poço: a profundidade do corte (0 = rebaixo raso).
+  final double fundo;
   final double? bisel, largura, altura;
   final Color? cor;
   final EdgeInsetsGeometry padding;
@@ -358,6 +362,7 @@ class Vidro extends StatefulWidget {
     this.tipo = TipoVidro.placa,
     this.raio = S.raio,
     this.esp = 4,
+    this.fundo = 0,
     this.bisel,
     this.forca = 1,
     this.alfa = 1,
@@ -410,13 +415,13 @@ class _VidroState extends State<Vidro> with SingleTickerProviderStateMixin {
       tipo: w.tipo,
       escuro: w.escuro ?? S.escuro,
       raio: w.raio,
-      esp: w.tipo == TipoVidro.poco ? 0 : w.esp,
+      esp: w.tipo == TipoVidro.poco ? w.fundo : w.esp,
       bisel: w.bisel ?? (placa ? 7 : 5),
       forca: w.forca,
       alfa: w.alfa,
       cor: w.cor,
     );
-    final viva = w.viva ?? placa;
+    final viva = w.viva ?? (placa || w.fundo > 0);
     final r = BorderRadius.circular(w.raio);
     Widget c = Padding(padding: w.padding, child: w.alinhar != null ? Align(alignment: w.alinhar!, child: w.child) : w.child);
     if (w.onTap != null || w.onLongPress != null) {
@@ -992,6 +997,14 @@ void _reserva(Canvas canvas, Size tam, ReceitaVidro r) {
   LinearGradient desce(List<Color> c) => LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: c);
 
   if (r.tipo == TipoVidro.poco) {
+    if (r.esp > 0) {
+      // a parede do corte, em cima, e o fundo
+      canvas.save();
+      canvas.clipRRect(rr);
+      canvas.drawRRect(rr, Paint()..color = esc ? const Color(0xFF1B4A2E) : const Color(0xFF9CCBA6));
+      canvas.drawRRect(rr.shift(Offset(0, r.esp)), Paint()..color = esc ? const Color(0xFF101315) : const Color(0xFFEDF7F1));
+      canvas.restore();
+    }
     canvas.drawRRect(rr, Paint()..shader = desce(esc ? const [Color(0x66000000), Color(0x38000000)] : const [Color(0x1C0C1614), Color(0x0C0C1614)]).createShader(rect));
     if (r.cor != null) canvas.drawRRect(rr, Paint()..color = r.cor!);
     canvas.drawRRect(
