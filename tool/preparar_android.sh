@@ -15,10 +15,11 @@ sed -i 's/android:label="carteira"/android:label="Carteira"/' "$MANIFEST"
 grep -q 'android.permission.INTERNET' "$MANIFEST" || \
   sed -i 's#<application#<uses-permission android:name="android.permission.INTERNET"/>\n    <application#' "$MANIFEST"
 
-# o app conta ao Android quem ele é (pacote, assinatura e versões), para explicar
-# em Ajustes por que o Google recusou o login do Drive
-grep -q 'com.google.android.gms' "$MANIFEST" || \
-  sed -i '0,/<queries>/s##<queries>\n        <package android:name="com.google.android.gms"/>#' "$MANIFEST"
+# login do Google: o app precisa enxergar o Play Services e a Play Store. Em celular
+# sem a configuração de fábrica do Google (ex.: Duoqin), o Android 11+ esconde os dois
+# e o Google responde SERVICE_INVALID, mesmo com tudo instalado e em dia.
+grep -q 'com.android.vending' "$MANIFEST" || \
+  sed -i '0,/<queries>/s##<queries>\n        <package android:name="com.google.android.gms"/>\n        <package android:name="com.android.vending"/>#' "$MANIFEST"
 mkdir -p android/app/src/main/kotlin/br/julio1021/carteira
 cp tool/MainActivity.kt android/app/src/main/kotlin/br/julio1021/carteira/MainActivity.kt
 

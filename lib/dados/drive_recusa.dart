@@ -22,6 +22,8 @@ enum MotivoRecusa {
   internet('Sem conexão com o Google', 'Confira a internet do celular e tente de novo.'),
   servicos('O Google Play Services está desatualizado', 'É ele que faz o login no Android. Atualize na Play Store e tente de novo.',
       botao: 'Abrir na Play Store', link: 'https://play.google.com/store/apps/details?id=com.google.android.gms'),
+  indisponivel('Os serviços do Google não responderam', 'O login depende do Google Play Services e da Play Store. Veja se os dois estão instalados e ativados neste celular e tente de novo.',
+      botao: 'Abrir na Play Store', link: 'https://play.google.com/store/apps/details?id=com.google.android.gms'),
   outro('O Google recusou o login', 'A resposta dele está abaixo. Copie os detalhes para pedir ajuda.');
 
   final String titulo, oQueFazer, botao, link;
@@ -56,30 +58,31 @@ MotivoRecusa? _motivo(RespostaGoogle r) {
   final t = r.limpa.toLowerCase(), n = r.numero;
   bool tem(List<String> ps) => ps.any(t.contains);
   // o Play Services antigo também responde "10", mas com este texto (visto num Android 12 de fábrica)
-  if (tem(const ['not whitelisted', 'no provider dependencies'])) return MotivoRecusa.servicos;
+  if (tem(const ['not whitelisted', 'service_version_update']) || n == 2) return MotivoRecusa.servicos;
+  // o app não achou o Play Services ou a Play Store (visto no Duoqin: SERVICE_INVALID com tudo em dia)
+  if (tem(const ['no provider dependencies', 'not available on this device', 'statuscode=service_', 'credential manager not supported']) || (n != null && const {1, 3, 9, 17, 19, 20}.contains(n))) {
+    return MotivoRecusa.indisponivel;
+  }
   if (tem(const ['unregistered_on_api_console', 'developer console', 'developer_error', 'not registered to use oauth']) || n == 10 || n == 28444) return MotivoRecusa.cadastro;
   if (tem(const ['accessnotconfigured', 'service_disabled', 'has not been used in project'])) return MotivoRecusa.api;
   if (tem(const ['insufficientpermissions', 'insufficient permission', 'insufficient authentication', 'scope_insufficient'])) return MotivoRecusa.permissao;
   if (tem(const ['network', 'timeout', 'timed out', 'unable to resolve host']) || n == 7 || n == 15) return MotivoRecusa.internet;
-  if (tem(const ['not available on this device', 'service_version_update', 'service_missing', 'service_invalid', 'credential manager not supported']) || (n != null && const {1, 2, 3, 9, 17, 19, 20}.contains(n))) {
-    return MotivoRecusa.servicos;
-  }
   if (t.contains('reauth')) return MotivoRecusa.conta;
   if (tem(const ['access_denied', 'access denied'])) return MotivoRecusa.fechada;
   return null;
 }
 
-/// Junta as respostas das etapas e escolhe a que explica melhor. [fora]: tempo
-/// com a tela do Google por cima do app (curto demais = ninguém fechou nada).
+/// Escolhe o motivo pela última etapa, que é a que decide; as de antes só ajudam
+/// quando ela não explica. [fora]: tempo com a tela do Google por cima do app
+/// (curto demais = ninguém fechou nada).
 MotivoRecusa lerRecusa(List<RespostaGoogle> rs, {Duration fora = Duration.zero}) {
-  final ms = [for (final r in rs) _motivo(r)].nonNulls.toSet();
-  for (final m in MotivoRecusa.values) {
-    if (m != MotivoRecusa.conta && ms.contains(m)) return m;
-  }
-  if (ms.contains(MotivoRecusa.conta)) return MotivoRecusa.conta;
-  final ultima = rs.isEmpty ? null : rs.last;
-  final fechou = ultima != null && (ultima.vazia || ultima.codigo == 'canceled' || ultima.numero == 16);
-  return fechou && fora >= const Duration(milliseconds: 1500) ? MotivoRecusa.fechada : MotivoRecusa.outro;
+  if (rs.isEmpty) return MotivoRecusa.outro;
+  final antes = [for (final r in rs.reversed.skip(1)) _motivo(r)].nonNulls;
+  final m = _motivo(rs.last) ?? antes.where((m) => m != MotivoRecusa.indisponivel).firstOrNull;
+  if (m != null) return m;
+  final u = rs.last;
+  if ((u.vazia || u.codigo == 'canceled' || u.numero == 16) && fora >= const Duration(milliseconds: 1500)) return MotivoRecusa.fechada;
+  return antes.firstOrNull ?? MotivoRecusa.outro;
 }
 
 /// Uma tentativa que não deu certo, pronta para mostrar em Ajustes.
@@ -118,7 +121,8 @@ class RecusaDrive {
       'Pacote: $pacote',
       'SHA-1: $sha1',
       if (a['android'] != null) 'Android ${a['android']} · ${a['aparelho'] ?? ''}',
-      if (a['servicos'] != null) 'Google Play Services ${a['servicos']}',
+      if (a['android'] != null) 'Google Play Services ${a['servicos'] ?? 'não encontrado'}',
+      if (a['android'] != null) 'Play Store ${a['loja'] ?? 'não encontrada'}',
       if (a['webview'] != null) 'WebView ${a['webview']}',
     ].join('\n');
   }

@@ -74,15 +74,22 @@ void main() {
     expect(ler('[28444] Developer console is not set up correctly.'), MotivoRecusa.cadastro);
     expect(ler('[16] Account reauth failed.', codigo: 'canceled'), MotivoRecusa.conta);
     expect(ler('Authorization failed: 7: NETWORK_ERROR'), MotivoRecusa.internet);
-    expect(ler('Authorization failed: 17: API: Auth.Api.Identity.Authorization.API is not available on this device.'), MotivoRecusa.servicos);
+    expect(ler('Authorization failed: 17: API: Auth.Api.Identity.Authorization.API is not available on this device. Connection failed with: aa{statusCode=SERVICE_INVALID, resolution=null, message=null, clientMethodKey=null}'), MotivoRecusa.indisponivel);
+    expect(ler('Authorization failed: 17: API: Auth.Api.Identity.Authorization.API is not available on this device. Connection failed with: aa{statusCode=SERVICE_VERSION_UPDATE_REQUIRED, resolution=null}'), MotivoRecusa.servicos);
     expect(ler('Authorization failed: 10: Caller not whitelisted to call this API.'), MotivoRecusa.servicos);
-    expect(ler('getCredentialAsync no provider dependencies found - please ensure the desired provider dependencies are added', codigo: 'providerConfigurationError'), MotivoRecusa.servicos);
+    expect(ler('getCredentialAsync no provider dependencies found - please ensure the desired provider dependencies are added', codigo: 'providerConfigurationError'), MotivoRecusa.indisponivel);
     expect(ler('Authorization failed: 13: Something else'), MotivoRecusa.outro);
   });
 
   test('tela fechada só quando ela ficou mesmo aberta', () {
     expect(ler('SDK reported an exception: 8: ', fora: 9000), MotivoRecusa.fechada);
     expect(ler('SDK reported an exception: 8: ', fora: 300), MotivoRecusa.outro);
+    expect(
+        lerRecusa(const [
+          RespostaGoogle('Conta', 'providerConfigurationError', 'getCredentialAsync no provider dependencies found'),
+          RespostaGoogle('Acesso ao Drive', 'unknownError', 'SDK reported an exception: 16: [16] Cancelled by user.'),
+        ], fora: const Duration(seconds: 9)),
+        MotivoRecusa.fechada);
     expect(RecusaDrive(const [RespostaGoogle('Acesso ao Drive', 'unknownError', 'SDK reported an exception: 8: ')]).resposta, 'Nenhuma explicação (código 8).');
   });
 
@@ -97,6 +104,7 @@ void main() {
     expect(r.detalhes, contains('- Conta: canceled · [16] Account reauth failed.'));
     expect(r.detalhes, contains('SHA-1: $sha1App'));
     expect(r.detalhes, contains('Android 12 · Duoqin Qin 3 Ultra'));
+    expect(r.detalhes, contains('Play Store não encontrada'));
   });
 
   test('Play Services antigo: mostra a versão e a resposta do Google', () {

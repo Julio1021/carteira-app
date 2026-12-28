@@ -33,6 +33,7 @@ class MainActivity : FlutterActivity() {
         junta("sha1") { sha1() }
         junta("versao") { packageManager.getPackageInfo(packageName, 0).let { "${it.versionName} (${codigo(it)})" } }
         junta("servicos") { packageManager.getPackageInfo("com.google.android.gms", 0).versionName }
+        junta("loja") { packageManager.getPackageInfo("com.android.vending", 0).versionName }
         junta("webview") { if (Build.VERSION.SDK_INT >= 26) WebView.getCurrentWebViewPackage()?.let { "${it.packageName} ${it.versionName}" } else null }
         return r
     }
