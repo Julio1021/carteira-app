@@ -41,6 +41,7 @@ import 'widgets/comum.dart';
 import 'widgets/largo.dart';
 import 'widgets/formulario.dart';
 import 'telas/descobertas.dart';
+import 'telas/notas.dart';
 import 'telas/objetivos.dart';
 import 'telas/retro.dart';
 import 'telas/valor_invest.dart';
@@ -49,6 +50,7 @@ import 'telas/inicio_nuvem.dart';
 import 'telas/mais.dart';
 import 'telas/menu_site.dart';
 import 'telas/documentos.dart';
+import 'dados/notas.dart' show notasEmOrdem;
 import 'dados/pcloud.dart';
 
 Future<void> main() async {
@@ -261,6 +263,8 @@ class _CascaState extends State<Casca> {
               if (mounted) abrirDocumento(context, PCloud.i.docs.firstWhere((x) => x.id == qual, orElse: () => PCloud.i.docs.first));
             });
           }
+          if (tela == 'notas') abrirNotas(context);
+          if (tela == 'nota') Navigator.of(context).push(MaterialPageRoute(builder: (_) => TelaNota(notasEmOrdem(RepoScope.ler(context)).first)));
           if (tela == 'entrada') abrirFormLanc(context, entrada: true);
           if (tela == 'menu') abrirMenuLancar(context);
           if (tela == 'menu-site') abrirMenuSite(context, ym);

@@ -30,6 +30,7 @@ TELAS = [
     ("cartao", "&tela=cartao", (0,)),
     ("ativo", "&tela=ativo", (0, 700)),
     ("documentos", "&tela=docs", (0,)),
+    ("notas", "&tela=notas", (0,)),
     ("marcos", "&tela=marcos", (0, 700)),
     ("festa", "&tela=marco-festa&marco=4", (0,)),
     ("ajustes", "&tela=ajustes", (0, 700)),

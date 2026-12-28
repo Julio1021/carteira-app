@@ -82,5 +82,15 @@ List<Doc> dadosDemo() {
   out.add({'kind': 'objetivo', 'id': 'ob_demo1', 'nome': 'Reserva de emergência', 'valor': 80000.0, 'fonte': 'total', 'icone': 1, 'criado': 1});
   out.add({'kind': 'objetivo', 'id': 'ob_demo2', 'nome': 'Viagem para o Chile', 'valor': 14000.0, 'fonte': 'ativo', 'ativo': 'a_demo3', 'prazo': ymAdd(ym, 8), 'icone': 2, 'criado': 2});
   out.add({'kind': 'objetivo', 'id': 'ob_demo3', 'nome': 'Notebook novo', 'valor': 5000.0, 'fonte': 'manual', 'guardado': 5000.0, 'icone': 0, 'criado': 3});
+  // Bloco de notas
+  const notas = [
+    (2, 'Mercado\ncafé, arroz, azeite, sabão em pó e ração do Thor'),
+    (27, 'Janela do quarto: 1,20 × 1,00 m. Cortina com 10 cm a mais de cada lado.'),
+    (80, 'Matrícula do imóvel\nProtocolo 004518. Ligar na sexta para saber se já saiu.'),
+    (200, 'Eletricista que o Carlos indicou: ver o nome com ele.'),
+  ];
+  for (final (horas, texto) in notas) {
+    out.add({'kind': 'nota', 'id': 'nt_demo$horas', 'texto': texto, 'quando': DateTime.now().subtract(Duration(hours: horas)).millisecondsSinceEpoch});
+  }
   return out;
 }

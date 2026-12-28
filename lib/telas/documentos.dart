@@ -28,6 +28,7 @@ import '../widgets/site.dart';
 import '../widgets/movimento.dart' show semAnimacao;
 import '../widgets/pecas.dart';
 import '../widgets/vidro.dart';
+import 'notas.dart';
 
 /// Verdes desta tela: borda das miniaturas (fio) e ícones. No claro, um verde mais
 /// fechado para dar leitura no fundo branco.
@@ -95,30 +96,35 @@ class _TelaDocumentosState extends State<TelaDocumentos> {
                     const SizedBox.square(dimension: 44, child: Center(child: SizedBox.square(dimension: 18, child: CircularProgressIndicator(strokeWidth: 2))))
                   else if (!pc.precisaEntrar)
                     BotaoRedondo(icone: _icoAtualizar, tam: 44, tooltip: 'Atualizar', onTap: pc.atualizar),
-                  PopupMenuButton<String>(
-                    tooltip: 'Mais opções',
-                    position: PopupMenuPosition.under,
-                    offset: const Offset(0, 8),
-                    borderRadius: BorderRadius.circular(22),
-                    onSelected: (v) async {
-                      if (v == 'pasta') {
-                        final p = await _pedirNomePasta(context);
-                        if (p != null) setState(() => pasta = p.id);
-                      }
-                      if (v == 'sair' && context.mounted) {
-                        final ok = await confirmar(context, 'Desconectar do pCloud?',
-                            'Os documentos continuam no seu pCloud. Só saem deste celular. Para ver de novo aqui, é só entrar outra vez.',
-                            sim: 'Desconectar');
-                        if (ok) await pc.sair();
-                      }
-                    },
-                    itemBuilder: (_) => [
+                ],
+                // sempre aqui: o bloco de notas não depende do pCloud
+                PopupMenuButton<String>(
+                  tooltip: 'Mais opções',
+                  position: PopupMenuPosition.under,
+                  offset: const Offset(0, 8),
+                  borderRadius: BorderRadius.circular(22),
+                  onSelected: (v) async {
+                    if (v == 'notas') await abrirNotas(context);
+                    if (v == 'pasta') {
+                      final p = await _pedirNomePasta(context);
+                      if (p != null) setState(() => pasta = p.id);
+                    }
+                    if (v == 'sair' && context.mounted) {
+                      final ok = await confirmar(context, 'Desconectar do pCloud?',
+                          'Os documentos continuam no seu pCloud. Só saem deste celular. Para ver de novo aqui, é só entrar outra vez.',
+                          sim: 'Desconectar');
+                      if (ok) await pc.sair();
+                    }
+                  },
+                  itemBuilder: (_) => [
+                    const PopupMenuItem(value: 'notas', child: Text('Bloco de notas')),
+                    if (pc.conectado) ...[
                       const PopupMenuItem(value: 'pasta', child: Text('Nova pasta')),
                       PopupMenuItem(value: 'sair', child: Text(pc.demo ? 'Desconectar (exemplo)' : 'Desconectar ${pc.email ?? ''}'.trim(), maxLines: 1, overflow: TextOverflow.ellipsis)),
                     ],
-                    child: const BotaoRedondo(iconData: Icons.more_vert_rounded, tam: 44),
-                  ),
-                ],
+                  ],
+                  child: const BotaoRedondo(iconData: Icons.more_vert_rounded, tam: 44),
+                ),
               ],
             ),
             body: ComNevoa(child: telaLarga(context) ? Center(child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 720), child: corpo)) : corpo),
