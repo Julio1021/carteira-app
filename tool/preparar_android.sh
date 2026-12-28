@@ -15,6 +15,13 @@ sed -i 's/android:label="carteira"/android:label="Carteira"/' "$MANIFEST"
 grep -q 'android.permission.INTERNET' "$MANIFEST" || \
   sed -i 's#<application#<uses-permission android:name="android.permission.INTERNET"/>\n    <application#' "$MANIFEST"
 
+# o app conta ao Android quem ele é (pacote, assinatura e versões), para explicar
+# em Ajustes por que o Google recusou o login do Drive
+grep -q 'com.google.android.gms' "$MANIFEST" || \
+  sed -i '0,/<queries>/s##<queries>\n        <package android:name="com.google.android.gms"/>#' "$MANIFEST"
+mkdir -p android/app/src/main/kotlin/br/julio1021/carteira
+cp tool/MainActivity.kt android/app/src/main/kotlin/br/julio1021/carteira/MainActivity.kt
+
 # tela de abertura do sistema na mesma cor da animação do app (claro/escuro)
 RES=android/app/src/main/res
 fundo() {

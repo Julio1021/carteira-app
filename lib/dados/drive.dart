@@ -6,10 +6,12 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart' show AppLifecycleListener;
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'drive_recusa.dart';
 import 'modelos.dart';
 import 'repo.dart';
 
@@ -71,8 +73,14 @@ class SyncDrive extends ChangeNotifier {
   bool ligado = false;
   EscolhaPrimeira? escolha;
 
+  /// A última conexão que o Google não deixou completar (aparece em Ajustes).
+  RecusaDrive? recusa;
+
+  /// A tela do Google está aberta, esperando a pessoa escolher a conta.
+  bool conectando = false;
+
   String? _token;
-  bool _rodando = false;
+  bool _rodando = false, _renovou = false;
   bool _aplicando = false;
   Timer? _espera;
   bool _iniciado = false;
@@ -124,6 +132,9 @@ class SyncDrive extends ChangeNotifier {
     } catch (_) {}
   }
 
+  /// O que o Google respondeu em cada etapa da tentativa em curso.
+  final List<RespostaGoogle> _respostas = [];
+
   /// Pega um acesso ao Drive. Sem [interativo], só tenta em silêncio.
   Future<String?> _acesso({bool interativo = false}) async {
     if (kIsWeb) return _acessoWeb(interativo: interativo);
@@ -131,17 +142,63 @@ class SyncDrive extends ChangeNotifier {
     GoogleSignInClientAuthorization? a;
     try {
       a = await gs.authorizationClient.authorizationForScopes(const [driveEscopo]);
+    } on GoogleSignInException catch (e) {
+      // sem internet não é caso de pedir para entrar de novo
+      if (!interativo && lerRecusa([RespostaGoogle('Acesso', e.code.name, e.description ?? '')]) == MotivoRecusa.internet) throw const _SemInternet();
     } catch (_) {}
     if (a == null && interativo) {
+      _respostas.clear();
       GoogleSignInAccount? conta;
       try {
         if (gs.supportsAuthenticate()) conta = await gs.authenticate(scopeHint: const [driveEscopo]);
-      } catch (_) {}
-      if (conta != null) email = conta.email;
-      a = await (conta?.authorizationClient ?? gs.authorizationClient).authorizeScopes(const [driveEscopo]);
+      } on GoogleSignInException catch (e) {
+        final r = RespostaGoogle('Conta', e.code.name, e.description ?? '');
+        _respostas.add(r);
+        if (foiDesistencia(r)) throw const _Desistiu();
+      } catch (e) {
+        _respostas.add(RespostaGoogle('Conta', 'erro', '$e'));
+      }
+      if (conta != null) {
+        email = conta.email;
+        _respostas.add(RespostaGoogle('Conta', 'escolhida', conta.email));
+      }
+      try {
+        a = await (conta?.authorizationClient ?? gs.authorizationClient).authorizeScopes(const [driveEscopo]);
+      } on GoogleSignInException catch (e) {
+        _respostas.add(RespostaGoogle('Acesso ao Drive', e.code.name, e.description ?? ''));
+        throw const _Recusado();
+      } catch (e) {
+        _respostas.add(RespostaGoogle('Acesso ao Drive', 'erro', '$e'));
+        throw const _Recusado();
+      }
     }
     _token = a?.accessToken;
     return _token;
+  }
+
+  /// Faz o login com a tela do Google, contando quanto tempo ela ficou aberta.
+  Future<String?> _entrar() async {
+    recusa = null;
+    conectando = true;
+    notifyListeners();
+    final fora = Stopwatch();
+    final olho = AppLifecycleListener(onInactive: fora.start, onResume: fora.stop);
+    // se o Google nunca responder, o botão volta a funcionar
+    final solta = Timer(const Duration(seconds: 90), () {
+      conectando = false;
+      notifyListeners();
+    });
+    try {
+      return await _acesso(interativo: true);
+    } on _Recusado {
+      recusa = RecusaDrive([..._respostas], fora: fora.elapsed, aparelho: await Aparelho.dados());
+      rethrow;
+    } finally {
+      solta.cancel();
+      olho.dispose();
+      conectando = false;
+      notifyListeners();
+    }
   }
 
   // No navegador o Google entrega um acesso que vale 1 hora e não renova sozinho.
@@ -208,9 +265,14 @@ class SyncDrive extends ChangeNotifier {
       } catch (_) {}
       _token = null;
       await _esquecerTokenWeb();
+      // o acesso do Google vale 1 hora: no celular, renova em silêncio e repete
+      if (!kIsWeb && !_renovou) {
+        _renovou = true;
+        if (await _acesso() != null) return _api(metodo, url, cab: cab, corpo: corpo);
+      }
       throw const _SemAcesso();
     }
-    if (r.statusCode >= 400) throw _ErroHttp(r.statusCode);
+    if (r.statusCode >= 400) throw _ErroHttp(r.statusCode, r.body);
     return r;
   }
 
@@ -243,21 +305,30 @@ class SyncDrive extends ChangeNotifier {
 
   /// Liga a sincronização (pede login do Google).
   Future<String?> conectar() async {
+    if (conectando) return null;
     try {
-      final t = await _acesso(interativo: true);
+      final t = await _entrar();
       if (t == null) return 'Você não autorizou o acesso ao Drive.';
+    } on _Recusado {
+      return recusa!.motivo.titulo;
+    } on _Desistiu {
+      return 'Login cancelado.';
     } on GoogleSignInException catch (e) {
-      return e.code == GoogleSignInExceptionCode.canceled ? 'Login cancelado.' : 'O Google recusou o login (${e.code.name}). Confira se o app está cadastrado no Google Cloud.';
+      return _daJanela(e);
     } catch (e) {
       return 'Não deu para entrar com o Google: $e';
     }
     return sincronizar(primeira: true);
   }
 
+  /// No navegador, a janelinha do Google foi fechada ou bloqueada.
+  String _daJanela(GoogleSignInException e) => e.code == GoogleSignInExceptionCode.canceled ? 'Login cancelado.' : 'O Google recusou o login: ${e.description ?? e.code.name}';
+
   Future<void> desconectar() async {
     ligado = false;
     estado = EstadoDrive.desligado;
     escolha = null;
+    recusa = null;
     try {
       await GoogleSignIn.instance.signOut();
     } catch (_) {}
@@ -273,13 +344,14 @@ class SyncDrive extends ChangeNotifier {
     if (_rodando) return null;
     if (!ligado && !primeira) return null;
     _rodando = true;
+    _renovou = false;
     _espera?.cancel();
     estado = EstadoDrive.sincronizando;
     erro = '';
     notifyListeners();
     String? msg;
     try {
-      if (_token == null) await _acesso(interativo: interativo);
+      if (_token == null) await (interativo ? _entrar() : _acesso());
       if (_token == null) throw const _SemAcesso();
       final (id, pk) = await _baixar();
       final r = <Doc>[
@@ -327,15 +399,33 @@ class SyncDrive extends ChangeNotifier {
       if (mudouDrive) await _subir(id, novo);
       ligado = true;
       escolha = null;
+      recusa = null;
       ultima = DateTime.now().millisecondsSinceEpoch;
       estado = EstadoDrive.pronto;
       await _guardar();
+      if (email == null) unawaited(_buscarEmail());
     } on _SemAcesso {
       estado = EstadoDrive.entrar;
       msg = kIsWeb ? 'Toque em "Sincronizar" para continuar (o acesso do Google no navegador vale 1 hora).' : 'Toque em "Sincronizar agora" para entrar de novo com o Google.';
+    } on _Desistiu {
+      estado = EstadoDrive.entrar;
+      msg = 'Login cancelado.';
+    } on _Recusado {
+      estado = EstadoDrive.entrar;
+      msg = recusa!.motivo.titulo;
+    } on GoogleSignInException catch (e) {
+      // navegador: a janelinha do Google foi fechada ou bloqueada
+      estado = EstadoDrive.entrar;
+      msg = _daJanela(e);
     } on _ErroHttp catch (e) {
       estado = EstadoDrive.erro;
-      msg = e.status == 403 ? 'O Google recusou o acesso. Confira se o seu e-mail está nos usuários de teste do projeto.' : 'O Drive respondeu com erro ${e.status}. Tento de novo depois.';
+      final r = RecusaDrive([RespostaGoogle('Arquivo no Drive', '${e.status}', e.motivo)], aparelho: await Aparelho.dados());
+      if (e.status == 403 && r.motivo != MotivoRecusa.outro) {
+        recusa = r;
+        msg = r.motivo.titulo;
+      } else {
+        msg = 'O Drive respondeu com erro ${e.status}. Tento de novo depois.';
+      }
     } catch (e) {
       estado = EstadoDrive.erro;
       msg = 'Sem conexão com o Drive. Tento de novo depois.';
@@ -361,9 +451,35 @@ class _SemAcesso implements Exception {
   const _SemAcesso();
 }
 
+/// O Google recusou o login; as respostas estão em [SyncDrive.recusa].
+class _Recusado implements Exception {
+  const _Recusado();
+}
+
+/// A pessoa fechou a lista de contas.
+class _Desistiu implements Exception {
+  const _Desistiu();
+}
+
+class _SemInternet implements Exception {
+  const _SemInternet();
+}
+
 class _ErroHttp implements Exception {
   final int status;
-  const _ErroHttp(this.status);
+  final String corpo;
+  const _ErroHttp(this.status, [this.corpo = '']);
+
+  /// "accessNotConfigured: Google Drive API has not been used in project…"
+  String get motivo {
+    try {
+      final e = (jsonDecode(corpo) as Map)['error'] as Map;
+      final r = ((e['errors'] as List?)?.firstOrNull as Map?)?['reason'];
+      return [if (r != null) '$r', '${e['message'] ?? ''}'].join(': ').trim();
+    } catch (_) {
+      return '';
+    }
+  }
 }
 
 /// Sincronização do app (null no modo de demonstração e nos testes).

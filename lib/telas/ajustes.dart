@@ -16,6 +16,7 @@ import '../widgets/formulario.dart';
 import 'importar.dart';
 import 'inicio_nuvem.dart';
 import '../widgets/pecas.dart';
+import '../widgets/recusa_drive.dart';
 import '../widgets/vidro.dart';
 
 class TelaAjustes extends StatefulWidget {
@@ -233,17 +234,21 @@ class _CartaoDrive extends StatelessWidget {
       listenable: sd,
       builder: (context, _) {
         final esc = sd.escolha;
+        final rec = sd.recusa;
         final (cor, icone, status) = switch (sd.estado) {
+          _ when sd.conectando => (G.lavanda, Icons.login_rounded, 'Esperando o Google…'),
+          EstadoDrive.desligado when rec != null => (G.alerta, Icons.cloud_off_rounded, 'Não conectou'),
           EstadoDrive.desligado => (G.apagado, Icons.cloud_off_rounded, 'Desligada'),
           EstadoDrive.sincronizando => (G.lavanda, Icons.sync_rounded, 'Sincronizando…'),
           EstadoDrive.pendente => (G.lavanda, Icons.cloud_upload_outlined, 'Salvando no Drive…'),
           EstadoDrive.entrar => (G.alerta, Icons.login_rounded, 'Precisa entrar de novo com o Google'),
-          EstadoDrive.erro => (G.neg, Icons.cloud_off_rounded, sd.erro.isEmpty ? 'Erro ao sincronizar' : sd.erro),
+          EstadoDrive.erro => (G.neg, Icons.cloud_off_rounded, sd.erro.isEmpty || rec != null ? 'Não sincronizou' : sd.erro),
           EstadoDrive.pronto => (G.pos, Icons.cloud_done_rounded, 'Sincronizado ${sd.quando}'),
         };
         Future<void> rodar(Future<String?> Function() f) async {
           final m = await f();
-          if (context.mounted && m != null) avisar(context, m);
+          // quando o Google recusa, a explicação fica no próprio cartão
+          if (context.mounted && m != null && sd.recusa == null) avisar(context, m);
           if (context.mounted && m == null && sd.escolha == null && sd.ligado) avisar(context, 'Pronto: sincronizado com o seu Drive.');
         }
 
@@ -253,7 +258,7 @@ class _CartaoDrive extends StatelessWidget {
               PastilhaVidro(
                 cor: cor,
                 tam: 48,
-                child: sd.estado == EstadoDrive.sincronizando
+                child: sd.estado == EstadoDrive.sincronizando || sd.conectando
                     ? SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 2.4, color: PastilhaVidro.tinta(cor)))
                     : Icon(icone, color: PastilhaVidro.tinta(cor)),
               ),
@@ -267,11 +272,13 @@ class _CartaoDrive extends StatelessWidget {
               ),
             ]),
             const SizedBox(height: 14),
-            Text(
-              'Guarda tudo numa pasta oculta do seu próprio Drive e mantém celular, computador e site iguais. Ninguém além de você tem acesso.',
-              style: TextStyle(color: G.texto2, fontSize: 14.5, height: 1.45),
-            ),
-            const SizedBox(height: 18),
+            if (rec == null) ...[
+              Text(
+                'Guarda tudo numa pasta oculta do seu próprio Drive e mantém celular, computador e site iguais. Ninguém além de você tem acesso.',
+                style: TextStyle(color: G.texto2, fontSize: 14.5, height: 1.45),
+              ),
+              const SizedBox(height: 18),
+            ],
             if (esc != null) ...[
               Container(
                 padding: const EdgeInsets.fromLTRB(16, 15, 16, 18),
@@ -286,21 +293,29 @@ class _CartaoDrive extends StatelessWidget {
                   OutlinedButton(clipBehavior: Clip.none, onPressed: () => rodar(() => sd.sincronizar(primeira: true, modo: 'aparelho')), child: Text(kIsWeb ? 'Usar só o deste navegador' : 'Usar só o deste celular')),
                 ]),
               ),
-            ] else if (!sd.ligado)
-              FilledButton.icon(clipBehavior: Clip.none, onPressed: () => rodar(sd.conectar), icon: const Icon(Icons.cloud_sync_rounded), label: const Text('Conectar ao Google Drive'))
-            else
-              Row(children: [
-                Expanded(flex: 3, child: BotaoPilula('Sincronizar', icone: _icoSync, altura: 52, onTap: sd.estado == EstadoDrive.sincronizando ? null : () => rodar(() => sd.sincronizar(interativo: true)))),
-                const SizedBox(width: 10),
-                Expanded(
-                  flex: 2,
-                  child: BotaoPilula('Desligar', primario: false, altura: 52, onTap: () async {
-                    if (await confirmar(context, 'Desligar a sincronização?', 'Os dados continuam aqui e no Drive; só param de se atualizar.', sim: 'Desligar', perigo: false)) {
-                      await sd.desconectar();
-                    }
-                  }),
-                ),
-              ]),
+            ] else ...[
+              if (rec != null) ...[PainelRecusa(rec), const SizedBox(height: 16)],
+              if (!sd.ligado)
+                FilledButton.icon(
+                  clipBehavior: Clip.none,
+                  onPressed: () => rodar(sd.conectar),
+                  icon: const Icon(Icons.cloud_sync_rounded),
+                  label: Text(rec == null ? 'Conectar ao Google Drive' : 'Tentar de novo'),
+                )
+              else
+                Row(children: [
+                  Expanded(flex: 3, child: BotaoPilula('Sincronizar', icone: _icoSync, altura: 52, onTap: sd.estado == EstadoDrive.sincronizando ? null : () => rodar(() => sd.sincronizar(interativo: true)))),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    flex: 2,
+                    child: BotaoPilula('Desligar', primario: false, altura: 52, onTap: () async {
+                      if (await confirmar(context, 'Desligar a sincronização?', 'Os dados continuam aqui e no Drive; só param de se atualizar.', sim: 'Desligar', perigo: false)) {
+                        await sd.desconectar();
+                      }
+                    }),
+                  ),
+                ]),
+            ],
           ]),
         );
       },
