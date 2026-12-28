@@ -1,6 +1,13 @@
+import 'dart:async';
+
+import 'package:carteira/dados/demo.dart';
 import 'package:carteira/dados/pcloud.dart';
+import 'package:carteira/dados/repo.dart';
+import 'package:carteira/main.dart';
 import 'package:carteira/telas/documentos.dart';
+import 'package:carteira/tema.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -27,6 +34,23 @@ void main() {
     await t.pumpWidget(MaterialApp(home: TelaVerDocumento(id: id)));
     await t.pumpAndSettle();
   }
+
+  testWidgets('ao sair do visualizador, as faixas do celular voltam à cor do app', (t) async {
+    SharedPreferences.setMockInitialValues({});
+    PCloud.i.demo = true;
+    addTearDown(() => PCloud.i.demo = false);
+    await PCloud.i.carregar();
+    await t.pumpWidget(AppCarteira(repo: Repo.memoria(dadosDemo())));
+    await t.pumpAndSettle();
+    expect(SystemChrome.latestStyle!.systemNavigationBarColor, G.fundo);
+    final nav = t.state<NavigatorState>(find.byType(Navigator).first);
+    unawaited(nav.push(MaterialPageRoute<void>(builder: (_) => const TelaVerDocumento(id: 12))));
+    await t.pumpAndSettle();
+    expect(SystemChrome.latestStyle!.systemNavigationBarColor, const Color(0xFF111214));
+    nav.pop();
+    await t.pumpAndSettle();
+    expect(SystemChrome.latestStyle!.systemNavigationBarColor, G.fundo);
+  });
 
   for (final (id, nome) in const [(12, 'PDF'), (11, 'foto')]) {
     testWidgets('$nome: um toque esconde as barras e outro traz de volta; deslizar esconde', (t) async {

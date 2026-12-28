@@ -1,5 +1,5 @@
-// Bloco de notas: anotações soltas, abertas pelos 3 pontinhos de Documentos. Escreve-se
-// na caixa do alto e cada texto guardado vira um cartão; o último escrito fica em cima.
+// Bloco de notas: anotações soltas. Não aparece em nenhum menu: abre ao segurar o botão
+// Início por 1,15 segundo. Escreve-se na caixa do alto e cada texto guardado vira um cartão; o último escrito fica em cima.
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -18,10 +18,13 @@ import '../widgets/minimal.dart';
 import '../widgets/movimento.dart';
 import '../widgets/painel.dart';
 import '../widgets/pecas.dart';
+import '../widgets/segurar.dart';
 import '../widgets/site.dart';
 import '../widgets/vidro.dart';
 
-Future<void> abrirNotas(BuildContext context) => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const TelaNotas()));
+/// [de]: centro do botão que foi segurado; a tela cresce de dentro dele.
+Future<void> abrirNotas(BuildContext context, {Offset? de}) =>
+    Navigator.of(context).push<void>(de == null ? MaterialPageRoute(builder: (_) => const TelaNotas()) : RotaDoBotao(de: de, tela: (_) => const TelaNotas()));
 
 /// A partir de quantas anotações aparece a lupa.
 const _buscarCom = 7;

@@ -156,7 +156,7 @@ class _CartaoDeVisuaisState extends State<CartaoDeVisuais> with TickerProviderSt
           return Transform.translate(
             offset: Offset(0, desce),
             child: CustomPaint(
-              foregroundPainter: _VoltaDeLuz(
+              foregroundPainter: VoltaDeLuz(
                 volta: _aberta ? 1 : volta,
                 forca: _aberta ? 1 - Curves.easeOut.transform(_clarao.value) : 1,
                 espalha: _aberta ? Curves.easeOutCubic.transform(_clarao.value) : 0,
@@ -169,18 +169,20 @@ class _CartaoDeVisuaisState extends State<CartaoDeVisuais> with TickerProviderSt
       );
 }
 
-/// A luz que dá a volta na borda enquanto o cartão é segurado: sai do meio do
-/// alto para os dois lados e se encontra embaixo.
-class _VoltaDeLuz extends CustomPainter {
+/// A luz que dá a volta na borda enquanto o cartão (ou botão) é segurado: sai do meio
+/// do alto para os dois lados e se encontra embaixo.
+class VoltaDeLuz extends CustomPainter {
   final double volta, forca, espalha;
   final bool escuro;
-  const _VoltaDeLuz({required this.volta, required this.forca, required this.espalha, required this.escuro});
+  /// Canto da peça; nulo = o dos cartões.
+  final double? raio;
+  const VoltaDeLuz({required this.volta, required this.forca, required this.espalha, required this.escuro, this.raio});
 
   @override
   void paint(Canvas canvas, Size size) {
     if (volta <= 0 || forca <= 0) return;
     const dentro = 1.3;
-    final w = size.width, h = size.height, meio = w / 2, r = S.raio - dentro;
+    final w = size.width, h = size.height, meio = w / 2, r = (raio ?? S.raio) - dentro;
     final arco = Radius.circular(r);
     final metade = Path()
       ..moveTo(meio, dentro)
@@ -227,7 +229,7 @@ class _VoltaDeLuz extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_VoltaDeLuz o) => o.volta != volta || o.forca != forca || o.espalha != espalha || o.escuro != escuro;
+  bool shouldRepaint(VoltaDeLuz o) => o.volta != volta || o.forca != forca || o.espalha != espalha || o.escuro != escuro || o.raio != raio;
 }
 
 /// Os visuais em miniatura: dois lado a lado; de três em diante, um por linha,

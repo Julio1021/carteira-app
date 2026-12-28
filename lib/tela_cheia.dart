@@ -33,22 +33,35 @@ Future<void> definirTelaCheia({bool? ligada, String? tipo}) async {
   } catch (_) {}
 }
 
-/// Aplica as cores das barras do sistema e o modo de tela cheia escolhido.
-void aplicarBarras() {
+String get _modo => telaCheia.value ? telaCheiaTipo.value : 'nao';
+
+/// Cor das faixas do relógio e dos gestos no tema de agora. Fica em volta do app inteiro:
+/// uma tela com faixas próprias (o visualizador de documentos) devolve estas ao sair.
+SystemUiOverlayStyle estiloBarras({Brightness? marca}) {
   final icones = G.claro ? Brightness.dark : Brightness.light;
-  final modo = telaCheia.value ? telaCheiaTipo.value : 'nao';
-  final transparente = modo == 'transparente';
-  SystemChrome.setSystemUIOverlayStyle(SystemUiOverlayStyle(
+  final transparente = _modo == 'transparente';
+  return SystemUiOverlayStyle(
     statusBarColor: Colors.transparent,
     statusBarIconBrightness: icones,
-    statusBarBrightness: G.claro ? Brightness.light : Brightness.dark,
+    statusBarBrightness: marca, // só existe no iPhone: ver aplicarBarras
     systemNavigationBarColor: transparente ? Colors.transparent : G.fundo,
     systemNavigationBarDividerColor: Colors.transparent,
     systemNavigationBarIconBrightness: icones,
     systemNavigationBarContrastEnforced: !transparente,
-  ));
+  );
+}
+
+bool _alterna = false;
+
+/// Aplica as cores das barras do sistema e o modo de tela cheia escolhido. O Flutter não
+/// reenvia um estilo igual ao último; quando o Android volta sozinho às cores dele (faixa
+/// cinza em cima, preta embaixo), repetir o pedido tem de valer. Por isso a marca muda a
+/// cada vez: no Android ela não tem efeito, só deixa o pedido diferente do anterior.
+void aplicarBarras() {
+  _alterna = !_alterna;
+  SystemChrome.setSystemUIOverlayStyle(estiloBarras(marca: _alterna ? Brightness.light : Brightness.dark));
   if (kIsWeb) return;
-  switch (modo) {
+  switch (_modo) {
     case 'topo':
       SystemChrome.setEnabledSystemUIMode(SystemUiMode.manual, overlays: const [SystemUiOverlay.bottom]);
     case 'tudo':

@@ -1,8 +1,8 @@
+import 'package:carteira/dados/demo.dart';
 import 'package:carteira/dados/modelos.dart';
 import 'package:carteira/dados/notas.dart';
-import 'package:carteira/dados/pcloud.dart';
 import 'package:carteira/dados/repo.dart';
-import 'package:carteira/telas/documentos.dart';
+import 'package:carteira/main.dart';
 import 'package:carteira/telas/notas.dart';
 import 'package:carteira/widgets/comum.dart';
 import 'package:flutter/material.dart';
@@ -50,28 +50,61 @@ void main() {
     });
   });
 
-  Future<Repo> abre(WidgetTester t, List<Doc> docs, {Widget tela = const TelaDocumentos()}) async {
+  /// [abrir]: a tela é aberta por cima de outra, para dar para voltar.
+  Future<Repo> abre(WidgetTester t, List<Doc> docs, {bool abrir = false}) async {
     t.view.physicalSize = const Size(720, 1520);
     t.view.devicePixelRatio = 2;
     addTearDown(t.view.reset);
-    PCloud.i.demo = true;
-    addTearDown(() => PCloud.i.demo = false);
-    await PCloud.i.carregar();
     final repo = Repo.memoria(docs);
-    await t.pumpWidget(RepoScope(repo: repo, child: MaterialApp(home: tela)));
+    await t.pumpWidget(RepoScope(
+      repo: repo,
+      child: MaterialApp(home: abrir ? Builder(builder: (c) => TextButton(onPressed: () => abrirNotas(c), child: const Text('abrir'))) : const TelaNotas()),
+    ));
+    if (abrir) await t.tap(find.text('abrir'));
     await t.pumpAndSettle();
     return repo;
   }
 
   double altura(WidgetTester t, String texto) => t.getTopLeft(find.textContaining(texto)).dy;
 
-  testWidgets('pelos 3 pontinhos: escreve, guarda em cima e inverte', (t) async {
+  testWidgets('segurar o Início por 1,15 segundo abre; tocar ou soltar antes, não', (t) async {
     SharedPreferences.setMockInitialValues({});
-    final repo = await abre(t, [_nota('a', 'Anotação antiga', DateTime.now().subtract(const Duration(days: 3)))]);
-    await t.tap(find.byTooltip('Mais opções'));
+    t.view.physicalSize = const Size(720, 1520);
+    t.view.devicePixelRatio = 2;
+    addTearDown(t.view.reset);
+    await t.pumpWidget(AppCarteira(repo: Repo.memoria(dadosDemo())));
     await t.pumpAndSettle();
-    await t.tap(find.text('Bloco de notas'));
+    final inicio = t.getCenter(find.text('Início').last), extrato = t.getCenter(find.text('Extrato').last);
+    final bloco = find.text('Bloco de notas');
+
+    // de outra aba: soltar antes da hora é um toque comum
+    await t.tapAt(extrato);
     await t.pumpAndSettle();
+    var dedo = await t.startGesture(inicio);
+    await t.pump(const Duration(milliseconds: 1100));
+    await dedo.up();
+    await t.pumpAndSettle();
+    expect(bloco, findsNothing);
+    expect(find.text('Entrou'), findsOneWidget); // foi para o Início
+
+    // segurar até o fim abre por cima da aba em que se está
+    await t.tapAt(extrato);
+    await t.pumpAndSettle();
+    dedo = await t.startGesture(inicio);
+    await t.pump(const Duration(milliseconds: 1160));
+    await t.pumpAndSettle();
+    expect(bloco, findsOneWidget);
+    await dedo.up();
+    await t.pumpAndSettle();
+    await t.tap(find.byTooltip('Voltar').last);
+    await t.pumpAndSettle();
+    expect(bloco, findsNothing);
+    expect(find.text('Buscar no mês'), findsOneWidget); // continua no Extrato
+  });
+
+  testWidgets('escreve, guarda em cima e inverte', (t) async {
+    SharedPreferences.setMockInitialValues({});
+    final repo = await abre(t, [_nota('a', 'Anotação antiga', DateTime.now().subtract(const Duration(days: 3)))], abrir: true);
 
     expect(find.text('Guardar'), findsNothing); // só aparece quando há texto
     await t.enterText(find.byType(TextField), 'Comprar lâmpada\npara a cozinha');
@@ -97,19 +130,19 @@ void main() {
 
   testWidgets('se o app fechar no meio, o texto volta para a caixa', (t) async {
     SharedPreferences.setMockInitialValues({});
-    await abre(t, const [], tela: const TelaNotas());
+    await abre(t, const []);
     expect(find.text('Nada anotado ainda'), findsOneWidget);
     await t.enterText(find.byType(TextField), 'pela metade');
     await t.pump(const Duration(seconds: 1));
     await t.pumpWidget(const SizedBox());
-    await abre(t, const [], tela: const TelaNotas());
+    await abre(t, const []);
     expect(find.text('pela metade'), findsOneWidget);
   });
 
   testWidgets('abrir: muda e salva sozinha; vazia pergunta; excluir pede confirmação', (t) async {
     SharedPreferences.setMockInitialValues({});
     final h = DateTime.now();
-    final repo = await abre(t, [_nota('a', 'primeira', h.subtract(const Duration(days: 3))), _nota('b', 'segunda', h.subtract(const Duration(days: 1)))], tela: const TelaNotas());
+    final repo = await abre(t, [_nota('a', 'primeira', h.subtract(const Duration(days: 3))), _nota('b', 'segunda', h.subtract(const Duration(days: 1)))]);
 
     // só abrir e voltar não muda a ordem
     await t.tap(find.text('primeira'));

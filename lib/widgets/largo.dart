@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../dados/drive.dart';
 import '../tema.dart';
 import 'minimal.dart';
+import 'segurar.dart';
 import 'site.dart';
 import 'vidro.dart';
 
@@ -50,15 +51,17 @@ class MenuLateral extends StatelessWidget {
   final int aba;
   final ValueChanged<int> onAba;
   final VoidCallback onNovo, onAjustes;
-  const MenuLateral({super.key, required this.aba, required this.onAba, required this.onNovo, required this.onAjustes});
+  /// Segurou o Início (abre o bloco de notas).
+  final ValueChanged<Offset> onSegurar;
+  const MenuLateral({super.key, required this.aba, required this.onAba, required this.onNovo, required this.onAjustes, required this.onSegurar});
 
   @override
   Widget build(BuildContext context) {
-    Widget item(int i, IconData ic, IconData icOn, String t, String atalho) {
+    Widget item(int i, IconData ic, IconData icOn, String t, String atalho, {Widget Function(Widget)? envolver}) {
       final on = aba == i;
       return Padding(
         padding: const EdgeInsets.only(bottom: 6),
-        child: Vidro(
+        child: (envolver ?? (w) => w)(Vidro(
           tipo: on ? TipoVidro.poco : TipoVidro.botao,
           raio: 18,
           alfa: on ? 1 : 0,
@@ -70,7 +73,7 @@ class MenuLateral extends StatelessWidget {
             Expanded(child: Text(t, style: TextStyle(fontSize: 15, fontWeight: on ? FontWeight.w600 : FontWeight.w400, color: on ? S.ink : S.ink2))),
             Text(atalho, style: TextStyle(fontSize: 13, color: S.muted)),
           ]),
-        ),
+        )),
       );
     }
 
@@ -91,7 +94,7 @@ class MenuLateral extends StatelessWidget {
           const SizedBox(height: 10),
           Center(child: Text('ou aperte N', style: TextStyle(color: S.muted, fontSize: 13))),
           const SizedBox(height: 20),
-          item(0, Icons.home_outlined, Icons.home_rounded, 'Início', '1'),
+          item(0, Icons.home_outlined, Icons.home_rounded, 'Início', '1', envolver: (w) => SegurarPara(raio: 18, dica: 'abrir o bloco de notas', aoCompletar: onSegurar, child: w)),
           item(1, Icons.receipt_long_outlined, Icons.receipt_long_rounded, 'Extrato', '2'),
           item(2, Icons.event_note_outlined, Icons.event_note_rounded, 'Planejar', '3'),
           item(3, Icons.show_chart_rounded, Icons.show_chart_rounded, 'Investimentos', '4'),

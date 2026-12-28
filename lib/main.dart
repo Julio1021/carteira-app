@@ -15,6 +15,7 @@ import 'telas/inicio_site.dart';
 import 'widgets/site.dart';
 import 'widgets/minimal.dart';
 import 'widgets/profundidade.dart';
+import 'widgets/segurar.dart';
 import 'widgets/vidro.dart';
 import 'tema.dart';
 import 'tema_site.dart';
@@ -117,6 +118,18 @@ class _AppCarteiraState extends State<AppCarteira> with WidgetsBindingObserver {
     G.nuvem = paletaNuvem(aparencia.value);
     G.site = temaSite(aparencia.value);
     _barrasDoSistema();
+    // de novo com a primeira tela já no lugar: o Android pode repintar as faixas ao abrir
+    WidgetsBinding.instance.addPostFrameCallback((_) => _barrasDeNovo());
+  }
+
+  Timer? _barras;
+  void _barrasDeNovo() {
+    aplicarBarras();
+    _barras?.cancel();
+    _barras = Timer(const Duration(milliseconds: 700), () {
+      aplicarBarras();
+      WidgetsBinding.instance.scheduleFrame(); // a tela aberta com cor própria repinta a dela
+    });
   }
 
   @override
@@ -124,6 +137,7 @@ class _AppCarteiraState extends State<AppCarteira> with WidgetsBindingObserver {
     aparencia.removeListener(_aplicar);
     privacidade.removeListener(_privacidade);
     WidgetsBinding.instance.removeObserver(this);
+    _barras?.cancel();
     super.dispose();
   }
 
@@ -133,7 +147,7 @@ class _AppCarteiraState extends State<AppCarteira> with WidgetsBindingObserver {
   @override
   void didChangeAppLifecycleState(AppLifecycleState s) {
     if (s == AppLifecycleState.resumed) {
-      aplicarBarras(); // o Android pode devolver as barras ao voltar para o app
+      _barrasDeNovo(); // o Android pode devolver as barras ao voltar para o app
       unawaited(syncDrive?.sincronizar());
       if (LuzMovel.carregou) LuzMovel.ligar();
     } else if (s == AppLifecycleState.paused || s == AppLifecycleState.hidden) {
@@ -191,8 +205,10 @@ class _AppCarteiraState extends State<AppCarteira> with WidgetsBindingObserver {
             builder: (context, _) {
               final mq = MediaQuery.of(context);
               final semTopo = !kIsWeb && telaCheia.value && telaCheiaTipo.value != 'transparente';
-              if (!semTopo) return child!;
-              return MediaQuery(data: mq.copyWith(padding: mq.padding.copyWith(top: 0), viewPadding: mq.viewPadding.copyWith(top: 0)), child: child!);
+              return AnnotatedRegion<SystemUiOverlayStyle>(
+                value: estiloBarras(),
+                child: MediaQuery(data: semTopo ? mq.copyWith(padding: mq.padding.copyWith(top: 0), viewPadding: mq.viewPadding.copyWith(top: 0)) : mq, child: child!),
+              );
             },
           ),
         ),
@@ -376,6 +392,9 @@ class _CascaState extends State<Casca> {
 
   void _buscar() => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const TelaBusca()));
 
+  /// O bloco de notas fica escondido: abre ao segurar o Início.
+  void _notas(Offset de) => abrirNotas(context, de: de);
+
   void _abrirLimites() => Navigator.of(context).push(MaterialPageRoute(builder: (_) => TelaLimites(ym: ym)));
 
   @override
@@ -432,7 +451,7 @@ class _CascaState extends State<Casca> {
           child: largo
               ? Scaffold(
                   body: Row(children: [
-                    MenuLateral(aba: aba, onAba: _irAba, onNovo: () => abrirMenuLancar(context), onAjustes: () => Navigator.of(context).pushNamed('/ajustes')),
+                    MenuLateral(aba: aba, onAba: _irAba, onNovo: () => abrirMenuLancar(context), onAjustes: () => Navigator.of(context).pushNamed('/ajustes'), onSegurar: _notas),
                     Expanded(child: SafeArea(left: false, child: corpo)),
                   ]),
                 )
@@ -457,7 +476,7 @@ class _CascaState extends State<Casca> {
                     offset: some ? const Offset(0, 1.35) : Offset.zero,
                     duration: Duration(milliseconds: some ? 240 : 420),
                     curve: some ? Curves.easeInCubic : Curves.easeOutBack,
-                    child: IgnorePointer(ignoring: some, child: _MenuBaixo(aba: aba, onAba: _irAba, onMais: () => abrirMenuSite(context, ym))),
+                    child: IgnorePointer(ignoring: some, child: _MenuBaixo(aba: aba, onAba: _irAba, onMais: () => abrirMenuSite(context, ym), onSegurar: _notas)),
                   ),
                 ),
       ),
@@ -521,17 +540,19 @@ class _MenuBaixo extends StatelessWidget {
   final int aba;
   final ValueChanged<int> onAba;
   final VoidCallback onMais;
-  const _MenuBaixo({required this.aba, required this.onAba, required this.onMais});
+  /// Segurou o Início (abre o bloco de notas).
+  final ValueChanged<Offset> onSegurar;
+  const _MenuBaixo({required this.aba, required this.onAba, required this.onMais, required this.onSegurar});
 
   @override
   Widget build(BuildContext context) {
     final esc = S.escuro;
-    Widget item(String d, String t, bool on, VoidCallback onTap, {String? rotulo}) => Expanded(
+    Widget item(String d, String t, bool on, VoidCallback onTap, {String? rotulo, Widget Function(Widget)? envolver}) => Expanded(
           child: Semantics(
             selected: on,
             button: true,
             label: rotulo,
-            child: Toque(
+            child: (envolver ?? (w) => w)(Toque(
               escala: .92,
               child: GestureDetector(
                 behavior: HitTestBehavior.opaque,
@@ -549,7 +570,7 @@ class _MenuBaixo extends StatelessWidget {
                   ),
                 ]),
               ),
-            ),
+            )),
           ),
         );
     return Padding(
@@ -575,7 +596,7 @@ class _MenuBaixo extends StatelessWidget {
                   child: DecoratedBox(decoration: botaoVidro(raio: 31, esp: 2.5, forca: .9, cor: esc ? const Color(0xCC4A4E56) : const Color(0xE6FFFFFF))),
                 ),
                 Row(children: [
-                  item(Ico.casa, 'Início', aba == 0, () => onAba(0)),
+                  item(Ico.casa, 'Início', aba == 0, () => onAba(0), envolver: (w) => SegurarPara(raio: 31, dica: 'abrir o bloco de notas', aoCompletar: onSegurar, child: w)),
                   item(Ico.lista, 'Extrato', aba == 1, () => onAba(1)),
                   item(Ico.calendario, 'Planejar', aba == 2, () => onAba(2)),
                   item(Ico.patrimonio, 'Investir', aba == 3, () => onAba(3)),
