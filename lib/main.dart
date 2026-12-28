@@ -10,6 +10,7 @@ import 'dados/repo.dart';
 import 'dados/analise.dart';
 import 'widgets/graficos.dart';
 import 'dados/drive.dart';
+import 'dados/drive_recusa.dart';
 import 'dados/indices.dart';
 import 'telas/inicio_site.dart';
 import 'widgets/site.dart';
@@ -254,6 +255,17 @@ class _CascaState extends State<Casca> {
   @override
   void initState() {
     super.initState();
+    if (const bool.fromEnvironment('TESTE_DRIVE')) {
+      // PROVISORIO: roda o login sozinho no celular simulado
+      Future.delayed(const Duration(seconds: 10), () async {
+        if (!mounted) return;
+        Navigator.of(context).pushNamed('/ajustes');
+        await Future.delayed(const Duration(seconds: 2));
+        print('TESTE aparelho ${await Aparelho.dados()}');
+        final r = await syncDrive!.conectar();
+        print('TESTE resultado: $r / ${syncDrive!.recusa?.motivo} / ${syncDrive!.recusa?.resposta}');
+      });
+    }
     // Só para gerar prints na versão web de demonstração: ?demo=1&aba=1&tela=lancar
     if (kIsWeb && Uri.base.queryParameters['demo'] == '1') {
       final q = Uri.base.queryParameters;
